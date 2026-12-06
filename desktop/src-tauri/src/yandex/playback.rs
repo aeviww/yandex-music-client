@@ -308,12 +308,11 @@ impl Yandex {
         }
     }
 
-    async fn stream_legacy(
+    async fn legacy_infos(
         &self,
         track_id: &str,
-        quality: &str,
         streaming: bool,
-    ) -> Result<StreamDto, String> {
+    ) -> Result<Vec<YDownloadInfo>, String> {
         let suffix = if streaming { "?can_use_streaming=true" } else { "" };
         let result = self
             .get_result(&format!("/tracks/{track_id}/download-info{suffix}"))
@@ -323,40 +322,48 @@ impl Yandex {
         if infos.is_empty() {
             return Err("Нет доступных потоков".to_string());
         }
+        Ok(infos)
+    }
 
-        let rank = |i: &YDownloadInfo| -> i64 {
-            let br = i.bitrate_in_kbps.unwrap_or(0);
-            let bonus = if !Self::lossy(&i.codec) {
-                3000
-            } else if i.codec.contains("aac") {
-                1000
-            } else {
-                0
-            };
-            br + bonus
+    fn legacy_rank(info: &YDownloadInfo) -> i64 {
+        let bitrate = info.bitrate_in_kbps.unwrap_or(0);
+        let bonus = if !Self::lossy(&info.codec) {
+            3000
+        } else if info.codec.contains("aac") {
+            1000
+        } else {
+            0
         };
+        bitrate + bonus
+    }
 
-        let best = match quality {
+    fn legacy_pick<'a>(infos: &'a [YDownloadInfo], quality: &str) -> Option<&'a YDownloadInfo> {
+        match quality {
             "low" => infos
                 .iter()
                 .filter(|i| i.bitrate_in_kbps.unwrap_or(0) <= 128)
                 .max_by_key(|i| i.bitrate_in_kbps.unwrap_or(0))
-                .or_else(|| infos.iter().min_by_key(|i| rank(i))),
+                .or_else(|| infos.iter().min_by_key(|i| Self::legacy_rank(i))),
             "normal" => infos
                 .iter()
                 .filter(|i| i.codec != "flac" && i.bitrate_in_kbps.unwrap_or(0) <= 256)
-                .max_by_key(|i| rank(i))
-                .or_else(|| infos.iter().min_by_key(|i| rank(i))),
+                .max_by_key(|i| Self::legacy_rank(i))
+                .or_else(|| infos.iter().min_by_key(|i| Self::legacy_rank(i))),
             "high" => infos
                 .iter()
                 .filter(|i| i.codec != "flac")
-                .max_by_key(|i| rank(i))
-                .or_else(|| infos.iter().max_by_key(|i| rank(i))),
-            _ => infos.iter().max_by_key(|i| rank(i)),
+                .max_by_key(|i| Self::legacy_rank(i))
+                .or_else(|| infos.iter().max_by_key(|i| Self::legacy_rank(i))),
+            _ => infos.iter().max_by_key(|i| Self::legacy_rank(i)),
         }
+    }
 
-        .ok_or_else(|| "Нет доступных потоков".to_string())?;
-
+    async fn legacy_stream_from(
+        &self,
+        track_id: &str,
+        best: &YDownloadInfo,
+        streaming: bool,
+    ) -> Result<StreamDto, String> {
         let xml = self
             .http
             .get(&best.download_info_url)
@@ -390,6 +397,36 @@ impl Yandex {
                 "download-info".to_string()
             },
         })
+    }
+
+    async fn stream_legacy(
+        &self,
+        track_id: &str,
+        quality: &str,
+        streaming: bool,
+    ) -> Result<StreamDto, String> {
+        let infos = self.legacy_infos(track_id, streaming).await?;
+        let best = Self::legacy_pick(&infos, quality)
+            .ok_or_else(|| "Нет доступных потоков".to_string())?;
+        self.legacy_stream_from(track_id, best, streaming).await
+    }
+
+    /// MP3-поток для публичных страниц: сначала честный mp3, затем любой lossy.
+    pub async fn stream_mp3(&self, track_id: &str) -> Result<StreamDto, String> {
+        let infos = self.legacy_infos(track_id, false).await?;
+        let best = infos
+            .iter()
+            .filter(|i| i.codec.eq_ignore_ascii_case("mp3"))
+            .max_by_key(|i| i.bitrate_in_kbps.unwrap_or(0))
+            .or_else(|| {
+                infos
+                    .iter()
+                    .filter(|i| Self::lossy(&i.codec))
+                    .max_by_key(|i| i.bitrate_in_kbps.unwrap_or(0))
+            })
+            .or_else(|| infos.iter().max_by_key(|i| i.bitrate_in_kbps.unwrap_or(0)))
+            .ok_or_else(|| "Нет доступных потоков".to_string())?;
+        self.legacy_stream_from(track_id, best, false).await
     }
 
     pub async fn download_bytes(&self, url: &str) -> Result<Vec<u8>, String> {

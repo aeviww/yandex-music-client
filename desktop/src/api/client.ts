@@ -172,6 +172,18 @@ export const api = {
     dir?: string | null,
   ) => call<string>("download_track", { id, name, quality, dir: dir || null }),
 
+  shareTrack: (input: {
+    id: string;
+    title: string;
+    artist: string;
+    album: string;
+    cover: string;
+    duration: number;
+    source: string;
+    server: string;
+    token: string;
+  }) => call<string>("share_track", input),
+
   defaultDownloadDir: () => call<string>("default_download_dir"),
 
   downloadImage: (url: string, name: string) =>

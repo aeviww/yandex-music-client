@@ -57,6 +57,15 @@
       <div
         class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:text-[color:var(--fg-faint)] [&_svg]:flex-none [&_svg]:[transition:color_0.1s_ease] [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
         v-close-popup
+        @click="shareAudio"
+      >
+        <Icon name="mingcute:upload-2-line" :size="18" />
+        <span>Поделиться MP3</span>
+      </div>
+
+      <div
+        class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:text-[color:var(--fg-faint)] [&_svg]:flex-none [&_svg]:[transition:color_0.1s_ease] [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+        v-close-popup
         @click="player.playNext(track)"
       >
         <Icon name="mingcute:playlist-line" :size="18" />
@@ -178,7 +187,7 @@
         @click="share"
       >
         <Icon name="mingcute:share-2-line" :size="18" />
-        <span>Скопировать ссылку</span>
+        <span>Поделиться ссылкой из Я.Музыки</span>
       </div>
 
       <div
@@ -418,6 +427,11 @@ import { clearOverride, getOverride, setOverride } from "@/lib/censorOverrides";
 import { openTrailerDialog } from "@/lib/dialogs";
 import { ensureCensorList, isCensored, prefersOriginal } from "@/lib/censor";
 import { useUiStore } from "@/stores/ui/index";
+import {
+  openShareDialog,
+  readShareConfig,
+  shareTrackToServer,
+} from "@/lib/share";
 
 const props = withDefaults(
   defineProps<{
@@ -608,12 +622,37 @@ async function download() {
   }
 }
 
+async function shareAudio() {
+  const config = readShareConfig();
+  if (!config.server || !config.token) {
+    openShareDialog(props.track);
+    return;
+  }
+
+  const dismiss = Notify.create({
+    spinner: true,
+    message: "Готовлю ссылку на MP3…",
+    timeout: 0,
+  });
+  try {
+    const link = await shareTrackToServer(props.track, config);
+    dismiss();
+    await copyText(link, "Ссылка на MP3 скопирована");
+  } catch (e) {
+    dismiss();
+    openShareDialog(
+      props.track,
+      e instanceof Error ? e.message : "Не удалось поделиться треком",
+    );
+  }
+}
+
 function copyTitle() {
   void copyText(props.track.title, "Название трека скопировано");
 }
 
 async function share() {
-  await copyText(trackUrl(props.track), "Ссылка на трек скопирована");
+  await copyText(trackUrl(props.track), "Ссылка из Я.Музыки скопирована");
 }
 
 function showLyrics() {

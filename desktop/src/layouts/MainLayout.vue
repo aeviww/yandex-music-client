@@ -758,6 +758,7 @@
     <FullscreenPlayer />
     <TrackLyricsDialog />
     <TrailerDialog />
+    <ShareTrackDialog />
     <AppDialog />
     <NavItemEditDialog
       v-model="navDialogOpen"
@@ -820,6 +821,7 @@ import PlayerBar from "@/components/player/PlayerBar.vue";
 import TogetherDock from "@/components/together/TogetherDock.vue";
 import TrackLyricsDialog from "@/components/player/TrackLyricsDialog.vue";
 import TrailerDialog from "@/components/dialog/TrailerDialog.vue";
+import ShareTrackDialog from "@/components/dialog/ShareTrackDialog.vue";
 import AppDialog from "@/components/common/AppDialog.vue";
 import WindowControls from "@/components/window/WindowControls.vue";
 import { trackLyricsDialog, trailerDialog } from "@/lib/dialogs";

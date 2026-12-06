@@ -238,7 +238,7 @@ import { useTogetherStore } from "@/stores/together/index";
 import { SERVER_KEY } from "@/stores/together/protocol";
 
 const DEFAULT_SERVER = "relay.aevi.lol";
-const REPO_URL = "https://github.com/elytrya/mashiro-together";
+const REPO_URL = "https://github.com/aeviww/mashiro-together";
 
 function openRepo() {
   void api.openExternal(REPO_URL);

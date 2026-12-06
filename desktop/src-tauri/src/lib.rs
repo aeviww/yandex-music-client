@@ -111,6 +111,7 @@ pub fn run() {
             commands::get_lyrics,
             commands::download_track,
             commands::download_image,
+            commands::share_track,
             commands::ai_check_artists,
             commands::ai_check_tracks,
             commands::default_download_dir,
