@@ -1,6 +1,7 @@
 export const REPO = "https://github.com/aeviww/yandex-music-client";
 export const AUTHOR = "https://github.com/aeviww";
 export const RELEASES = `${REPO}/releases`;
+export const CONTACT_EMAIL = "hey@aevi.lol";
 
 export function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => {
@@ -338,6 +339,7 @@ ${head}
     transition: color .15s ease;
   }
   .foot a:hover { color: var(--fg); }
+  .foot-dmca { color: var(--dim); }
 
   .plain {
     width: min(460px, 100%);
@@ -443,7 +445,7 @@ ${head}
     ${body}
   </div>
   <footer class="foot">
-    <span>mashiro © 2026</span>
+    <a class="foot-dmca" href="mailto:${CONTACT_EMAIL}">DMCA / удаление контента - ${CONTACT_EMAIL}</a>
     <nav>
       <a href="${AUTHOR}" target="_blank" rel="noreferrer noopener">Автор</a>
       <a href="${REPO}" target="_blank" rel="noreferrer noopener">GitHub</a>
