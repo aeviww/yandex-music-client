@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "quasar dev",
     "build": "quasar build",
+    "icons": "node scripts/generate-icons.mjs",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build"
