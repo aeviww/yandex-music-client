@@ -247,20 +247,20 @@ const sections = [
     component: DownloadsSection,
   },
   {
-    id: "share",
-    label: "Поделиться",
-    icon: "mingcute:share-2-line",
-    group: "Библиотека",
-    hint: "поделиться mp3 ссылка сервер токен публикация",
-    component: ShareSection,
-  },
-  {
     id: "cache",
     label: "Кеш",
     icon: "mingcute:delete-2-line",
     group: "Библиотека",
     hint: "очистка место обложки",
     component: CacheSection,
+  },
+  {
+    id: "share",
+    label: "Поделиться",
+    icon: "mingcute:share-2-line",
+    group: "Сеть",
+    hint: "поделиться mp3 ссылка сервер токен публикация",
+    component: ShareSection,
   },
   {
     id: "together",
