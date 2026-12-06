@@ -78,7 +78,7 @@
 
       <template v-else>
         <div class="text-[color:var(--fg-dim)] text-[13px] leading-[1.5]">
-          Чем поделиться?
+          Как поделиться?
         </div>
 
         <div class="flex flex-col gap-[8px]">
@@ -132,7 +132,7 @@
 
         <button
           type="button"
-          class="flex items-center gap-[9px] select-none cursor-pointer text-left"
+          class="flex items-center gap-[9px] border-0 bg-transparent p-0 select-none cursor-pointer text-left"
           @click="shareDialog.remember = !shareDialog.remember"
         >
           <span
@@ -195,7 +195,7 @@
         <div class="flex items-center gap-[8px] mt-[2px]">
           <button
             type="button"
-            class="text-[11.5px] text-[color:var(--fg-faint)] cursor-pointer select-none transition-colors duration-[120ms] ease-[ease] hover:text-[color:var(--fg-dim)]"
+            class="border-0 bg-transparent p-0 text-[11.5px] text-[color:var(--fg-faint)] cursor-pointer select-none transition-colors duration-[120ms] ease-[ease] hover:text-[color:var(--fg-dim)]"
             @click="shareDialog.advanced = !shareDialog.advanced"
           >
             {{ shareDialog.advanced ? "Скрыть настройки сервера" : "Настройки сервера" }}
@@ -252,7 +252,7 @@ const options: Array<{
     value: "mp3",
     title: "MP3 на сервере",
     description:
-      "Загрузит файл на сервер публикации и скопирует ссылку на страницу с плеером.",
+      "Загрузит файл и скопирует ссылку на страницу с плеером.",
     icon: "mingcute:upload-2-line",
   },
 ];

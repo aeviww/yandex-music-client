@@ -121,10 +121,10 @@ export async function shareTrackToServer(
 ): Promise<string> {
   const server = normalizeShareServer(config.server);
   if (!server) {
-    throw new Error("Укажи адрес сервера публикации");
+    throw new Error("Укажи адрес сайта в настройках «Поделиться»");
   }
   const token = config.token.trim();
-  if (!token) throw new Error("Укажи токен сервера публикации");
+  if (!token) throw new Error("Укажи ключ доступа в настройках «Поделиться»");
 
   return api.shareTrack({
     id: track.id,

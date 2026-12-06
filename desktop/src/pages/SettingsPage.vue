@@ -248,8 +248,8 @@ const sections = [
   },
   {
     id: "share",
-    label: "Публикация треков",
-    icon: "mingcute:upload-2-line",
+    label: "Поделиться",
+    icon: "mingcute:share-2-line",
     group: "Библиотека",
     hint: "поделиться mp3 ссылка сервер токен публикация",
     component: ShareSection,

@@ -1,14 +1,14 @@
 <template>
   <SettingsSection
     id="settings-share"
-    title="Публикация треков"
-    description="Ссылки на MP3 открываются на твоём сервере публикации."
-    icon="mingcute:upload-2-line"
+    title="Поделиться"
+    description="Как отправлять треки: ссылкой или MP3-файлом."
+    icon="mingcute:share-2-line"
   >
     <SettingsCard>
       <SettingsRow
-        label="Адрес сервера"
-        description="Например https://share.example.com — без слэша на конце."
+        label="Адрес сайта"
+        description="Где открываются ссылки на MP3. Без слэша на конце."
       >
         <input
           v-model="server"
@@ -21,8 +21,8 @@
       </SettingsRow>
 
       <SettingsRow
-        label="Токен"
-        description="Значение SHARE_TOKEN из настроек сервера."
+        label="Ключ доступа"
+        description="Нужен для загрузки на сервер. Обычно уже заполнен."
       >
         <input
           v-model="token"
@@ -35,19 +35,19 @@
       </SettingsRow>
 
       <SettingsRow
-        label="Действие по умолчанию"
-        description="Что делать при нажатии «Поделиться» в меню трека."
+        label="Что делать сразу"
+        description="Что происходит при нажатии «Поделиться» в меню трека."
       >
         <select v-model="mode" :class="SELECT" @change="saveMode">
           <option value="ask">Спрашивать каждый раз</option>
-          <option value="yandex">Ссылка из Я.Музыки</option>
-          <option value="mp3">MP3 на сервере</option>
+          <option value="yandex">Копировать ссылку</option>
+          <option value="mp3">Загружать MP3</option>
         </select>
       </SettingsRow>
 
       <SettingsRow
-        label="Как это работает"
-        description="В меню трека нажми «Поделиться» — приложение предложит ссылку или MP3. Выбор можно запомнить прямо в окне."
+        label="Подсказка"
+        description="В меню трека нажми «Поделиться». Выбор можно запомнить прямо в окне."
       >
         <span class="text-[12px] text-[color:var(--fg-faint)]">
           Инструкция: share-server/README.md
