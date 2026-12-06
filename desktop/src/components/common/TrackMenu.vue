@@ -57,10 +57,10 @@
       <div
         class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:text-[color:var(--fg-faint)] [&_svg]:flex-none [&_svg]:[transition:color_0.1s_ease] [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
         v-close-popup
-        @click="shareAudio"
+        @click="share"
       >
-        <Icon name="mingcute:upload-2-line" :size="18" />
-        <span>Поделиться MP3</span>
+        <Icon name="mingcute:share-2-line" :size="18" />
+        <span>Поделиться</span>
       </div>
 
       <div
@@ -170,24 +170,6 @@
       >
         <Icon name="mingcute:video-line" :size="18" />
         <span>Трейлер</span>
-      </div>
-
-      <div
-        class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:text-[color:var(--fg-faint)] [&_svg]:flex-none [&_svg]:[transition:color_0.1s_ease] [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
-        v-close-popup
-        @click="copyTitle"
-      >
-        <Icon name="mingcute:copy-2-line" :size="18" />
-        <span>Скопировать название</span>
-      </div>
-
-      <div
-        class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:text-[color:var(--fg-faint)] [&_svg]:flex-none [&_svg]:[transition:color_0.1s_ease] [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
-        v-close-popup
-        @click="share"
-      >
-        <Icon name="mingcute:share-2-line" :size="18" />
-        <span>Поделиться ссылкой из Я.Музыки</span>
       </div>
 
       <div
@@ -430,6 +412,7 @@ import { useUiStore } from "@/stores/ui/index";
 import {
   openShareDialog,
   readShareConfig,
+  readShareMode,
   shareTrackToServer,
 } from "@/lib/share";
 
@@ -647,12 +630,17 @@ async function shareAudio() {
   }
 }
 
-function copyTitle() {
-  void copyText(props.track.title, "Название трека скопировано");
-}
-
 async function share() {
-  await copyText(trackUrl(props.track), "Ссылка из Я.Музыки скопирована");
+  const mode = readShareMode();
+  if (mode === "yandex") {
+    await copyText(trackUrl(props.track), "Ссылка из Я.Музыки скопирована");
+    return;
+  }
+  if (mode === "mp3") {
+    await shareAudio();
+    return;
+  }
+  openShareDialog(props.track);
 }
 
 function showLyrics() {

@@ -25,6 +25,12 @@
             {{ artist }}
           </div>
         </div>
+        <div
+          class="ml-auto flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full text-[color:var(--fg-faint)] cursor-pointer select-none transition-[background,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+          @click="close"
+        >
+          <Icon name="mingcute:close-line" :size="16" />
+        </div>
       </div>
 
       <template v-if="shareDialog.link">
@@ -54,14 +60,14 @@
             Скопировать
           </button>
           <button
-            class="inline-flex h-[32px] items-center justify-center px-[14px] py-0 border border-solid border-[color:var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] cursor-pointer text-[calc(12px*var(--text-scale,1))] font-medium select-none transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+            class="inline-flex h-[32px] items-center justify-center px-[14px] py-0 border border-solid border-[var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] cursor-pointer text-[calc(12px*var(--text-scale,1))] font-medium select-none transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
             type="button"
             @click="openLink"
           >
             Открыть
           </button>
           <button
-            class="ml-auto inline-flex h-[32px] items-center justify-center px-[14px] py-0 border border-solid border-[color:var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] cursor-pointer text-[calc(12px*var(--text-scale,1))] font-medium select-none transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+            class="ml-auto inline-flex h-[32px] items-center justify-center px-[14px] py-0 border border-solid border-[var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] cursor-pointer text-[calc(12px*var(--text-scale,1))] font-medium select-none transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
             type="button"
             @click="close"
           >
@@ -72,40 +78,112 @@
 
       <template v-else>
         <div class="text-[color:var(--fg-dim)] text-[13px] leading-[1.5]">
-          Сервер публикации. Адрес и токен обычно уже заполнены — менять их
-          нужно только для своего сервера. Настройки сохранятся на этом
-          устройстве.
+          Чем поделиться?
         </div>
 
-        <label class="flex flex-col gap-[6px]">
-          <span class="text-[color:var(--fg-dim)] text-[12px]">Адрес сервера</span>
-          <div
-            class="flex items-center h-[38px] px-[12px] py-0 rounded-[calc(var(--radius)*0.8333)] bg-[var(--surface)] border border-solid border-[var(--line)] transition-[border-color,background] duration-[140ms] ease-[ease] focus-within:border-[color:rgba(255,255,255,0.16)] focus-within:bg-[var(--surface-2)]"
+        <div class="flex flex-col gap-[8px]">
+          <button
+            v-for="option in options"
+            :key="option.value"
+            type="button"
+            class="flex w-full items-start gap-[11px] rounded-[calc(var(--radius)*0.8333)] border border-solid p-[11px] text-left select-none transition-[background,border-color] duration-[120ms] ease-[ease]"
+            :class="
+              shareDialog.mode === option.value
+                ? 'border-[color-mix(in_srgb,var(--accent)_60%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_8%,transparent)]'
+                : 'border-[var(--line)] bg-[var(--surface-2)] hover:bg-[var(--hover)]'
+            "
+            @click="shareDialog.mode = option.value"
           >
-            <input
-              v-model="server"
-              type="url"
-              spellcheck="false"
-              placeholder="https://share.aevi.lol"
-              class="flex-1 min-w-0 bg-transparent outline-none border-0 text-[color:var(--fg)] text-[13px] placeholder:text-[color:var(--fg-faint)]"
+            <Icon
+              :name="option.icon"
+              :size="18"
+              class="mt-[1px] flex-none"
+              :class="
+                shareDialog.mode === option.value
+                  ? 'text-[color:var(--accent)]'
+                  : 'text-[color:var(--fg-faint)]'
+              "
             />
-          </div>
-        </label>
+            <span class="min-w-0 flex-1">
+              <span class="block text-[13px] font-semibold text-[color:var(--fg)]">
+                {{ option.title }}
+              </span>
+              <span
+                class="mt-[3px] block text-[11.5px] leading-[1.45] text-[color:var(--fg-dim)]"
+              >
+                {{ option.description }}
+              </span>
+            </span>
+            <span
+              class="mt-[2px] flex h-[16px] w-[16px] flex-none items-center justify-center rounded-full border border-solid transition"
+              :class="
+                shareDialog.mode === option.value
+                  ? 'border-[var(--accent)]'
+                  : 'border-[var(--line)]'
+              "
+            >
+              <span
+                v-if="shareDialog.mode === option.value"
+                class="h-[8px] w-[8px] rounded-full bg-[var(--accent)]"
+              />
+            </span>
+          </button>
+        </div>
 
-        <label class="flex flex-col gap-[6px]">
-          <span class="text-[color:var(--fg-dim)] text-[12px]">Токен</span>
-          <div
-            class="flex items-center h-[38px] px-[12px] py-0 rounded-[calc(var(--radius)*0.8333)] bg-[var(--surface)] border border-solid border-[var(--line)] transition-[border-color,background] duration-[140ms] ease-[ease] focus-within:border-[color:rgba(255,255,255,0.16)] focus-within:bg-[var(--surface-2)]"
+        <button
+          type="button"
+          class="flex items-center gap-[9px] select-none cursor-pointer text-left"
+          @click="shareDialog.remember = !shareDialog.remember"
+        >
+          <span
+            class="flex h-[18px] w-[18px] flex-none items-center justify-center rounded-[5px] border border-solid transition"
+            :class="
+              shareDialog.remember
+                ? 'border-[var(--accent)] bg-[var(--accent)] text-[color:#fff]'
+                : 'border-[var(--line)] bg-[var(--surface-2)] text-transparent'
+            "
           >
-            <input
-              v-model="token"
-              type="password"
-              spellcheck="false"
-              placeholder="SHARE_TOKEN"
-              class="flex-1 min-w-0 bg-transparent outline-none border-0 text-[color:var(--fg)] text-[13px] placeholder:text-[color:var(--fg-faint)]"
-            />
-          </div>
-        </label>
+            <Icon name="mingcute:check-line" :size="13" />
+          </span>
+          <span class="text-[12px] text-[color:var(--fg-dim)]">
+            Запомнить мой выбор
+          </span>
+        </button>
+
+        <div
+          v-if="shareDialog.advanced"
+          class="flex flex-col gap-[10px] rounded-[calc(var(--radius)*0.8333)] border border-solid border-[var(--line)] p-[12px]"
+        >
+          <label class="flex flex-col gap-[6px]">
+            <span class="text-[color:var(--fg-dim)] text-[12px]">Адрес сервера</span>
+            <div
+              class="flex items-center h-[38px] px-[12px] py-0 rounded-[calc(var(--radius)*0.8333)] bg-[var(--surface)] border border-solid border-[var(--line)] transition-[border-color,background] duration-[140ms] ease-[ease] focus-within:border-[color:rgba(255,255,255,0.16)] focus-within:bg-[var(--surface-2)]"
+            >
+              <input
+                v-model="server"
+                type="url"
+                spellcheck="false"
+                placeholder="https://share.aevi.lol"
+                class="flex-1 min-w-0 bg-transparent outline-none border-0 text-[color:var(--fg)] text-[13px] placeholder:text-[color:var(--fg-faint)]"
+              />
+            </div>
+          </label>
+
+          <label class="flex flex-col gap-[6px]">
+            <span class="text-[color:var(--fg-dim)] text-[12px]">Токен</span>
+            <div
+              class="flex items-center h-[38px] px-[12px] py-0 rounded-[calc(var(--radius)*0.8333)] bg-[var(--surface)] border border-solid border-[var(--line)] transition-[border-color,background] duration-[140ms] ease-[ease] focus-within:border-[color:rgba(255,255,255,0.16)] focus-within:bg-[var(--surface-2)]"
+            >
+              <input
+                v-model="token"
+                type="password"
+                spellcheck="false"
+                placeholder="SHARE_TOKEN"
+                class="flex-1 min-w-0 bg-transparent outline-none border-0 text-[color:var(--fg)] text-[13px] placeholder:text-[color:var(--fg-faint)]"
+              />
+            </div>
+          </label>
+        </div>
 
         <div
           v-if="shareDialog.error"
@@ -114,9 +192,16 @@
           {{ shareDialog.error }}
         </div>
 
-        <div class="flex justify-end gap-[8px] mt-[2px]">
+        <div class="flex items-center gap-[8px] mt-[2px]">
           <button
-            class="inline-flex h-[32px] items-center justify-center px-[14px] py-0 border border-solid border-[color:var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] cursor-pointer text-[calc(12px*var(--text-scale,1))] font-medium select-none transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+            type="button"
+            class="text-[11.5px] text-[color:var(--fg-faint)] cursor-pointer select-none transition-colors duration-[120ms] ease-[ease] hover:text-[color:var(--fg-dim)]"
+            @click="shareDialog.advanced = !shareDialog.advanced"
+          >
+            {{ shareDialog.advanced ? "Скрыть настройки сервера" : "Настройки сервера" }}
+          </button>
+          <button
+            class="ml-auto inline-flex h-[32px] items-center justify-center px-[14px] py-0 border border-solid border-[var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] cursor-pointer text-[calc(12px*var(--text-scale,1))] font-medium select-none transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
             type="button"
             @click="close"
           >
@@ -128,13 +213,8 @@
             :disabled="!ready"
             @click="submit"
           >
-            {{ shareDialog.busy ? "Загружаю…" : "Создать ссылку" }}
+            {{ primaryLabel }}
           </button>
-        </div>
-
-        <div class="text-[color:var(--fg-faint)] text-[11px] leading-[1.5]">
-          Инструкция по запуску сервера лежит в
-          <code class="text-[color:var(--fg-dim)]">share-server/README.md</code>.
         </div>
       </template>
     </div>
@@ -146,12 +226,36 @@ import { computed } from "vue";
 import { api } from "@/api/client";
 import { copyText } from "@/lib/clipboard";
 import { artistNames } from "@/lib/format";
+import { trackUrl } from "@/lib/links";
 import {
   closeShareDialog,
   shareDialog,
   shareTrackToServer,
   writeShareConfig,
+  writeShareMode,
+  type ShareMode,
 } from "@/lib/share";
+
+const options: Array<{
+  value: Exclude<ShareMode, "ask">;
+  title: string;
+  description: string;
+  icon: string;
+}> = [
+  {
+    value: "yandex",
+    title: "Ссылка из Я.Музыки",
+    description: "Скопирует ссылку на трек в Яндекс Музыке.",
+    icon: "mingcute:external-link-line",
+  },
+  {
+    value: "mp3",
+    title: "MP3 на сервере",
+    description:
+      "Загрузит файл на сервер публикации и скопирует ссылку на страницу с плеером.",
+    icon: "mingcute:upload-2-line",
+  },
+];
 
 const open = computed({
   get: () => shareDialog.open,
@@ -179,9 +283,18 @@ const token = computed({
   },
 });
 
-const ready = computed(
-  () => !shareDialog.busy && !!server.value.trim() && !!token.value.trim(),
-);
+const ready = computed(() => {
+  if (shareDialog.busy) return false;
+  if (shareDialog.mode === "yandex") return true;
+  return !!server.value.trim() && !!token.value.trim();
+});
+
+const primaryLabel = computed(() => {
+  if (shareDialog.busy) return "Загружаю…";
+  return shareDialog.mode === "yandex"
+    ? "Скопировать ссылку"
+    : "Создать ссылку";
+});
 
 function close(): void {
   closeShareDialog();
@@ -190,6 +303,14 @@ function close(): void {
 async function submit(): Promise<void> {
   const current = track.value;
   if (!current || !ready.value) return;
+
+  if (shareDialog.remember) writeShareMode(shareDialog.mode);
+
+  if (shareDialog.mode === "yandex") {
+    await copyText(trackUrl(current), "Ссылка из Я.Музыки скопирована");
+    close();
+    return;
+  }
 
   shareDialog.busy = true;
   shareDialog.error = "";

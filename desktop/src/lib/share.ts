@@ -5,6 +5,7 @@ import { artistNames } from "@/lib/format";
 import { trackUrl } from "@/lib/links";
 
 const STORAGE_KEY = "mashiro.share";
+const MODE_KEY = "mashiro.share.mode";
 
 export const DEFAULT_SHARE_SERVER = "https://share.aevi.lol";
 // Должен совпадать с SHARE_TOKEN по умолчанию в share-server.
@@ -21,6 +22,8 @@ export type ShareConfig = {
   server: string;
   token: string;
 };
+
+export type ShareMode = "ask" | "yandex" | "mp3";
 
 export function normalizeShareServer(value: string): string {
   const raw = value.trim().replace(/\/+$/, "");
@@ -61,11 +64,32 @@ export function writeShareConfig(config: ShareConfig): void {
   );
 }
 
+export function readShareMode(): ShareMode {
+  try {
+    const raw = localStorage.getItem(MODE_KEY);
+    return raw === "yandex" || raw === "mp3" ? raw : "ask";
+  } catch {
+    return "ask";
+  }
+}
+
+export function writeShareMode(mode: ShareMode): void {
+  try {
+    if (mode === "ask") localStorage.removeItem(MODE_KEY);
+    else localStorage.setItem(MODE_KEY, mode);
+  } catch {
+    // Ignore storage failures; the dialog still works without remembering.
+  }
+}
+
 export const shareDialog = reactive({
   open: false,
   track: null as Track | null,
   server: "",
   token: "",
+  mode: "mp3" as Exclude<ShareMode, "ask">,
+  remember: false,
+  advanced: false,
   busy: false,
   error: "",
   link: "",
@@ -73,9 +97,13 @@ export const shareDialog = reactive({
 
 export function openShareDialog(track: Track, error = ""): void {
   const config = readShareConfig();
+  const savedMode = readShareMode();
   shareDialog.track = track;
   shareDialog.server = config.server;
   shareDialog.token = config.token;
+  shareDialog.mode = savedMode === "yandex" ? "yandex" : "mp3";
+  shareDialog.remember = false;
+  shareDialog.advanced = false;
   shareDialog.busy = false;
   shareDialog.error = error;
   shareDialog.link = "";
