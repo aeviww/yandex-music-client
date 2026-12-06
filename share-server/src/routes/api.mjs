@@ -7,6 +7,11 @@ import {
   sendJson,
 } from "../http.mjs";
 import { detectImageType } from "../media.mjs";
+import {
+  clientIp,
+  createAmountLimiter,
+  createCountLimiter,
+} from "../rateLimit.mjs";
 
 function text(value, limit = 300) {
   return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, limit);
@@ -28,8 +33,21 @@ function duration(value) {
   return Math.max(0, Math.min(seconds, 24 * 60 * 60));
 }
 
+function tooManyRequests(res, result) {
+  res.setHeader("Retry-After", String(result.retryAfter || 60));
+  throw new HttpError(429, "Слишком много запросов. Попробуй позже.");
+}
+
 export function createApiRoutes({ config, storage }) {
-  async function createTrack(req, res) {
+  const apiLimit = createCountLimiter(config.rateLimit.api);
+  const createLimit = createCountLimiter(config.rateLimit.create);
+  const uploadLimit = createCountLimiter(config.rateLimit.upload);
+  const uploadBytesLimit = createAmountLimiter(config.rateLimit.uploadBytes);
+
+  async function createTrack(req, res, ip) {
+    const limit = createLimit.take(ip);
+    if (!limit.ok) tooManyRequests(res, limit);
+
     const body = await readJson(req);
     const id = await storage.create({
       title: text(body.title) || "Без названия",
@@ -44,9 +62,23 @@ export function createApiRoutes({ config, storage }) {
     });
   }
 
-  async function uploadAudio(req, res, url, id) {
+  async function uploadAudio(req, res, url, id, ip) {
+    const limit = uploadLimit.take(ip);
+    if (!limit.ok) tooManyRequests(res, limit);
+
+    const declared = Number(req.headers["content-length"] || 0);
+    if (declared > 0) {
+      const quota = uploadBytesLimit.take(ip, declared);
+      if (!quota.ok) tooManyRequests(res, quota);
+    }
+
     const body = await readBody(req, config.maxAudioBytes);
     if (!body.length) throw new HttpError(400, "Пустой файл");
+
+    if (!(declared > 0)) {
+      const quota = uploadBytesLimit.take(ip, body.length);
+      if (!quota.ok) tooManyRequests(res, quota);
+    }
     const codec = text(url.searchParams.get("codec"), 40) || "mp3";
     const meta = await storage.saveAudio(id, body, codec);
     if (!meta) throw new HttpError(404, "Трек не найден");
@@ -76,6 +108,10 @@ export function createApiRoutes({ config, storage }) {
   }
 
   async function handle(req, res, url) {
+    const ip = clientIp(req, config);
+    const limit = apiLimit.take(ip);
+    if (!limit.ok) tooManyRequests(res, limit);
+
     if (!isAuthorized(req, config.token)) {
       throw new HttpError(401, "unauthorized");
     }
@@ -83,13 +119,13 @@ export function createApiRoutes({ config, storage }) {
     const path = url.pathname;
 
     if (req.method === "POST" && path === "/api/tracks") {
-      return createTrack(req, res);
+      return createTrack(req, res, ip);
     }
 
     const audio = /^\/api\/tracks\/([^/]+)\/audio$/.exec(path);
     if (req.method === "PUT" && audio) {
       if (!config.idPattern.test(audio[1])) throw new HttpError(400, "bad id");
-      return uploadAudio(req, res, url, audio[1]);
+      return uploadAudio(req, res, url, audio[1], ip);
     }
 
     const cover = /^\/api\/tracks\/([^/]+)\/cover$/.exec(path);

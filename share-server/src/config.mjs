@@ -13,6 +13,17 @@ function positiveInt(value, fallback) {
   return Number.isFinite(number) && number > 0 ? Math.floor(number) : fallback;
 }
 
+function nonNegativeInt(value, fallback) {
+  if (value === undefined || value === null || String(value).trim() === "") {
+    return fallback;
+  }
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0 ? Math.floor(number) : fallback;
+}
+
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+
 export function loadConfig(env = process.env) {
   const envToken = (env.SHARE_TOKEN || "").trim();
   return {
@@ -27,5 +38,24 @@ export function loadConfig(env = process.env) {
     maxAudioBytes: positiveInt(env.MAX_UPLOAD_MB, 80) * 1024 * 1024,
     maxCoverBytes: 5 * 1024 * 1024,
     idPattern: /^[A-Za-z0-9_-]{6,32}$/,
+    rateLimit: {
+      api: {
+        windowMs: MINUTE,
+        max: nonNegativeInt(env.RATE_LIMIT_API_PER_MIN, 120),
+      },
+      create: {
+        windowMs: HOUR,
+        max: nonNegativeInt(env.RATE_LIMIT_CREATES_PER_HOUR, 60),
+      },
+      upload: {
+        windowMs: HOUR,
+        max: nonNegativeInt(env.RATE_LIMIT_UPLOADS_PER_HOUR, 60),
+      },
+      uploadBytes: {
+        windowMs: HOUR,
+        max:
+          nonNegativeInt(env.RATE_LIMIT_UPLOAD_MB_PER_HOUR, 500) * 1024 * 1024,
+      },
+    },
   };
 }
