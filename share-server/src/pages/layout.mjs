@@ -1,5 +1,5 @@
 export const REPO = "https://github.com/aeviww/yandex-music-client";
-export const AUTHOR = "https://github.com/aeviww";
+export const AUTHOR = "https://www.aevi.lol/";
 export const RELEASES = `${REPO}/releases`;
 export const CONTACT_EMAIL = "hey@aevi.lol";
 
