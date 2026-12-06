@@ -68,7 +68,7 @@
                     />
                     <Icon v-else name="mingcute:user-2-line" :size="24" class="text-[color:var(--fg-faint)]" />
                   </div>
-                  <div class="text-[calc(13px*var(--text-scale,1))] font-medium truncate q-mt-sm">{{ a.name }}</div>
+                  <div v-copyable class="text-[calc(13px*var(--text-scale,1))] font-medium truncate q-mt-sm">{{ a.name }}</div>
                 </div>
               </div>
             </div>
@@ -92,7 +92,7 @@
                     />
                     <Icon v-else name="mingcute:user-2-line" :size="24" class="text-[color:var(--fg-faint)]" />
                   </div>
-                  <div class="text-[calc(13px*var(--text-scale,1))] font-medium truncate q-mt-sm">{{ p.name }}</div>
+                  <div v-copyable class="text-[calc(13px*var(--text-scale,1))] font-medium truncate q-mt-sm">{{ p.name }}</div>
                   <div class="text-[color:var(--fg-faint)] text-[calc(11px*var(--text-scale,1))]">
                     {{ p.verified ? "genius · ✓" : "genius" }}
                   </div>
@@ -119,7 +119,7 @@
                     />
                     <Icon v-else name="mingcute:album-line" :size="24" class="text-[color:var(--fg-faint)]" />
                   </div>
-                  <div class="text-[calc(13px*var(--text-scale,1))] font-medium truncate q-mt-sm">{{ al.title }}</div>
+                  <div v-copyable class="text-[calc(13px*var(--text-scale,1))] font-medium truncate q-mt-sm">{{ al.title }}</div>
                   <div class="text-[color:var(--fg-faint)] text-[calc(11px*var(--text-scale,1))]">{{ al.year || "" }}</div>
                 </div>
               </div>
@@ -157,6 +157,7 @@ import TrackRow from "@/components/common/TrackRow.vue";
 import { api } from "@/api/client";
 import type { Artist, SearchResult } from "@/api/types";
 import { cachedAvatar, fetchAvatars } from "@/lib/artistAvatar";
+import { vCopyable } from "@/lib/copyable";
 import { usePlayerStore } from "@/stores/player/index";
 import { useGeniusStore } from "@/stores/genius";
 

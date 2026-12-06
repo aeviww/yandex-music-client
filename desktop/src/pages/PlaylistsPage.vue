@@ -42,7 +42,7 @@
                 </button>
               </div>
               <div class="row items-center no-wrap q-mt-sm" style="gap: 6px">
-                <div class="col text-[calc(13px*var(--text-scale,1))] font-medium truncate">{{ pl.title }}</div>
+                <div v-copyable class="col text-[calc(13px*var(--text-scale,1))] font-medium truncate">{{ pl.title }}</div>
                 <div
                   class="flex w-[22px] h-[22px] flex-none items-center justify-center rounded-[calc(var(--radius)*0.5)] text-[color:var(--fg-faint)] cursor-pointer select-none opacity-0 transition-opacity duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] group-hover/card:opacity-100 p-0 border-0 appearance-none"
                   :class="{ '!opacity-[1] !bg-transparent !text-[color:var(--accent)] hover:!bg-[var(--hover)] hover:!text-[color:var(--accent)]': library.isPinned(pl.kind) }"
@@ -95,6 +95,14 @@
                   <div class="h-[1px] mx-[6px] my-[4px] bg-[var(--line)]" />
                   <div class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis" v-close-popup @click="rename(pl)">                    <Icon name="mingcute:pencil-line" :size="17" />
                     <span>Переименовать</span>
+                  </div>
+                  <div
+                    class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                    v-close-popup
+                    @click="copyPlaylistLink(pl)"
+                  >
+                    <Icon name="mingcute:share-2-line" :size="17" />
+                    <span>Скопировать ссылку</span>
                   </div>
                   <div class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis" v-close-popup @click="share(pl, true)">
                     <Icon name="mingcute:share-2-line" :size="17" />
@@ -162,7 +170,7 @@
                 <div class="absolute left-[8px] bottom-[8px] px-[8px] py-[2px] rounded-full bg-[color-mix(in_srgb,var(--accent)_88%,black)] text-[color:#fff] font-semibold tracking-[0.02em] text-[calc(11px*var(--text-scale,1))]">Альбом</div>
               </div>
               <div class="row items-center no-wrap q-mt-sm" style="gap: 6px">
-                <div class="col text-[calc(13px*var(--text-scale,1))] font-medium truncate">{{ al.title }}</div>
+                <div v-copyable class="col text-[calc(13px*var(--text-scale,1))] font-medium truncate">{{ al.title }}</div>
                 <div
                   class="flex-none flex items-center justify-center text-[color:var(--fg-faint)] cursor-pointer p-0 border-0 appearance-none transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] w-[22px] h-[22px] rounded-[calc(var(--radius)*0.5)]"
                   @click.stop="library.removeAlbumLike(al.id)"
@@ -182,6 +190,14 @@
                   >
                     <Icon name="mingcute:album-line" :size="17" />
                     <span>Открыть альбом</span>
+                  </div>
+                  <div
+                    class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                    v-close-popup
+                    @click="copyAlbumLink(al.id)"
+                  >
+                    <Icon name="mingcute:share-2-line" :size="17" />
+                    <span>Скопировать ссылку</span>
                   </div>
                   <div
                     class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:#f87171] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:#f87171] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
@@ -235,7 +251,7 @@
                 </div>
 
                 <div class="row items-center no-wrap q-mt-sm">
-                  <div class="col text-[calc(13px*var(--text-scale,1))] font-medium truncate">{{ pl.title }}</div>
+                  <div v-copyable class="col text-[calc(13px*var(--text-scale,1))] font-medium truncate">{{ pl.title }}</div>
                   <button
                     type="button"
                     class="flex items-center justify-center text-[color:var(--fg-faint)] cursor-pointer p-0 border-0 appearance-none transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] w-[22px] h-[22px] flex-none rounded-[calc(var(--radius)*0.5)]"
@@ -302,6 +318,9 @@ import type { Playlist, Track } from "@/api/types";
 import { plural } from "@/lib/format";
 import { readCache, swr, writeCache } from "@/lib/cache";
 import { askConfirm, askText } from "@/lib/dialogs";
+import { copyText } from "@/lib/clipboard";
+import { vCopyable } from "@/lib/copyable";
+import { albumUrl, playlistUrl } from "@/lib/links";
 import { useLibraryStore } from "@/stores/library";
 import { usePlayerStore } from "@/stores/player/index";
 
@@ -382,6 +401,17 @@ async function rename(pl: Playlist) {
 
 function share(pl: Playlist, isPublic: boolean) {
   void library.setPlaylistPublic(pl.kind, isPublic);
+}
+
+function copyPlaylistLink(pl: Playlist) {
+  void copyText(
+    playlistUrl(pl.kind, pl.owner_uid),
+    "Ссылка на плейлист скопирована",
+  );
+}
+
+function copyAlbumLink(id: string | number) {
+  void copyText(albumUrl(id), "Ссылка на альбом скопирована");
 }
 
 async function clearTracks(pl: Playlist) {

@@ -176,6 +176,7 @@
                 </div>
 
                 <div
+                  v-copyable
                   class="mt-[9px] text-[14.5px] font-semibold leading-[1.35] tracking-[-0.015em] truncate"
                 >
                   {{ pl.title }}
@@ -317,6 +318,7 @@
                     </button>
                   </div>
                   <div
+                    v-copyable
                     class="mt-[9px] text-[14.5px] font-semibold leading-[1.35] tracking-[-0.015em] truncate"
                   >
                     {{ r.title }}
@@ -384,6 +386,7 @@
                     </button>
                   </div>
                   <div
+                    v-copyable
                     class="mt-[9px] text-[14.5px] font-semibold leading-[1.35] tracking-[-0.015em] truncate"
                   >
                     {{ a.title }}
@@ -465,6 +468,7 @@
                 </div>
 
                 <div
+                  v-copyable
                   class="mt-[9px] text-[14.5px] font-semibold leading-[1.35] tracking-[-0.015em] truncate"
                 >
                   {{ p.name }}
@@ -576,6 +580,7 @@
                 </div>
 
                 <div
+                  v-copyable
                   class="mt-[9px] text-[14.5px] font-semibold leading-[1.35] tracking-[-0.015em] overflow-hidden [display:-webkit-box] [-webkit-line-clamp:2] [-webkit-box-orient:vertical]"
                 >
                   {{ w.name }}
@@ -685,7 +690,7 @@
                     :size="16"
                     class="flex-none"
                   />
-                  <span class="min-w-0 truncate">{{ n.title }}</span>
+                  <span v-copyable class="min-w-0 truncate">{{ n.title }}</span>
                 </button>
               </div>
 
@@ -787,6 +792,7 @@ import type {
 import { artistNames, plural, pluralWord } from "@/lib/format";
 import { askConfirm, askText } from "@/lib/dialogs";
 import { readCache, swr, writeCache } from "@/lib/cache";
+import { vCopyable } from "@/lib/copyable";
 import { appVersion, loadVersion } from "@/lib/version";
 import { neuro, startNeuro } from "@/lib/neuro";
 import { useLibraryStore } from "@/stores/library";

@@ -65,7 +65,7 @@
             title="Нажми, чтобы переименовать"
             @click="beginEdit"
           >
-            <span>{{ title }}</span>
+            <span v-copyable>{{ title }}</span>
             <Icon
               class="flex-none text-[color:var(--fg-faint)] opacity-[0] transition-opacity duration-[120ms] ease-[ease] group-hover:opacity-[1]"
               name="mingcute:pencil-line"
@@ -186,6 +186,24 @@
                   >
                     <Icon name="mingcute:pencil-line" :size="17" />
                     <span>Переименовать</span>
+                  </div>
+
+                  <div
+                    class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:text-[color:var(--fg-faint)] [&_svg]:flex-none [&_svg]:[transition:color_0.1s_ease] [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                    v-close-popup
+                    @click="copyTitle"
+                  >
+                    <Icon name="mingcute:copy-2-line" :size="17" />
+                    <span>Скопировать название</span>
+                  </div>
+
+                  <div
+                    class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:text-[color:var(--fg-faint)] [&_svg]:flex-none [&_svg]:[transition:color_0.1s_ease] [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                    v-close-popup
+                    @click="copyLink"
+                  >
+                    <Icon name="mingcute:share-2-line" :size="17" />
+                    <span>Скопировать ссылку</span>
                   </div>
 
                   <div
@@ -870,6 +888,9 @@ import type { Playlist, Track } from "@/api/types";
 import { artistNames, formatDuration, plural } from "@/lib/format";
 import { readCache, swr, writeCache } from "@/lib/cache";
 import { askConfirm } from "@/lib/dialogs";
+import { copyText } from "@/lib/clipboard";
+import { vCopyable } from "@/lib/copyable";
+import { playlistUrl } from "@/lib/links";
 import { useLibraryStore } from "@/stores/library";
 import { usePlayerStore } from "@/stores/player/index";
 import { useUiStore } from "@/stores/ui/index";
@@ -1414,6 +1435,17 @@ function beginEdit() {
     input.focus();
     input.select();
   });
+}
+
+function copyLink() {
+  void copyText(
+    playlistUrl(props.kind, ownerUid.value),
+    "Ссылка на плейлист скопирована",
+  );
+}
+
+function copyTitle() {
+  void copyText(title.value, "Название плейлиста скопировано");
 }
 
 function cancelTitle() {

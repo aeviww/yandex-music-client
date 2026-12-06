@@ -48,7 +48,8 @@
               <div
                 class="text-[clamp(24px,_3.4vw,_44px)] leading-[1.06] font-extrabold tracking-[-0.025em] mt-[6px] mx-0 mb-[10px] break-words max-[1024px]:mt-[4px] max-[1024px]:mx-0 max-[1024px]:mb-[8px]"
               >
-                {{ artist.name }}<AiTag :show="isAiArtistPage" />
+                <span v-copyable>{{ artist.name }}</span
+                ><AiTag :show="isAiArtistPage" />
               </div>
 
               <div
@@ -159,6 +160,22 @@
                       >
                         <Icon name="mingcute:book-2-line" :size="17" />
                         <span>Все треки артиста</span>
+                      </div>
+                      <div
+                        class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                        v-close-popup
+                        @click="copyTitle"
+                      >
+                        <Icon name="mingcute:copy-2-line" :size="17" />
+                        <span>Скопировать имя</span>
+                      </div>
+                      <div
+                        class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                        v-close-popup
+                        @click="copyLink"
+                      >
+                        <Icon name="mingcute:share-2-line" :size="17" />
+                        <span>Скопировать ссылку</span>
                       </div>
                       <div
                         v-if="coverImages.length"
@@ -445,6 +462,7 @@
                   </div>
 
                   <div
+                    v-copyable
                     class="q-mt-sm text-[calc(13px*var(--text-scale,1))] font-medium truncate"
                   >
                     {{ album.title }}
@@ -529,6 +547,9 @@ import { plural, pluralWord } from "@/lib/format";
 import { readCache, swr } from "@/lib/cache";
 import { recordArtistStats } from "@/lib/artistStats";
 import { ensureAiArtists, isAiArtist } from "@/lib/aiTag";
+import { copyText } from "@/lib/clipboard";
+import { vCopyable } from "@/lib/copyable";
+import { artistUrl } from "@/lib/links";
 import { usePlayerStore } from "@/stores/player/index";
 
 const props = defineProps<{ id: string }>();
@@ -611,6 +632,15 @@ watch(
 
 function openLink(url: string) {
   void api.openExternal(url);
+}
+
+function copyLink() {
+  void copyText(artistUrl(props.id), "Ссылка на артиста скопирована");
+}
+
+function copyTitle() {
+  const name = artist.value?.name;
+  if (name) void copyText(name, "Имя артиста скопировано");
 }
 
 const socialTitles: Record<string, string> = {

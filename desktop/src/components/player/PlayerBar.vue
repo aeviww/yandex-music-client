@@ -60,6 +60,7 @@
           <div class="group/title flex min-w-0 items-center">
             <Transition name="pb-swap" mode="out-in">
               <span
+                v-copyable
                 :key="displayTitle"
                 class="min-w-0 truncate text-[calc(13px*var(--text-scale,1))] font-semibold"
                 :class="{
@@ -289,6 +290,7 @@ import TrackMenu from "@/components/common/TrackMenu.vue";
 import { useVisualizer } from "@/composables/useVisualizer";
 import { formatDuration } from "@/lib/format";
 import { ensureAiArtists, isAiArtist } from "@/lib/aiTag";
+import { vCopyable } from "@/lib/copyable";
 import { neuro } from "@/lib/neuro";
 import { useLibraryStore } from "@/stores/library";
 import { usePlayerStore } from "@/stores/player/index";

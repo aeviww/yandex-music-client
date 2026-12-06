@@ -131,12 +131,13 @@
     >
       <span
         v-if="track.album_id"
+        v-copyable
         class="cursor-pointer hover:text-[color:var(--accent)] hover:underline"
         @click.stop="openAlbum(track.album_id)"
       >
         {{ track.album_title }}
       </span>
-      <span v-else>{{ track.album_title }}</span>
+      <span v-else v-copyable>{{ track.album_title }}</span>
     </div>
 
     <div class="flex w-[84px] items-center justify-end gap-[2px] flex-none invisible group-hover:visible">
@@ -202,6 +203,7 @@ import TrackTitle from "@/components/common/TrackTitle.vue";
 import type { Track } from "@/api/types";
 import { formatDuration } from "@/lib/format";
 import { ensureAiArtists, isAiArtist } from "@/lib/aiTag";
+import { vCopyable } from "@/lib/copyable";
 import { useLibraryStore } from "@/stores/library";
 import { usePlayerStore } from "@/stores/player/index";
 

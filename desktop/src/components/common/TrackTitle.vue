@@ -1,5 +1,6 @@
 <template>
   <span
+    v-copyable
     :class="
       albumId
         ? 'cursor-pointer hover:text-[color:var(--accent)] hover:underline'
@@ -15,6 +16,7 @@
 import { computed } from "vue";
 import { useRouter } from "vue-router";
 import type { Track } from "@/api/types";
+import { vCopyable } from "@/lib/copyable";
 
 const props = defineProps<{ track: Track }>();
 

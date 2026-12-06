@@ -20,7 +20,7 @@
           >
             Плейлист
           </div>
-          <div class="text-[calc(30px*var(--text-scale,1))] font-semibold tracking-[-0.03em] leading-[1.15] q-mt-xs">Мне нравится</div>
+          <div v-copyable class="text-[calc(30px*var(--text-scale,1))] font-semibold tracking-[-0.03em] leading-[1.15] q-mt-xs">Мне нравится</div>
           <div class="text-[color:var(--fg-faint)] text-[calc(13px*var(--text-scale,1))] q-mt-sm">
             {{ plural(tracks.length, "трек", "трека", "треков") }}
           </div>
@@ -80,6 +80,7 @@ import { api } from "@/api/client";
 import type { Track } from "@/api/types";
 import { plural } from "@/lib/format";
 import { readCache, swr } from "@/lib/cache";
+import { vCopyable } from "@/lib/copyable";
 import { usePlayerStore } from "@/stores/player/index";
 
 const player = usePlayerStore();
