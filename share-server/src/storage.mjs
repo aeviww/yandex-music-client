@@ -1,5 +1,14 @@
 import { randomBytes } from "node:crypto";
-import { access, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import {
+  access,
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import { join } from "node:path";
 
 async function exists(path) {
@@ -91,6 +100,44 @@ export function createStorage(config) {
     await rm(trackDir(id), { recursive: true, force: true });
   }
 
+  async function sweep(maxAgeMs) {
+    const now = Date.now();
+    let removed = 0;
+
+    let entries;
+    try {
+      entries = await readdir(tracksDir, { withFileTypes: true });
+    } catch {
+      return 0;
+    }
+
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      const id = entry.name;
+
+      const meta = await readMeta(id);
+      let createdAt = Number(meta?.createdAt);
+      if (!Number.isFinite(createdAt) || createdAt <= 0) {
+        try {
+          createdAt = (await stat(trackDir(id))).mtimeMs;
+        } catch {
+          continue;
+        }
+      }
+
+      if (now - createdAt < maxAgeMs) continue;
+
+      try {
+        await remove(id);
+        removed += 1;
+      } catch (error) {
+        console.error(`cleanup: could not remove ${id}`, error);
+      }
+    }
+
+    return removed;
+  }
+
   return {
     init,
     readMeta,
@@ -98,6 +145,7 @@ export function createStorage(config) {
     saveAudio,
     saveCover,
     remove,
+    sweep,
     audioPath,
     coverPath,
   };

@@ -37,6 +37,7 @@ export function loadConfig(env = process.env) {
     trustProxy: env.TRUST_PROXY === "1",
     maxAudioBytes: positiveInt(env.MAX_UPLOAD_MB, 80) * 1024 * 1024,
     maxCoverBytes: 5 * 1024 * 1024,
+    retentionDays: nonNegativeInt(env.RETENTION_DAYS, 3),
     idPattern: /^[A-Za-z0-9_-]{6,32}$/,
     rateLimit: {
       api: {
