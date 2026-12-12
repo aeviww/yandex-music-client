@@ -15,16 +15,16 @@ impl AppState {
     pub fn session(&self) -> Result<Session, String> {
         self.inner
             .lock()
-            .unwrap()
+            .unwrap_or_else(|e| e.into_inner())
             .clone()
             .ok_or_else(|| "Не авторизован".to_string())
     }
 
     pub fn set_session(&self, session: Session) {
-        *self.inner.lock().unwrap() = Some(session);
+        *self.inner.lock().unwrap_or_else(|e| e.into_inner()) = Some(session);
     }
 
     pub fn clear(&self) {
-        *self.inner.lock().unwrap() = None;
+        *self.inner.lock().unwrap_or_else(|e| e.into_inner()) = None;
     }
 }

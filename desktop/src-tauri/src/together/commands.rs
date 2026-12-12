@@ -15,7 +15,7 @@ use super::wire::{broadcast, clean_nick, emit_status, local_ip, normalize_addres
 
 fn shutdown(app: &AppHandle) {
     let state = app.state::<TogetherState>();
-    let mut room = state.inner.lock().unwrap();
+    let mut room = state.inner.lock().unwrap_or_else(|e| e.into_inner());
 
     if let Some(alive) = room.alive.take() {
         alive.store(false, Ordering::Relaxed);
@@ -81,7 +81,7 @@ pub fn together_host(
 
     let session = {
         let state = app.state::<TogetherState>();
-        let mut room = state.inner.lock().unwrap();
+        let mut room = state.inner.lock().unwrap_or_else(|e| e.into_inner());
         room.mode = Mode::Host;
         room.nick = clean_nick(&nick);
         room.port = port;
@@ -143,7 +143,7 @@ pub fn together_send(app: AppHandle, payload: Value) -> Result<(), String> {
 
     let sent = {
         let state = app.state::<TogetherState>();
-        let room = state.inner.lock().unwrap();
+        let room = state.inner.lock().unwrap_or_else(|e| e.into_inner());
         let mode = room.mode;
 
         match mode {
@@ -186,7 +186,7 @@ pub fn together_status(app: AppHandle) -> TogetherStatus {
 #[tauri::command]
 pub fn together_peer_address(app: AppHandle, id: u64) -> Option<String> {
     let state = app.state::<TogetherState>();
-    let room = state.inner.lock().unwrap();
+    let room = state.inner.lock().unwrap_or_else(|e| e.into_inner());
 
     let address = room
         .peers

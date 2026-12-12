@@ -50,11 +50,14 @@ export function cachedAt(key: string): number | null {
 
 export function writeCache<T>(key: string, data: T): void {
   remember(key, data);
+  const raw = JSON.stringify({ at: Date.now(), data } satisfies Entry<T>);
   try {
-    const entry: Entry<T> = { at: Date.now(), data };
-    localStorage.setItem(storageKey(key), JSON.stringify(entry));
+    localStorage.setItem(storageKey(key), raw);
   } catch {
     pruneCache();
+    try {
+      localStorage.setItem(storageKey(key), raw);
+    } catch {}
   }
 }
 

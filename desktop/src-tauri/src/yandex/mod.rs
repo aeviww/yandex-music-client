@@ -26,19 +26,31 @@ pub(crate) const MUSIC_CLIENTS: [&str; 2] = [
 pub(crate) const PROBE_CODECS: [&str; 3] =
     ["flac-mp4,flac", "flac", "flac,aac,he-aac,mp3"];
 
+use std::sync::OnceLock;
+use std::time::Duration;
+
 pub struct Yandex {
     http: reqwest::Client,
     token: String,
 }
 
+fn shared_http() -> &'static reqwest::Client {
+    static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+    CLIENT.get_or_init(|| {
+        reqwest::Client::builder()
+            .user_agent("Yandex-Music-API")
+            .connect_timeout(Duration::from_secs(8))
+            .timeout(Duration::from_secs(20))
+            .pool_max_idle_per_host(8)
+            .build()
+            .expect("reqwest client")
+    })
+}
+
 impl Yandex {
     pub fn new(token: &str) -> Self {
-        let http = reqwest::Client::builder()
-            .user_agent("Yandex-Music-API")
-            .build()
-            .expect("reqwest client");
         Self {
-            http,
+            http: shared_http().clone(),
             token: token.to_string(),
         }
     }

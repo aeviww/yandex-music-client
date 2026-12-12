@@ -36,7 +36,7 @@ pub fn connect(app: &AppHandle, target: SocketAddr, nick: String) -> Result<(), 
 
     let session = {
         let state = app.state::<TogetherState>();
-        let mut room = state.inner.lock().unwrap();
+        let mut room = state.inner.lock().unwrap_or_else(|e| e.into_inner());
         room.mode = Mode::Guest;
         room.nick = nick.clone();
         room.port = target.port();
@@ -78,7 +78,7 @@ fn handle(app: &AppHandle, line: &str) {
             let id = message.get("id").and_then(Value::as_u64).unwrap_or(0);
             {
                 let state = app.state::<TogetherState>();
-                let mut room = state.inner.lock().unwrap();
+                let mut room = state.inner.lock().unwrap_or_else(|e| e.into_inner());
                 room.self_id = id;
             }
 
@@ -95,7 +95,7 @@ fn handle(app: &AppHandle, line: &str) {
 
             {
                 let state = app.state::<TogetherState>();
-                let mut room = state.inner.lock().unwrap();
+                let mut room = state.inner.lock().unwrap_or_else(|e| e.into_inner());
                 room.roster = peers;
             }
 
@@ -125,7 +125,7 @@ fn handle(app: &AppHandle, line: &str) {
 fn closed(app: &AppHandle, session: u64) {
     let changed = {
         let state = app.state::<TogetherState>();
-        let mut room = state.inner.lock().unwrap();
+        let mut room = state.inner.lock().unwrap_or_else(|e| e.into_inner());
 
         // старый поток не должен гасить свежее подключение
         if room.session != session || room.mode != Mode::Guest {
