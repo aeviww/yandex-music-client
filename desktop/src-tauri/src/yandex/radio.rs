@@ -40,9 +40,6 @@ impl Yandex {
                     "seeds": seeds_vec,
                     "includeTracksInResponse": true,
                 });
-                if !queue.is_empty() {
-                    payload["queue"] = serde_json::json!(queue);
-                }
                 if let Some(track_from) = track_to_start_from {
                     let trimmed = track_from.trim();
                     if !trimmed.is_empty() {
@@ -217,20 +214,34 @@ impl Yandex {
         };
 
         let station_obj = value.get("station").unwrap_or(&value);
-        let settings = value
+        let settings2 = value
             .get("settings2")
-            .or_else(|| value.get("settings"))
             .or_else(|| station_obj.get("settings2"))
+            .unwrap_or(&serde_json::Value::Null);
+        let settings1 = value
+            .get("settings")
             .or_else(|| station_obj.get("settings"))
-            .cloned()
-            .unwrap_or(serde_json::Value::Null);
-        let restrictions = station_obj
+            .unwrap_or(&serde_json::Value::Null);
+        let restrictions2 = station_obj
             .get("restrictions2")
-            .or_else(|| station_obj.get("restrictions"))
             .or_else(|| value.get("restrictions2"))
+            .unwrap_or(&serde_json::Value::Null);
+        let restrictions1 = station_obj
+            .get("restrictions")
             .or_else(|| value.get("restrictions"))
-            .cloned()
-            .unwrap_or(serde_json::Value::Null);
+            .unwrap_or(&serde_json::Value::Null);
+
+        let pick_setting = |key: &str| {
+            setting_value(settings2, key).or_else(|| setting_value(settings1, key))
+        };
+        let pick_options = |key: &str| {
+            let opts = enum_options(restrictions2, key);
+            if opts.is_empty() {
+                enum_options(restrictions1, key)
+            } else {
+                opts
+            }
+        };
 
         Ok(StationInfoDto {
             id: station.to_string(),
@@ -239,12 +250,12 @@ impl Yandex {
                 .and_then(|v| v.as_str())
                 .unwrap_or(station)
                 .to_string(),
-            language: setting_value(&settings, "language"),
-            mood_energy: setting_value(&settings, "moodEnergy"),
-            diversity: setting_value(&settings, "diversity"),
-            languages: enum_options(&restrictions, "language"),
-            moods: enum_options(&restrictions, "moodEnergy"),
-            diversities: enum_options(&restrictions, "diversity"),
+            language: pick_setting("language"),
+            mood_energy: pick_setting("moodEnergy"),
+            diversity: pick_setting("diversity"),
+            languages: pick_options("language"),
+            moods: pick_options("moodEnergy"),
+            diversities: pick_options("diversity"),
         })
     }
 
@@ -255,58 +266,51 @@ impl Yandex {
         mood_energy: Option<&str>,
         diversity: Option<&str>,
     ) -> Result<bool, String> {
-        let body = serde_json::json!({
+        let base_body = serde_json::json!({
+            "moodEnergy": mood_energy.unwrap_or("all"),
+            "diversity": diversity.unwrap_or("default"),
+            "language": language.unwrap_or("any"),
+        });
+        let v3_body = serde_json::json!({
             "moodEnergy": mood_energy.unwrap_or("all"),
             "diversity": diversity.unwrap_or("default"),
             "language": language.unwrap_or("any"),
             "type": "rotor",
         });
 
-        let response = self
-            .http
-            .post(format!("{BASE}/rotor/station/{station}/settings3"))
-            .header("Authorization", self.auth())
-            .header("X-Yandex-Music-Client", MUSIC_CLIENT)
-            .json(&body)
-            .send()
-            .await
-            .map_err(|e| e.to_string())?;
+        let attempts = [
+            (format!("{BASE}/rotor/station/{station}/settings2"), &base_body),
+            (format!("{BASE}/rotor/station/{station}/settings3"), &v3_body),
+            (format!("{BASE}/rotor/station/{station}/settings"), &base_body),
+        ];
 
-        if !response.status().is_success() {
-            // Fallback for stations that use settings2 or settings endpoint
-            let fallback_url = format!("{BASE}/rotor/station/{station}/settings2");
-            if let Ok(res2) = self
+        let mut last_status = String::from("unknown");
+        for (url, payload) in attempts {
+            if let Ok(resp) = self
                 .http
-                .post(fallback_url)
+                .post(&url)
                 .header("Authorization", self.auth())
                 .header("X-Yandex-Music-Client", MUSIC_CLIENT)
-                .json(&body)
+                .json(payload)
                 .send()
                 .await
             {
-                if res2.status().is_success() {
-                    return Ok(true);
+                let status = resp.status();
+                if status.is_success() {
+                    let ok = resp
+                        .json::<serde_json::Value>()
+                        .await
+                        .map(|v| v.get("error").is_none())
+                        .unwrap_or(true);
+                    if ok {
+                        return Ok(true);
+                    }
                 }
+                last_status = status.to_string();
             }
-
-            let fallback_url_legacy = format!("{BASE}/rotor/station/{station}/settings");
-            if let Ok(res3) = self
-                .http
-                .post(fallback_url_legacy)
-                .header("Authorization", self.auth())
-                .header("X-Yandex-Music-Client", MUSIC_CLIENT)
-                .json(&body)
-                .send()
-                .await
-            {
-                if res3.status().is_success() {
-                    return Ok(true);
-                }
-            }
-
-            return Err(format!("station settings failed: {}", response.status()));
         }
-        Ok(true)
+
+        Err(format!("station settings failed: {last_status}"))
     }
 
     pub async fn feedback(

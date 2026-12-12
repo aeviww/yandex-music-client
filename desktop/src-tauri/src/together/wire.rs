@@ -113,7 +113,7 @@ pub fn broadcast(room: &Room, message: &Value, except: Option<u64>) {
 
 pub fn snapshot(app: &AppHandle) -> TogetherStatus {
     let state = app.state::<TogetherState>();
-    let room = state.inner.lock().unwrap();
+    let room = state.inner.lock().unwrap_or_else(|e| e.into_inner());
     room.snapshot()
 }
 

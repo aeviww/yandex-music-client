@@ -82,7 +82,7 @@ export const api = {
     if (opts?.sessionId) args.session = opts.sessionId;
     if (opts?.queue?.length) args.queue = opts.queue;
     if (opts?.seeds?.length) args.seeds = opts.seeds;
-    if (opts?.trackToStartFrom) args.track_to_start_from = opts.trackToStartFrom;
+    if (opts?.trackToStartFrom) args.trackToStartFrom = opts.trackToStartFrom;
     return call<WaveResponse>("get_wave", args);
   },
 
@@ -101,7 +101,7 @@ export const api = {
     call<ConcertBrief[]>("get_artist_concerts", { id }),
 
   concert: (id: string, artistId?: string | null) =>
-    call<ConcertPage>("get_concert", { id, artist_id: artistId ?? null }),
+    call<ConcertPage>("get_concert", { id, artistId: artistId ?? null }),
 
   aiCheckArtists: (ids: string[]) =>
     call<AiArtistResult[]>("ai_check_artists", { ids }),

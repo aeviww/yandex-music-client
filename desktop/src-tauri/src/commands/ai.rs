@@ -33,11 +33,17 @@ fn track_cache() -> &'static Mutex<HashMap<String, AiTrackResult>> {
     CACHE.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-fn build_client() -> Result<reqwest::Client, String> {
-    reqwest::Client::builder()
-        .timeout(Duration::from_secs(8))
-        .build()
-        .map_err(|e| e.to_string())
+fn shared_client() -> Result<&'static reqwest::Client, String> {
+    static CLIENT: OnceLock<Result<reqwest::Client, String>> = OnceLock::new();
+    CLIENT
+        .get_or_init(|| {
+            reqwest::Client::builder()
+                .timeout(Duration::from_secs(8))
+                .build()
+                .map_err(|e| e.to_string())
+        })
+        .as_ref()
+        .map_err(|e| e.clone())
 }
 
 async fn fetch_artist(client: &reqwest::Client, id: &str) -> AiArtistResult {
@@ -93,7 +99,7 @@ async fn fetch_track(client: &reqwest::Client, id: &str) -> AiTrackResult {
 
 #[tauri::command]
 pub async fn ai_check_artists(ids: Vec<String>) -> Result<Vec<AiArtistResult>, String> {
-    let client = build_client()?;
+    let client = shared_client()?;
     let mut out = Vec::with_capacity(ids.len());
     for id in ids {
         if id.is_empty() {
@@ -107,7 +113,7 @@ pub async fn ai_check_artists(ids: Vec<String>) -> Result<Vec<AiArtistResult>, S
             out.push(hit);
             continue;
         }
-        let res = fetch_artist(&client, &id).await;
+        let res = fetch_artist(client, &id).await;
         if let Ok(mut c) = artist_cache().lock() {
             c.insert(id.clone(), res.clone());
         }
@@ -118,7 +124,7 @@ pub async fn ai_check_artists(ids: Vec<String>) -> Result<Vec<AiArtistResult>, S
 
 #[tauri::command]
 pub async fn ai_check_tracks(ids: Vec<String>) -> Result<Vec<AiTrackResult>, String> {
-    let client = build_client()?;
+    let client = shared_client()?;
     let mut out = Vec::with_capacity(ids.len());
     for id in ids {
         if id.is_empty() {
@@ -129,7 +135,7 @@ pub async fn ai_check_tracks(ids: Vec<String>) -> Result<Vec<AiTrackResult>, Str
             out.push(hit);
             continue;
         }
-        let res = fetch_track(&client, &id).await;
+        let res = fetch_track(client, &id).await;
         if let Ok(mut c) = track_cache().lock() {
             c.insert(id.clone(), res.clone());
         }

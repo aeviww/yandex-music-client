@@ -65,7 +65,7 @@ fn accept(app: &AppHandle, stream: TcpStream, session: u64) {
 
     let id = {
         let state = app.state::<TogetherState>();
-        let mut room = state.inner.lock().unwrap();
+        let mut room = state.inner.lock().unwrap_or_else(|e| e.into_inner());
 
         if room.session != session {
             tlog(app, "host", "подключение отброшено: комната уже пересоздана");
@@ -116,7 +116,7 @@ fn handle(app: &AppHandle, from: u64, line: &str) {
 
             {
                 let state = app.state::<TogetherState>();
-                let mut room = state.inner.lock().unwrap();
+                let mut room = state.inner.lock().unwrap_or_else(|e| e.into_inner());
                 if let Some(peer) = room.peers.get_mut(&from) {
                     peer.info.nick = nick.clone();
                     let _ = peer
@@ -132,7 +132,7 @@ fn handle(app: &AppHandle, from: u64, line: &str) {
             let payload = message.get("payload").cloned().unwrap_or(Value::Null);
             let nick = {
                 let state = app.state::<TogetherState>();
-                let room = state.inner.lock().unwrap();
+                let room = state.inner.lock().unwrap_or_else(|e| e.into_inner());
                 let nick = room
                     .peers
                     .get(&from)
@@ -163,7 +163,7 @@ fn handle(app: &AppHandle, from: u64, line: &str) {
 pub fn sync_roster(app: &AppHandle) {
     let count = {
         let state = app.state::<TogetherState>();
-        let mut room = state.inner.lock().unwrap();
+        let mut room = state.inner.lock().unwrap_or_else(|e| e.into_inner());
 
         let mut roster = vec![PeerInfo {
             id: HOST_ID,
@@ -186,7 +186,7 @@ pub fn sync_roster(app: &AppHandle) {
 fn drop_peer(app: &AppHandle, id: u64, session: u64) {
     {
         let state = app.state::<TogetherState>();
-        let mut room = state.inner.lock().unwrap();
+        let mut room = state.inner.lock().unwrap_or_else(|e| e.into_inner());
 
         if room.session != session || room.peers.remove(&id).is_none() {
             return;

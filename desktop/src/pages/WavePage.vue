@@ -131,19 +131,28 @@
             class="flex min-h-[42px] items-center justify-between gap-[16px]"
           >
             <span class="text-[color:var(--fg-dim)] text-[12.5px]">{{ group.label }}</span>
-            <div class="flex flex-none gap-[2px] p-[3px] border border-[color:var(--line)] rounded-[calc(var(--radius)*0.75)] bg-[color-mix(in_srgb,var(--fg)_5%,transparent)]">
+            <div class="flex flex-none flex-wrap gap-[2px] p-[3px] border border-[color:var(--line)] rounded-[calc(var(--radius)*0.75)] bg-[color-mix(in_srgb,var(--fg)_5%,transparent)]">
               <button
                 v-for="option in group.options"
                 :key="option.value"
                 type="button"
-                class="min-h-[26px] px-[11px] py-[4px] border-0 rounded-[calc(var(--radius)*0.5)] bg-transparent text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] whitespace-nowrap cursor-pointer transition-[background,color] duration-[140ms] ease-[ease] hover:text-[color:var(--fg)] disabled:opacity-[0.45] disabled:pointer-events-none"
+                class="min-h-[26px] px-[11px] py-[4px] border-0 rounded-[calc(var(--radius)*0.5)] bg-transparent text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] whitespace-nowrap cursor-pointer transition-[background,color] duration-[140ms] ease-[ease] hover:text-[color:var(--fg)]"
                 :class="{ 'bg-[var(--hover)] text-[color:var(--fg)] font-semibold': group.current === option.value }"
-                :disabled="applying"
                 @click="applySetting(group.key, option.value)"
               >
                 {{ option.name }}
               </button>
             </div>
+          </div>
+          <div v-if="hasActiveFilters" class="flex items-center justify-end pt-[2px] pb-[6px]">
+            <button
+              type="button"
+              class="inline-flex items-center gap-[5px] border-0 bg-transparent px-[6px] py-[2px] text-[11.5px] text-[color:var(--fg-faint)] cursor-pointer transition-colors hover:text-[color:var(--fg)]"
+              @click="resetFilters"
+            >
+              <Icon name="mingcute:refresh-2-line" :size="13" />
+              <span>Сбросить настройки</span>
+            </button>
           </div>
         </section>
 
@@ -242,17 +251,15 @@ const player = usePlayerStore();
 const items = ref<WheelItem[]>([]);
 const loadError = ref<string | null>(null);
 const info = ref<StationInfo | null>(null);
-const applying = ref(false);
+let filterTimer: number | null = null;
+let filterSeq = 0;
+let pendingSnapshot: {
+  moodEnergy: string | null;
+  diversity: string | null;
+  language: string | null;
+} | null = null;
 
 type SettingKey = "moodEnergy" | "diversity" | "language";
-
-function withOption(
-  options: Array<{ value: string; name: string }>,
-  extra: { value: string; name: string },
-) {
-  if (options.some((o) => o.value === extra.value)) return options;
-  return [...options, extra];
-}
 
 const settingsGroups = computed(() => {
   const data = info.value;
@@ -279,13 +286,20 @@ const settingsGroups = computed(() => {
       key: "language",
       label: "Язык",
       current: player.waveSettings.language ?? data.language,
-      options: withOption(data.languages, {
-        value: "without-words",
-        name: "Без слов",
-      }),
+      options: data.languages,
     },
   ];
   return groups.filter((group) => group.options.length > 1);
+});
+
+const hasActiveFilters = computed(() => {
+  return settingsGroups.value.some((group) => {
+    const cur = group.current;
+    if (!cur) return false;
+    const opt = group.options.find((o) => o.value === cur);
+    if (opt?.unspecified) return false;
+    return cur !== "all" && cur !== "default" && cur !== "any";
+  });
 });
 
 async function loadInfo() {
@@ -308,64 +322,120 @@ async function loadInfo() {
   }
 }
 
-async function applySetting(key: SettingKey, value: string) {
-  if (applying.value) return;
-  applying.value = true;
-  try {
-    const station = player.stationId ?? DEFAULT_STATION;
-    const currentData = info.value;
+function findSeed(groupKey: SettingKey, val: string): string | null {
+  const group = settingsGroups.value.find((g) => g.key === groupKey);
+  const opt = group?.options.find((o) => o.value === val);
+  if (opt?.unspecified) return null;
+  if (opt?.serialized_seed) return opt.serialized_seed;
+  if (groupKey === "moodEnergy" && val !== "all") return `settingMoodEnergy:${val}`;
+  if (groupKey === "diversity" && val !== "default") return `settingDiversity:${val}`;
+  if (groupKey === "language" && val !== "any") return `settingLanguage:${val}`;
+  return null;
+}
 
-    const meVal =
-      key === "moodEnergy"
-        ? value
-        : (player.waveSettings.moodEnergy ?? currentData?.mood_energy ?? "all");
-    const divVal =
-      key === "diversity"
-        ? value
-        : (player.waveSettings.diversity ?? currentData?.diversity ?? "default");
-    const langVal =
-      key === "language"
-        ? value
-        : (player.waveSettings.language ?? currentData?.language ?? "any");
-
-    // Optimistically update
-    if (info.value) {
-      if (key === "moodEnergy") info.value.mood_energy = value;
-      else if (key === "diversity") info.value.diversity = value;
-      else if (key === "language") info.value.language = value;
-    }
-
-    const seeds: string[] = [station];
-    const findSeed = (groupKey: SettingKey, val: string) => {
-      const group = settingsGroups.value.find((g) => g.key === groupKey);
-      const opt = group?.options.find((o) => o.value === val);
-      if (opt?.unspecified) return null;
-      if (opt?.serialized_seed) return opt.serialized_seed;
-      if (groupKey === "moodEnergy" && val !== "all") return `settingMoodEnergy:${val}`;
-      if (groupKey === "diversity" && val !== "default") return `settingDiversity:${val}`;
-      if (groupKey === "language" && val !== "any") return `settingLanguage:${val}`;
-      return null;
-    };
-
-    const s1 = findSeed("moodEnergy", meVal);
-    if (s1) seeds.push(s1);
-    const s2 = findSeed("diversity", divVal);
-    if (s2) seeds.push(s2);
-    const s3 = findSeed("language", langVal);
-    if (s3) seeds.push(s3);
-
-    await player.updateWaveFilters({
-      station,
-      moodEnergy: meVal,
-      diversity: divVal,
-      language: langVal,
-      seeds,
-    });
-  } catch {
-    Notify.create({ message: "Не удалось обновить настройки волны" });
-  } finally {
-    applying.value = false;
+function scheduleFilterCommit(
+  snapshot: {
+    moodEnergy: string | null;
+    diversity: string | null;
+    language: string | null;
+  },
+) {
+  if (!pendingSnapshot) {
+    pendingSnapshot = snapshot;
   }
+  if (filterTimer !== null) {
+    window.clearTimeout(filterTimer);
+    filterTimer = null;
+  }
+  const seq = ++filterSeq;
+  filterTimer = window.setTimeout(async () => {
+    filterTimer = null;
+    const rollbackTo = pendingSnapshot ?? snapshot;
+    try {
+      const station = player.stationId ?? DEFAULT_STATION;
+      const meVal = player.waveSettings.moodEnergy ?? "all";
+      const divVal = player.waveSettings.diversity ?? "default";
+      const langVal = player.waveSettings.language ?? "any";
+
+      const seeds: string[] = [station];
+      for (const seed of [
+        findSeed("moodEnergy", meVal),
+        findSeed("diversity", divVal),
+        findSeed("language", langVal),
+      ]) {
+        if (seed && !seeds.includes(seed)) seeds.push(seed);
+      }
+
+      await player.updateWaveFilters({
+        station,
+        moodEnergy: meVal,
+        diversity: divVal,
+        language: langVal,
+        seeds,
+      });
+      if (seq === filterSeq) pendingSnapshot = null;
+    } catch {
+      if (seq === filterSeq) {
+        pendingSnapshot = null;
+        player.waveSettings = { ...rollbackTo };
+        if (info.value) {
+          info.value.mood_energy = rollbackTo.moodEnergy;
+          info.value.diversity = rollbackTo.diversity;
+          info.value.language = rollbackTo.language;
+        }
+        Notify.create({
+          type: "negative",
+          message: "Не удалось обновить настройки волны",
+        });
+      }
+    }
+  }, 320);
+}
+
+function applySetting(key: SettingKey, value: string) {
+  const currentData = info.value;
+  const snapshot = {
+    moodEnergy: player.waveSettings.moodEnergy ?? currentData?.mood_energy ?? "all",
+    diversity: player.waveSettings.diversity ?? currentData?.diversity ?? "default",
+    language: player.waveSettings.language ?? currentData?.language ?? "any",
+  };
+
+  player.waveSettings[key] = value;
+  if (info.value) {
+    if (key === "moodEnergy") info.value.mood_energy = value;
+    else if (key === "diversity") info.value.diversity = value;
+    else if (key === "language") info.value.language = value;
+  }
+
+  scheduleFilterCommit(snapshot);
+}
+
+function resetFilters() {
+  const currentData = info.value;
+  const snapshot = {
+    moodEnergy: player.waveSettings.moodEnergy ?? currentData?.mood_energy ?? "all",
+    diversity: player.waveSettings.diversity ?? currentData?.diversity ?? "default",
+    language: player.waveSettings.language ?? currentData?.language ?? "any",
+  };
+
+  const defaultFor = (groupKey: SettingKey, fallback: string) => {
+    const group = settingsGroups.value.find((g) => g.key === groupKey);
+    const unspec = group?.options.find((o) => o.unspecified);
+    return unspec?.value ?? fallback;
+  };
+
+  const me = defaultFor("moodEnergy", "all");
+  const div = defaultFor("diversity", "default");
+  const lang = defaultFor("language", "any");
+
+  player.waveSettings = { moodEnergy: me, diversity: div, language: lang };
+  if (info.value) {
+    info.value.mood_energy = me;
+    info.value.diversity = div;
+    info.value.language = lang;
+  }
+
+  scheduleFilterCommit(snapshot);
 }
 
 const stations = computed(() => {
@@ -619,6 +689,10 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  if (filterTimer !== null) {
+    window.clearTimeout(filterTimer);
+    filterTimer = null;
+  }
   stopGlide();
   chipsResize?.disconnect();
   chipsResize = null;

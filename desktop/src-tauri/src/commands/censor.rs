@@ -15,12 +15,15 @@ pub struct CensorTrack {
     pub artists: Vec<String>,
 }
 
-fn build_client() -> reqwest::Client {
-    reqwest::Client::builder()
-        .timeout(Duration::from_secs(15))
-        .user_agent("mashiro")
-        .build()
-        .unwrap_or_else(|_| reqwest::Client::new())
+fn shared_client() -> &'static reqwest::Client {
+    static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+    CLIENT.get_or_init(|| {
+        reqwest::Client::builder()
+            .timeout(Duration::from_secs(15))
+            .user_agent("mashiro")
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new())
+    })
 }
 
 fn list_cache() -> &'static Mutex<Option<HashMap<String, String>>> {
@@ -41,7 +44,7 @@ async fn ensure_list() -> Result<HashMap<String, String>, String> {
         }
     }
 
-    let client = build_client();
+    let client = shared_client();
     let resp = client
         .get(LIST_URL)
         .send()
@@ -140,11 +143,11 @@ async fn fetch_track(client: &reqwest::Client, id: &str, url: &str) -> Option<Ce
 #[tauri::command]
 pub async fn censor_titles(ids: Vec<String>) -> Result<Vec<CensorTrack>, String> {
     let map = ensure_list().await?;
-    let client = build_client();
+    let client = shared_client();
     let mut out = Vec::new();
     for id in ids {
         let Some(url) = map.get(&id) else { continue };
-        if let Some(track) = fetch_track(&client, &id, url).await {
+        if let Some(track) = fetch_track(client, &id, url).await {
             out.push(track);
         }
     }
