@@ -4,6 +4,12 @@ const SESSION_KEY = "mashiro.session";
 const KEEP_BEFORE = 20;
 const KEEP_TOTAL = 150;
 
+export interface WaveSettingsSnapshot {
+  moodEnergy: string | null;
+  diversity: string | null;
+  language: string | null;
+}
+
 export interface PlayerSession {
   queue: Track[];
   sourceQueue: Track[];
@@ -14,6 +20,9 @@ export interface PlayerSession {
   stationId: string | null;
   stationName: string | null;
   waveBatchId: string | null;
+  waveSessionId?: string | null;
+  waveSettings?: WaveSettingsSnapshot;
+  waveSeeds?: string[];
   savedAt: number;
 }
 
@@ -49,6 +58,15 @@ export function loadSession(): PlayerSession | null {
       stationId: data.stationId ?? null,
       stationName: data.stationName ?? null,
       waveBatchId: data.waveBatchId ?? null,
+      waveSessionId: data.waveSessionId ?? null,
+      waveSettings: data.waveSettings
+        ? {
+            moodEnergy: data.waveSettings.moodEnergy ?? null,
+            diversity: data.waveSettings.diversity ?? null,
+            language: data.waveSettings.language ?? null,
+          }
+        : undefined,
+      waveSeeds: Array.isArray(data.waveSeeds) ? data.waveSeeds : undefined,
       savedAt: typeof data.savedAt === "number" ? data.savedAt : 0,
     };
   } catch {

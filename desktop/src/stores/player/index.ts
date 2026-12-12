@@ -601,6 +601,9 @@ export const usePlayerStore = defineStore("player", {
         stationId: this.stationId,
         stationName: this.stationName,
         waveBatchId: this.waveBatchId,
+        waveSessionId: this.waveSessionId,
+        waveSettings: { ...this.waveSettings },
+        waveSeeds: [...this.waveSeeds],
         savedAt: Date.now(),
       });
     },
@@ -621,6 +624,11 @@ export const usePlayerStore = defineStore("player", {
       this.stationId = data.stationId;
       this.stationName = data.stationName;
       this.waveBatchId = data.waveBatchId;
+      this.waveSessionId = data.waveSessionId ?? null;
+      this.waveSettings = data.waveSettings
+        ? { ...data.waveSettings }
+        : { moodEnergy: null, diversity: null, language: null };
+      this.waveSeeds = Array.isArray(data.waveSeeds) ? [...data.waveSeeds] : [];
       this.seenIds = data.queue.map((t) => t.id).slice(-2000);
       this.current = track;
       this.duration = (track.duration_ms ?? 0) / 1000;
@@ -694,7 +702,10 @@ export const usePlayerStore = defineStore("player", {
     async startWave(
       stationId?: string,
       stationName?: string,
-      opts?: { seeds?: string[] },
+      opts?: {
+        seeds?: string[];
+        settings?: PlayerState["waveSettings"];
+      },
     ) {
       this.loading = true;
       this.waveError = null;
@@ -702,9 +713,26 @@ export const usePlayerStore = defineStore("player", {
       if (station !== this.stationId) {
         this.seenIds = [];
         this.waveSeeds = [];
+        this.waveSettings = {
+          moodEnergy: null,
+          diversity: null,
+          language: null,
+        };
+      }
+      if (opts?.settings) {
+        this.waveSettings = { ...opts.settings };
       }
       if (opts?.seeds?.length) {
         this.waveSeeds = opts.seeds;
+      } else if (!this.waveSeeds.length) {
+        const autoSeeds: string[] = [station];
+        const me = this.waveSettings.moodEnergy;
+        if (me && me !== "all") autoSeeds.push(`settingMoodEnergy:${me}`);
+        const div = this.waveSettings.diversity;
+        if (div && div !== "default") autoSeeds.push(`settingDiversity:${div}`);
+        const lang = this.waveSettings.language;
+        if (lang && lang !== "any") autoSeeds.push(`settingLanguage:${lang}`);
+        if (autoSeeds.length > 1) this.waveSeeds = autoSeeds;
       }
       try {
         const isPersonal =
@@ -799,6 +827,9 @@ export const usePlayerStore = defineStore("player", {
       seeds?: string[];
     }) {
       const station = payload.station ?? this.stationId ?? DEFAULT_STATION;
+      const prevSettings = { ...this.waveSettings };
+      const prevSeeds = [...this.waveSeeds];
+
       if (payload.moodEnergy !== undefined) {
         this.waveSettings.moodEnergy = payload.moodEnergy;
       }
@@ -809,23 +840,11 @@ export const usePlayerStore = defineStore("player", {
         this.waveSettings.language = payload.language;
       }
 
-      // 1. Save settings to server so user profile preferences update
-      try {
-        await api.setStationSettings({
-          station,
-          moodEnergy: this.waveSettings.moodEnergy ?? "all",
-          diversity: this.waveSettings.diversity ?? "default",
-          language: this.waveSettings.language ?? "any",
-        });
-      } catch (err) {
-        log.warn("setStationSettings failed", err);
-      }
-
-      // 2. Build explicit seeds
+      // 1. Build explicit seeds combining all active parameters
       const seeds: string[] = [station];
       if (payload.seeds?.length) {
         for (const s of payload.seeds) {
-          if (!seeds.includes(s)) seeds.push(s);
+          if (s && !seeds.includes(s)) seeds.push(s);
         }
       } else {
         const me = this.waveSettings.moodEnergy;
@@ -837,56 +856,111 @@ export const usePlayerStore = defineStore("player", {
       }
       this.waveSeeds = seeds;
 
-      // 3. If currently playing, perform seamless queue transition!
-      if (this.current && (this.isPlaying || this.queue.length > 0)) {
+      // 2. Persist station preferences on server (best-effort; rotor session uses seeds)
+      void api
+        .setStationSettings({
+          station,
+          moodEnergy: this.waveSettings.moodEnergy ?? "all",
+          diversity: this.waveSettings.diversity ?? "default",
+          language: this.waveSettings.language ?? "any",
+        })
+        .catch((err) => {
+          log.warn("setStationSettings failed", err);
+        });
+
+      // 3. If wave is currently active with a playing/loaded track, keep it playing and replace upcoming queue
+      if (this.current && this.isWave) {
         this.loading = true;
         try {
-          const currentId = this.current.id;
-          const res = await api.wave({
-            station,
-            seeds,
-            queue: this.seenIds.slice(-25),
-            trackToStartFrom: currentId,
-          });
+          const playingId = this.current.id;
+          const history =
+            station === DEFAULT_STATION || station === "personal:collection"
+              ? readCache<string[]>(WAVE_HISTORY_KEY) ?? []
+              : [];
+          const recent = new Set<string>([...history, ...this.seenIds, playingId]);
+          const fresh: Track[] = [];
+          let fallback: Track[] = [];
+          let sessionId: string | null = null;
+          let batchId: string | null = null;
+          const delivered: string[] = [];
 
-          if (res.radio_session_id) this.waveSessionId = res.radio_session_id;
-          if (res.batch_id) this.waveBatchId = res.batch_id;
-
-          const playingId = this.current?.id;
-          const fresh = dedupeTracks(res.tracks).filter((t) => t.id !== playingId);
-
-          if (fresh.length > 0) {
-            const currentIndex = Math.max(0, this.index);
-            const historyPart = this.queue.slice(0, currentIndex + 1);
-            this.queue = [...historyPart, ...fresh];
-            this.sourceQueue = [...this.queue];
-            this.remember(fresh);
-            this.isWave = true;
-            this.stationId = station;
-            radioStarted = true;
-
-            void api
-              .sendFeedback({
-                type: "radioStarted",
-                station_id: station,
-                session_id: this.waveSessionId,
-                batch_id: this.waveBatchId,
-              })
-              .catch(() => undefined);
-
-            writeCache(`wave.last.${station}`, this.queue.slice(0, 30));
+          for (let attempt = 0; attempt < 4 && fresh.length < 6; attempt++) {
+            const res = await api.wave(
+              sessionId
+                ? { station, sessionId, queue: delivered }
+                : {
+                    station,
+                    seeds,
+                    trackToStartFrom: playingId,
+                  },
+            );
+            if (res.radio_session_id) sessionId = res.radio_session_id;
+            if (!res.tracks.length) break;
+            batchId = res.batch_id ?? batchId;
+            if (!fallback.length) fallback = res.tracks;
+            for (const t of res.tracks) {
+              delivered.push(t.id);
+              if (recent.has(t.id) || fresh.some((c) => c.id === t.id)) continue;
+              recent.add(t.id);
+              fresh.push(t);
+            }
+            if (!sessionId) break;
           }
+
+          const tracks = fresh.length
+            ? dedupeTracks(fresh)
+            : dedupeTracks(fallback).filter((t) => t.id !== playingId);
+
+          if (!tracks.length) {
+            throw new Error("Ротор не вернул треки для выбранных параметров");
+          }
+
+          if (sessionId) this.waveSessionId = sessionId;
+          if (batchId) this.waveBatchId = batchId;
+
+          const currentIndex = Math.max(0, this.index);
+          for (let i = currentIndex + 1; i < this.queue.length; i++) {
+            const oldTrack = this.queue[i];
+            if (oldTrack) prefetched.delete(oldTrack.id);
+          }
+          clearWarm();
+
+          const historyPart = this.queue.slice(0, currentIndex + 1);
+          this.queue = [...historyPart, ...tracks];
+          this.sourceQueue = [...this.queue];
+          this.remember(tracks);
+          this.isWave = true;
+          this.stationId = station;
+          radioStarted = true;
+
+          void api
+            .sendFeedback({
+              type: "radioStarted",
+              station_id: station,
+              session_id: this.waveSessionId,
+              batch_id: this.waveBatchId,
+            })
+            .catch(() => undefined);
+
+          writeCache(`wave.last.${station}`, this.queue.slice(0, 30));
+          this.persistSession();
+          void this.prefetchNext();
         } catch (e) {
+          this.waveSettings = prevSettings;
+          this.waveSeeds = prevSeeds;
           log.warn("updateWaveFilters seamless fetch failed", e);
-          Notify.create({ type: "negative", message: "Не удалось переключить волну" });
+          throw e;
         } finally {
           this.loading = false;
         }
         return;
       }
 
-      // If nothing was playing, start wave fresh with the new seeds
-      await this.startWave(station, undefined, { seeds });
+      // 4. If wave wasn't active (or nothing was playing), start wave fresh with the new seeds
+      await this.startWave(station, undefined, {
+        seeds,
+        settings: { ...this.waveSettings },
+      });
     },
 
     async playQueue(
