@@ -1474,7 +1474,9 @@ async function removeAt(index: number) {
   }
 }
 
+let moving = false;
 function startReorder(index: number, event: PointerEvent) {
+  if (moving) return;
   if (event.button !== 0) return;
   if (!canReorder.value) {
     Notify.create({
@@ -1558,9 +1560,20 @@ async function finishReorder() {
   const next = [...tracks.value];
   next.splice(from, 1);
   next.splice(to, 0, track);
+  const previous = tracks.value;
+  const kind = kindNumber.value;
   tracks.value = next;
-  const ok = await library.moveInPlaylist(kindNumber.value, track, from, to);
-  if (!ok) await load();
+  moving = true;
+  try {
+    const ok = await library.moveInPlaylist(kind, previous.map(item => item.id), from, to);
+    if (ok) writeCache("playlist." + kind, next);
+    else if (kind === kindNumber.value) {
+      tracks.value = previous;
+      await load();
+    }
+  } finally {
+    moving = false;
+  }
 }
 
 function cancelReorder() {
@@ -1634,6 +1647,11 @@ async function load() {
 }
 
 watch(() => props.kind, load);
+function onRestored(event: Event) {
+  if ((event as CustomEvent).detail === kindNumber.value) void load();
+}
+onMounted(() => window.addEventListener("playlist-restored", onRestored));
+onBeforeUnmount(() => window.removeEventListener("playlist-restored", onRestored));
 onMounted(load);
 onBeforeUnmount(clearReorder);
 </script>

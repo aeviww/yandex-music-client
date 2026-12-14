@@ -4,19 +4,30 @@
       <div class="pt-[var(--page-top-gap)] px-[var(--page-padding,40px)] pb-[46px]">
         <div class="text-[calc(30px*var(--text-scale,1))] font-semibold tracking-[-0.03em] leading-[1.15]">Поиск</div>
 
-        <div class="relative w-full max-w-[460px] q-mt-lg">
+        <div class="flex items-center gap-2 mt-5 mb-3" role="group" aria-label="Где искать">
+          <button v-for="mode in modes" :key="mode.label" type="button"
+            :aria-pressed="byLine === mode.line"
+            class="border-0 cursor-pointer rounded-lg px-4 py-2 text-[13px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            :class="byLine === mode.line ? 'bg-[var(--surface-2)] text-[var(--accent)]' : 'text-[var(--fg-dim)] hover:bg-[var(--hover)]'"
+            @click="switchMode(mode.line)">{{ mode.label }}</button>
+        </div>
+        <div class="relative w-full max-w-[460px]">
           <div class="flex items-center gap-[8px] h-[36px] px-[12px] py-0 rounded-[calc(var(--radius)*0.8333)] bg-[var(--surface)] border border-transparent transition-[border-color,background] duration-[140ms] ease-[ease] focus-within:border-[color:rgba(255,255,255,0.16)] focus-within:bg-[var(--surface-2)] [&_input]:flex-1 [&_input]:min-w-0 [&_input]:bg-transparent [&_input]:outline-none [&_input]:text-[color:var(--fg)] [&_input]:text-[13px] [&_input]:border-0 [&_input]:font-[inherit] [&_input::placeholder]:text-[color:var(--fg-faint)] [&_select]:w-full [&_select]:border-0 [&_select]:bg-transparent [&_select]:outline-none [&_select]:text-[color:var(--fg)] [&_select]:text-[13px] [&_select]:cursor-pointer">
             <Icon name="mingcute:search-2-line" :size="16" class="text-[color:var(--fg-faint)]" />
             <input
               v-model="text"
               type="text"
               spellcheck="false"
-              placeholder="Треки, артисты, альбомы"
+              ref="searchInput"
+              :placeholder="byLine ? 'Вспомни несколько слов из песни' : 'Треки, артисты, альбомы'"
+              :maxlength="byLine ? 160 : undefined"
+              @input="suggestOpen = true"
               @keyup.enter="submit"
               @keydown.esc="closeSuggest"
               @focus="suggestOpen = true"
               @blur="closeSuggestSoon"
             />
+            <button v-if="byLine" type="button" class="border-0 bg-transparent cursor-pointer rounded-md px-2 py-1 text-[var(--accent)] text-xs hover:bg-[var(--hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]" @click="submit">Найти</button>
             <button
               v-if="text"
               class="flex w-[22px] h-[22px] flex-none items-center justify-center rounded-[calc(var(--radius)*0.5)] text-[color:var(--fg-faint)] cursor-pointer select-none transition-[background,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] p-0 border-0 appearance-none"
@@ -29,7 +40,7 @@
           </div>
 
           <div
-            v-if="suggestOpen && suggestions.length"
+            v-if="!byLine && suggestOpen && suggestions.length"
             class="absolute z-[20] top-[calc(100%_+_6px)] right-0 left-0 overflow-hidden p-[6px] border border-[color:var(--line)] rounded-[var(--radius)] bg-[var(--surface-2)] shadow-[var(--elev-1)]"
           >
             <button
@@ -45,8 +56,14 @@
           </div>
         </div>
 
-        <div v-if="loading" class="q-mt-xl">
+        <LyricResults v-if="byLine" :query="lineQuery" @catalog="openCatalog" />
+        <div v-else-if="loading" class="q-mt-xl">
           <q-spinner size="24px" color="primary" />
+        </div>
+
+        <div v-else-if="searchFailed" class="q-mt-xl" role="alert">
+          Не удалось загрузить результаты.
+          <button type="button" class="ml-2 underline" @click="run">Повторить поиск</button>
         </div>
 
         <template v-else-if="result">
@@ -152,6 +169,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import LyricResults from "@/components/common/LyricResults.vue";
 import LazyTracks from "@/components/common/LazyTracks.vue";
 import TrackRow from "@/components/common/TrackRow.vue";
 import { api } from "@/api/client";
@@ -166,8 +184,33 @@ const player = usePlayerStore();
 const genius = useGeniusStore();
 
 const text = ref("");
+const searchInput = ref<HTMLInputElement>();
+const modes = [{ label: "В каталоге", line: false }, { label: "По строке", line: true }];
+const byLine = ref(route.query.mode === "lyrics");
+const lineQuery = ref("");
+
+function switchMode(line: boolean) {
+  if (line !== byLine.value) {
+    searchRequest++;
+    clearTimeout(suggestTimer);
+    suggestions.value = [];
+    result.value = null;
+    searchFailed.value = loading.value = false;
+    byLine.value = line;
+    lineQuery.value = "";
+  }
+  searchInput.value?.focus();
+}
+
+function openCatalog(value: string) {
+  switchMode(false);
+  text.value = value;
+  submit();
+}
 const result = ref<SearchResult | null>(null);
 const loading = ref(false);
+const searchFailed = ref(false);
+let searchRequest = 0;
 const avatars = ref<Record<string, string | null>>({});
 
 function avatarOf(artist: Artist): string | null {
@@ -206,7 +249,11 @@ function closeSuggestSoon() {
 }
 
 function clearQuery() {
+  searchRequest++;
+  searchFailed.value = false;
+  loading.value = false;
   text.value = "";
+  lineQuery.value = "";
   suggestions.value = [];
   result.value = null;
 }
@@ -228,6 +275,11 @@ function submit() {
 watch(text, (value) => {
   clearTimeout(suggestTimer);
   const q = value.trim();
+  if (!value) clearQuery();
+  if (byLine.value) {
+    if (q !== lineQuery.value) lineQuery.value = "";
+    return;
+  }
   if (q.length < 2) {
     suggestions.value = [];
     return;
@@ -236,43 +288,47 @@ watch(text, (value) => {
     void api
       .searchSuggest(q)
       .then((list) => {
+        if (text.value.trim() !== q) return;
         suggestions.value = list.filter(
           (hint) => hint.toLowerCase() !== q.toLowerCase(),
         );
       })
       .catch(() => {
-        suggestions.value = [];
+        if (text.value.trim() === q) suggestions.value = [];
       });
   }, 220);
 });
 
 async function run() {
   const q = text.value.trim();
+  if (byLine.value) {
+    lineQuery.value = q;
+    return;
+  }
   if (!q) return;
+  const request = ++searchRequest;
   loading.value = true;
-  if (genius.ready) void genius.searchPeople(q);
-  result.value = await api
-    .search(q)
-    .catch(() => ({ tracks: [], artists: [], albums: [] }));
-  loading.value = false;
-  void loadAvatars(result.value?.artists ?? []);
+  searchFailed.value = false;
+  void genius.searchPeople(q);
+  try {
+    const found = await api.search(q);
+    if (request !== searchRequest) return;
+    result.value = found;
+    void loadAvatars(found.artists);
+  } catch {
+    if (request === searchRequest) searchFailed.value = true;
+  } finally {
+    if (request === searchRequest) loading.value = false;
+  }
 }
 
 function openPerson(id: number) {
   void router.push({ name: "genius-artist", params: { id: String(id) } });
 }
 
-watch(
-  () => route.query.q,
-  (q) => {
-    if (typeof q === "string" && q) {
-      text.value = q;
-      void run();
-    }
-  },
-);
-
+// MainLayout keys the page by fullPath, so a new search mounts a fresh page.
 onMounted(() => {
+  if (byLine.value) searchInput.value?.focus();
   const q = route.query.q;
   if (typeof q === "string" && q) {
     text.value = q;
@@ -280,6 +336,7 @@ onMounted(() => {
   }
 });
 onBeforeUnmount(() => {
+  searchRequest++;
   clearTimeout(suggestTimer);
   clearTimeout(blurTimer);
 });

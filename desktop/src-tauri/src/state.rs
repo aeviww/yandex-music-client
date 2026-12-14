@@ -9,6 +9,7 @@ pub struct Session {
 #[derive(Default)]
 pub struct AppState {
     inner: Mutex<Option<Session>>,
+    pub credentials: Mutex<Option<String>>,
 }
 
 impl AppState {

@@ -641,6 +641,7 @@
           class="flex-none flex items-center gap-2 px-4 pt-3 pb-1.5 text-[12px] font-semibold tracking-[-0.01em] text-[color:var(--fg-faint)]"
         >
           <span class="flex-1 min-w-0">Очередь</span>
+          <SaveQueueButton />
           <span
             v-if="queueItems.length"
             class="flex-none text-[color:var(--fg-faint)] text-[11px] tabular-nums"
@@ -729,9 +730,20 @@
       v-if="!panels.hidden && !panels.mini"
       style="position: relative"
     >
+      <div v-if="auth.reconnecting" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-[var(--surface-2)] shadow-lg text-sm" role="status">
+        {{ auth.error || "Подключаемся к Яндекс Музыке…" }}
+        <button v-if="!auth.loading" class="ml-2 underline" @click="auth.fetchProfile()">Повторить</button>
+      </div>
+      <div v-if="auth.profile && library.pendingChanges.length && !library.moving && !library.savingQueue"
+        class="fixed bottom-24 right-4 z-50 p-4 rounded-xl bg-[var(--surface-2)] shadow-lg text-sm max-w-sm">
+        <div class="truncate mb-2">Проверить изменение «{{ library.pendingChanges[0].title }}»?</div>
+        <button class="text-[var(--accent)] mr-4" :disabled="library.recovering"
+          @click="library.recover(library.pendingChanges[0])">Проверить и завершить</button>
+        <button :disabled="library.recovering" @click="library.rememberChange(library.pendingChanges[0].kind)">Забыть</button>
+      </div>
       <router-view v-slot="{ Component, route: current }">
         <Transition name="page" mode="out-in">
-          <component :is="Component" :key="current.fullPath" />
+          <component :is="Component" :key="current.fullPath + (current.name === 'local' ? '' : auth.profile?.uid ?? 0)" />
         </Transition>
       </router-view>
       <LyricsPanel
@@ -758,6 +770,7 @@
     <FullscreenPlayer />
     <TrackLyricsDialog />
     <TrailerDialog />
+    <QuickSearch ref="quick" />
     <AppDialog />
     <NavItemEditDialog
       v-model="navDialogOpen"
@@ -796,6 +809,8 @@
 </template>
 
 <script setup lang="ts">
+import { Notify } from "quasar";
+import SaveQueueButton from "@/components/player/SaveQueueButton.vue";
 import {
   computed,
   nextTick,
@@ -820,6 +835,7 @@ import PlayerBar from "@/components/player/PlayerBar.vue";
 import TogetherDock from "@/components/together/TogetherDock.vue";
 import TrackLyricsDialog from "@/components/player/TrackLyricsDialog.vue";
 import TrailerDialog from "@/components/dialog/TrailerDialog.vue";
+import QuickSearch from "@/components/common/QuickSearch.vue";
 import AppDialog from "@/components/common/AppDialog.vue";
 import WindowControls from "@/components/window/WindowControls.vue";
 import { trackLyricsDialog, trailerDialog } from "@/lib/dialogs";
@@ -900,6 +916,7 @@ const profileLinks = computed(() =>
 const showHidden = ref(false);
 const sidebarPlaylists = computed(() => library.visiblePlaylists);
 
+const quick = ref<InstanceType<typeof QuickSearch>>();
 const query = ref("");
 const suggestions = ref<string[]>([]);
 const suggestOpen = ref(false);
@@ -1331,8 +1348,7 @@ function submitSearch() {
 }
 
 async function doLogout() {
-  await auth.logout();
-  void router.replace("/login");
+  if (!(await auth.logout())) Notify.create({ message: auth.error || "Не удалось выйти" });
 }
 
 const hotkeyHandlers = {
@@ -1363,15 +1379,22 @@ const hotkeyHandlers = {
   queue: () => panels.toggleQueue(),
 };
 
+watch(() => auth.profile?.uid, (uid) => {
+  if (uid) {
+    void library.init();
+    if (player.pendingResume && ui.settings.resumeAutoplay) void player.toggle();
+  }
+});
+
 onMounted(() => {
   hotkeys.load();
   bindLocalHotkeys((signature) => hotkeys.resolve(signature), hotkeyHandlers);
   void bindGlobalHotkeyEvents(hotkeyHandlers);
   void hotkeys.applyGlobal();
-  void library.init();
+  if (auth.profile) void library.init();
   void setCloseToTray(ui.settings.minimizeToTray);
   if (ui.settings.resumeLastSession) {
-    void player.restoreSession(ui.settings.resumeAutoplay);
+    void player.restoreSession(ui.settings.resumeAutoplay, !auth.profile);
   }
   void bindTrayEvents({
     onToggle: () => player.toggle(),

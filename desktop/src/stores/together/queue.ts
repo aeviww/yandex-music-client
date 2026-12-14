@@ -1,5 +1,5 @@
 import type { Track } from "@/api/types";
-import { QUEUE_LIMIT } from "./protocol";
+import { QUEUE_LIMIT, type StatePayload } from "./protocol";
 
 export interface QueueSlice {
   queue: Track[];
@@ -19,7 +19,7 @@ export function trimQueue(queue: Track[], index: number): QueueSlice {
 }
 
 export function fitBudget(
-  base: Record<string, unknown>,
+  base: StatePayload,
   slice: QueueSlice,
   budget: number,
 ): QueueSlice {

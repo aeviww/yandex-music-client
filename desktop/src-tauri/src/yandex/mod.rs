@@ -71,7 +71,11 @@ impl Yandex {
             .map_err(|e| e.to_string())?;
         let status = resp.status();
         if status.as_u16() == 401 {
-            return Err("Невалидный токен Яндекс Музыки".to_string());
+            return Err(if path == "/account/status" {
+                "AUTH_REJECTED".into()
+            } else {
+                "Невалидный токен Яндекс Музыки".into()
+            });
         }
         let val: serde_json::Value = resp.json().await.map_err(|e| e.to_string())?;
         if !status.is_success() {

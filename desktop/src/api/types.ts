@@ -211,6 +211,14 @@ export interface TrackInfo {
   explicit: boolean;
 }
 
+export interface LyricLineHit {
+  title: string;
+  artist: string;
+  duration_ms: number | null;
+  fragment: string;
+  source: "Genius" | "NetEase";
+}
+
 export interface SearchResult {
   tracks: Track[];
   artists: Artist[];

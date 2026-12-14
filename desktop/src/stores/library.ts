@@ -1,7 +1,9 @@
+import { askText } from "@/lib/dialogs";
+import { playlistEntries, reconcile, type PendingChange } from "@/lib/queuePlaylist";
 import { defineStore } from "pinia";
 import { Notify } from "quasar";
 import { api } from "@/api/client";
-import { readCache } from "@/lib/cache";
+import { readCache, writeCache } from "@/lib/cache";
 import { useAuthStore } from "@/stores/auth";
 import type { AlbumPage, Playlist, Track } from "@/api/types";
 
@@ -27,6 +29,10 @@ interface LibraryState {
   hidden: number[];
   storageUid: number | null;
   storageBound: boolean;
+  savingQueue: boolean;
+  pendingChanges: PendingChange[];
+  recovering: boolean;
+  moving: boolean;
   loading: boolean;
 }
 
@@ -94,6 +100,10 @@ export const useLibraryStore = defineStore("library", {
     hidden: [],
     storageUid: null,
     storageBound: false,
+    savingQueue: false,
+    pendingChanges: [],
+    recovering: false,
+    moving: false,
     loading: false,
   }),
 
@@ -138,6 +148,13 @@ export const useLibraryStore = defineStore("library", {
     bindAccount(uid: number | null) {
       if (this.storageBound && this.storageUid === uid) return;
       this.storageUid = uid;
+      this.pendingChanges = [];
+      if (uid) {
+        try {
+          const pending = JSON.parse(localStorage.getItem("mashiro.pending." + uid) || "[]");
+          if (Array.isArray(pending)) this.pendingChanges = pending;
+        } catch {}
+      }
       this.storageBound = true;
       if (uid === null) {
         this.pinned = [];
@@ -178,6 +195,7 @@ export const useLibraryStore = defineStore("library", {
 
     async init() {
       if (this.loading) return;
+      this.bindAccount(useAuthStore().profile?.uid ?? null);
       this.loading = true;
       const [ids, disliked, playlists] = await Promise.all([
         api.likedIds().catch(() => [] as string[]),
@@ -291,6 +309,94 @@ export const useLibraryStore = defineStore("library", {
       this.playlists = await api.playlists().catch(() => this.playlists);
     },
 
+    rememberChange(kind: number, change?: PendingChange) {
+      this.pendingChanges = this.pendingChanges.filter(item => item.kind !== kind);
+      if (change) this.pendingChanges.push(change);
+      if (!this.storageUid) return;
+      try {
+        localStorage.setItem("mashiro.pending." + this.storageUid, JSON.stringify(this.pendingChanges));
+      } catch {
+        Notify.create({ message: "История операций доступна только до перезапуска" });
+      }
+    },
+
+    async recover(change: PendingChange) {
+      if (this.recovering || this.savingQueue || !this.storageUid) return;
+      const uid = this.storageUid;
+      this.recovering = true;
+      try {
+        const list = await api.playlistTracks(change.kind);
+        if (uid !== this.storageUid) return;
+        const status = reconcile(change, list.map(t => t.id));
+        if (status === "conflict") {
+          Notify.create({ message: "Состав плейлиста изменился. Проверь его вручную." });
+          return;
+        }
+        if (status === "retry") {
+          if (change.type === "queue") await api.playlistAddTracks(change.kind, change.tracks);
+          else await api.playlistMove(change.kind, change.before, change.from, change.to);
+        }
+        if (uid !== this.storageUid) return;
+        const fresh = status === "done" ? list : await api.playlistTracks(change.kind);
+        if (uid !== this.storageUid) return;
+        if (reconcile(change, fresh.map(t => t.id)) !== "done") {
+          Notify.create({ message: "Сервер пока не подтвердил изменения" });
+          return;
+        }
+        this.rememberChange(change.kind);
+        this.membershipAt = 0;
+        writeCache("playlist." + change.kind, fresh);
+        this.membership[change.kind] = fresh.map(track => track.id);
+        await this.refreshPlaylists();
+        Notify.create({ message: "Изменения подтверждены" });
+        window.dispatchEvent(new CustomEvent("playlist-restored", { detail: change.kind }));
+      } catch (e) {
+        notifyError(e, "Не удалось проверить плейлист");
+      } finally {
+        this.recovering = false;
+      }
+    },
+
+    async saveQueue(queue: Track[]) {
+      if (this.savingQueue) return;
+      const tracks = playlistEntries(queue);
+      if (!tracks.length) {
+        Notify.create({ message: "В очереди нет треков Яндекс Музыки" });
+        return;
+      }
+      this.savingQueue = true;
+      try {
+        const title = await askText({
+          title: "Сохранить очередь",
+          message: `Новый приватный плейлист. Треков Яндекс Музыки без повторов — ${tracks.length}.`,
+          placeholder: "Название плейлиста",
+          value: "Очередь · " + new Date().toLocaleDateString("ru-RU"),
+        });
+        if (!title) return;
+        const created = await api.playlistCreate(title, false);
+        this.playlists.unshift(created);
+        this.rememberChange(created.kind, { type: "queue", kind: created.kind, title, tracks });
+        try {
+          await api.playlistAddTracks(created.kind, tracks);
+          this.rememberChange(created.kind);
+        } catch {
+          Notify.create({
+            type: "negative",
+            message: `Плейлист «${created.title}» создан, но добавление треков не подтверждено. Проверь плейлист.`,
+          });
+          return;
+        }
+        const playlist = this.playlists.find((item) => item.kind === created.kind);
+        if (playlist) playlist.track_count = tracks.length;
+        this.membership[created.kind] = tracks.map(([id]) => id);
+        Notify.create({ message: `Сохранено в «${created.title}» — ${tracks.length}` });
+      } catch (e) {
+        notifyError(e, "Не удалось создать плейлист");
+      } finally {
+        this.savingQueue = false;
+      }
+    },
+
     async createPlaylist(title: string, isPublic = false) {
       try {
         const created = await api.playlistCreate(title, isPublic);
@@ -363,6 +469,10 @@ export const useLibraryStore = defineStore("library", {
     },
 
     async toggleLike(track: Track) {
+      if (track.id.startsWith("local:")) {
+        Notify.create({ message: "Оценки доступны для треков Яндекс Музыки" });
+        return;
+      }
       this.dislikedIds = this.dislikedIds.filter(
         (id) => id !== String(track.id),
       );
@@ -383,6 +493,10 @@ export const useLibraryStore = defineStore("library", {
     },
 
     async dislike(track: Track) {
+      if (track.id.startsWith("local:")) {
+        Notify.create({ message: "Оценки доступны для треков Яндекс Музыки" });
+        return;
+      }
       const already = this.dislikedIds.includes(String(track.id));
       try {
         await api.setDislike(track.id, already);
@@ -451,6 +565,10 @@ export const useLibraryStore = defineStore("library", {
     },
 
     async addToPlaylist(kind: number, track: Track, silent = false) {
+      if (track.id.startsWith("local:")) {
+        if (!silent) Notify.create({ message: "Локальный файл нельзя добавить в Яндекс Музыку" });
+        return false;
+      }
       try {
         await api.playlistAdd(kind, track.id, track.album_id || track.id, 0);
         const target = this.playlists.find((p) => p.kind === kind);
@@ -466,7 +584,8 @@ export const useLibraryStore = defineStore("library", {
 
     async addTracksToPlaylist(kind: number, tracks: Track[]) {
       let added = 0;
-      for (const track of tracks) {
+      // Each single insert goes to the front of the playlist.
+      for (const track of [...tracks].reverse()) {
         if (await this.addToPlaylist(kind, track, true)) added += 1;
       }
       const target = this.playlists.find((p) => p.kind === kind);
@@ -497,19 +616,23 @@ export const useLibraryStore = defineStore("library", {
       }
     },
 
-    async moveInPlaylist(kind: number, track: Track, from: number, to: number) {
+    async moveInPlaylist(kind: number, before: string[], from: number, to: number) {
+      if (this.pendingChanges.some(item => item.kind === kind)) {
+        Notify.create({ message: "Сначала проверь предыдущее изменение плейлиста" });
+        return false;
+      }
+      const title = this.playlists.find(item => item.kind === kind)?.title ?? String(kind);
+      this.moving = true;
+      this.rememberChange(kind, { type: "move", kind, title, before, from, to });
       try {
-        await api.playlistMove(
-          kind,
-          track.id,
-          track.album_id || track.id,
-          from,
-          to,
-        );
+        await api.playlistMove(kind, before, from, to);
+        this.rememberChange(kind);
         return true;
       } catch (e) {
         notifyError(e, "Не удалось переместить трек");
         return false;
+      } finally {
+        this.moving = false;
       }
     },
   },

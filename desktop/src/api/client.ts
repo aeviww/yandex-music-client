@@ -13,8 +13,10 @@ import type {
   FeedbackPayload,
   GeniusArtist,
   GeniusHit,
+  GeniusPersonHit,
   GeniusSong,
   LrcLyrics,
+  LyricLineHit,
   Lyrics,
   Playlist,
   PlaylistMembership,
@@ -32,20 +34,6 @@ import type {
   WaveResponse,
   WheelItem,
 } from "./types";
-
-const TOKEN_KEY = "mashiro.token";
-
-const ENV_TOKEN =
-  (import.meta.env.VITE_YM_TOKEN as string | undefined)?.trim() || null;
-
-export function getToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY) || ENV_TOKEN;
-}
-
-export function setToken(token: string | null): void {
-  if (token) localStorage.setItem(TOKEN_KEY, token);
-  else localStorage.removeItem(TOKEN_KEY);
-}
 
 export class ApiError extends Error {
   constructor(message: string) {
@@ -66,6 +54,9 @@ async function call<T>(
 }
 
 export const api = {
+  restore: (legacy: string | null) => call<boolean>("auth_restore", { legacy }),
+  geniusRestore: (legacy: string | null) => call<string | null>("genius_restore", { legacy }),
+  geniusSave: (token: string) => call<void>("genius_save", { token }),
   login: (token: string) => call<Profile>("auth_login", { token }),
   me: () => call<Profile>("auth_me"),
   logout: () => call<void>("auth_logout"),
@@ -120,6 +111,8 @@ export const api = {
 
     neuroStream: (station: string) => call<NeuroStream>("get_neuro_stream", { station }),
 
+  searchLine: (query: string) => call<LyricLineHit[]>("search_lyric_line", { query }),
+
   search: (text: string) => call<SearchResult>("search_tracks", { text }),
 
   likedTracks: () => call<Track[]>("get_liked_tracks"),
@@ -137,6 +130,9 @@ export const api = {
   playlistAdd: (kind: number | string, id: string, album: string, at = 0) =>
     call<boolean>("playlist_add_track", { kind: Number(kind), id, album, at }),
 
+  playlistAddTracks: (kind: number, tracks: [string, string][]) =>
+    call<boolean>("playlist_add_tracks", { kind: Number(kind), tracks }),
+
   playlistRemove: (
     kind: number | string,
     id: string,
@@ -150,20 +146,12 @@ export const api = {
       at,
     }),
 
-  playlistMove: (
-    kind: number | string,
-    id: string,
-    album: string,
-    from: number,
-    to: number,
-  ) =>
-    call<boolean>("playlist_move_track", {
-      kind: Number(kind),
-      id,
-      album,
-      from,
-      to,
-    }),
+  playlistMove: (kind: number, expected: string[], from: number, to: number) =>
+    call<boolean>("playlist_move_track", { kind, expected, from, to }),
+
+  localLibrary: (action: "read" | "scan" | "add" | "remove", remove?: string) =>
+    call<{ tracks: Track[]; folders: string[]; skipped: number }>("local_library", { action, remove }),
+  localAudio: (id: string) => call<string>("local_audio", { id }),
 
   download: (
     id: string,
@@ -305,6 +293,9 @@ export const api = {
 
   geniusCheck: (token: string) => call<string>("genius_check", { token }),
 
+  geniusSearchPeople: (token: string, query: string) =>
+    call<GeniusPersonHit[]>("genius_search_people", { token, query }),
+
   geniusSearch: (token: string, query: string) =>
     call<GeniusHit[]>("genius_search", { token, query }),
 
@@ -314,8 +305,8 @@ export const api = {
   geniusLookup: (token: string, title: string, artist: string, force = false) =>
     call<GeniusSong | null>("genius_lookup", { token, title, artist, force }),
 
-  geniusArtist: (token: string, id: number) =>
-    call<GeniusArtist>("genius_artist", { token, id }),
+  geniusArtist: (token: string, id: number, force = false) =>
+    call<GeniusArtist>("genius_artist", { token, id, force }),
 
   geniusClearCache: () => call<void>("genius_clear_cache"),
 

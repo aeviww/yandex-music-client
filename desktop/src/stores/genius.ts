@@ -42,6 +42,7 @@ function message(error: unknown): string {
 export const useGeniusStore = defineStore("genius", {
   state: () => ({
     ...readSettings(),
+    tokenStorageError: "",
 
     song: null as GeniusSong | null,
     songKey: "",
@@ -53,6 +54,7 @@ export const useGeniusStore = defineStore("genius", {
 
     people: [] as GeniusPersonHit[],
     peopleLoading: false,
+    peopleRequest: 0,
 
     person: null as GeniusArtist | null,
     personLoading: false,
@@ -72,7 +74,7 @@ export const useGeniusStore = defineStore("genius", {
     writers(state): GeniusSong["credits"] {
       return (state.song?.credits || []).filter((p) => p.role === "Автор");
     },
-    people(state): GeniusSong["credits"] {
+    songCredits(state): GeniusSong["credits"] {
       const seen = new Set<string>();
       const out: GeniusSong["credits"] = [];
       for (const person of state.song?.credits || []) {
@@ -86,9 +88,29 @@ export const useGeniusStore = defineStore("genius", {
   },
 
   actions: {
+    async restoreToken() {
+      try {
+        this.token = await api.geniusRestore(this.token || null) ?? "";
+        this.tokenStorageError = "";
+        this.persist();
+      } catch {
+        this.tokenStorageError = "Не удалось открыть хранилище ключей";
+      }
+    },
+
+    async saveToken(token: string) {
+      try {
+        await api.geniusSave(token);
+        this.tokenStorageError = "";
+        this.apply({ token, enabled: token ? true : this.enabled });
+      } catch {
+        this.tokenStorageError = "Не удалось сохранить токен Genius";
+      }
+    },
+
     persist() {
-      const payload: GeniusSettings = {
-        token: this.token,
+      if (this.tokenStorageError) return;
+      const payload = {
         enabled: this.enabled,
         showQuotes: this.showQuotes,
       };
@@ -194,18 +216,18 @@ export const useGeniusStore = defineStore("genius", {
     },
 
     async searchPeople(query: string) {
+      const request = ++this.peopleRequest;
       const value = query.trim();
-      if (!this.ready || value.length < 2) {
-        this.people = [];
-        return;
-      }
-      this.peopleLoading = true;
+      this.people = [];
+      this.peopleLoading = this.ready && value.length >= 2;
+      if (!this.peopleLoading) return;
       try {
-        this.people = await api.geniusSearchPeople(this.token.trim(), value);
+        const hits = await api.geniusSearchPeople(this.token.trim(), value);
+        if (request === this.peopleRequest) this.people = hits;
       } catch {
-        this.people = [];
+        // Genius is optional. Keep the main catalog results available.
       } finally {
-        this.peopleLoading = false;
+        if (request === this.peopleRequest) this.peopleLoading = false;
       }
     },
 

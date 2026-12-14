@@ -12,8 +12,11 @@
     "allowJs": true,
     "skipLibCheck": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["vite/client"],
     "baseUrl": ".",
     "paths": {
+      "#q-app/wrappers": ["node_modules/@quasar/app-vite/types/app-wrappers.d.ts"],
+      "vue-router": ["node_modules/vue-router"],
       "@/*": ["src/*"]
     }
   },

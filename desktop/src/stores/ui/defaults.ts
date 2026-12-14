@@ -160,6 +160,9 @@ export interface InterfaceSettings {
   miniWidth: number;
   miniHeight: number;
   playerVisualizer: boolean;
+  spectrumStyle: "bars" | "mirror" | "dots";
+  spectrumAccent: boolean;
+  spectrumOpacity: number;
   lyricsFontSize: number;
   lyricsLineHeight: number;
   lyricsWeight: number;
@@ -287,6 +290,9 @@ export const defaultInterfaceSettings: InterfaceSettings = {
   miniWidth: 396,
   miniHeight: 152,
   playerVisualizer: true,
+  spectrumStyle: "bars",
+  spectrumAccent: false,
+  spectrumOpacity: 50,
   lyricsFontSize: 36,
   lyricsLineHeight: 1.18,
   lyricsWeight: 700,

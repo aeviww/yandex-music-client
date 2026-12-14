@@ -1,3 +1,4 @@
+import { lyricTime, readDelay, saveDelay, maxDelay } from "@/lib/lyricsTiming";
 import { watch } from "vue";
 import { defineStore } from "pinia";
 import { Notify } from "quasar";
@@ -144,6 +145,7 @@ interface PlayerState {
   lyrics: Lyrics | null;
   lyricsLoading: boolean;
   lyricsError: string | null;
+  lyricDelays: Record<string, number>;
   lyricsOrigin: LyricsOrigin | null;
   lyricsPick: LyricsSource | null;
   lyricsTranslation: string[] | null;
@@ -259,6 +261,7 @@ export const usePlayerStore = defineStore("player", {
       lyrics: null,
       lyricsLoading: false,
       lyricsError: null,
+      lyricDelays: {},
       lyricsOrigin: null,
       lyricsPick: null,
       lyricsTranslation: null,
@@ -292,10 +295,14 @@ export const usePlayerStore = defineStore("player", {
       const codec = s.currentCodec.toUpperCase();
       return s.currentBitrate ? `${codec} ${s.currentBitrate} kbps` : codec;
     },
-    activeLine: (s) => {
-      const lines = s.lyrics?.lines || [];
-      if (!s.lyrics?.synced || !lines.length) return -1;
-      const ms = s.progress * 1000;
+    lyricsDelay: (s): number => {
+      const id = s.current?.id;
+      return id ? (s.lyricDelays[id] ?? readDelay(id)) : 0;
+    },
+    activeLine(): number {
+      const lines = this.lyrics?.lines || [];
+      if (!this.lyrics?.synced || !lines.length) return -1;
+      const ms = lyricTime(this.progress, this.lyricsDelay);
       let found = -1;
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
@@ -307,6 +314,16 @@ export const usePlayerStore = defineStore("player", {
   },
 
   actions: {
+    setLyricsDelay(value: number) {
+      const id = this.current?.id;
+      if (!id || !Number.isInteger(value) || Math.abs(value) > maxDelay) return;
+      this.lyricDelays[id] = value;
+      try {
+        saveDelay(id, value);
+      } catch {
+        Notify.create({ message: "Тайминг изменён только до перезапуска" });
+      }
+    },
     persist() {
       const payload: PlaybackSettings = {
         volume: this.volume,
@@ -608,7 +625,7 @@ export const usePlayerStore = defineStore("player", {
       });
     },
 
-    async restoreSession(autoplay: boolean) {
+    async restoreSession(autoplay: boolean, offline = false) {
       if (this.current) return false;
       const data = loadSession();
       if (!data) return false;
@@ -639,7 +656,7 @@ export const usePlayerStore = defineStore("player", {
       updatePositionState(this.duration, this.progress, this.playbackRate);
       void this.syncTray();
       log.info("session restored", track.title, data.progress);
-      if (autoplay) {
+      if (autoplay && (!offline || track.id.startsWith("local:"))) {
         await this.loadCurrent({ startAt: data.progress, autoplay: true });
       }
       if (this.isWave) void this.armWave();
@@ -1175,7 +1192,16 @@ export const usePlayerStore = defineStore("player", {
         this.censorAvailable = false;
         this.replacementLabel = null;
 
-        const custom = preview ? null : overrideUrl(track.id);
+        if (track.id.startsWith("local:")) {
+          const path = await api.localAudio(track.id);
+          if (!isCurrentToken(token)) return;
+          source = convertFileSrc(path);
+          this.playingLocal = true;
+          this.currentCodec = path.split(".").pop() ?? null;
+          this.currentBitrate = null;
+          this.currentSource = "local-file";
+        }
+        const custom = preview || source ? null : overrideUrl(track.id);
         if (custom) {
           source = custom;
           this.censorReplaced = true;
@@ -1309,7 +1335,7 @@ export const usePlayerStore = defineStore("player", {
         void this.syncTray();
         void this.syncPresence(true);
         if (!preview) void this.prefetchNext();
-        if (this.isWave) {
+        if (this.isWave && !this.playingLocal) {
           void api.sendFeedback({
             type: "trackStarted",
             track_id: track.id,
@@ -1378,7 +1404,7 @@ export const usePlayerStore = defineStore("player", {
       }
       const targets = [this.queue[this.index + 1], this.queue[this.index + 2]]
         .filter((track): track is Track => Boolean(track))
-        .filter((track) => !prefetched.has(track.id));
+        .filter((track) => !track.id.startsWith("local:") && !prefetched.has(track.id));
       await Promise.all(
         targets.map(async (next) => {
           const custom = overrideUrl(next.id);
@@ -1654,7 +1680,7 @@ export const usePlayerStore = defineStore("player", {
       this.quality = quality;
       this.persist();
       if (!this.current) return;
-      if (overrideUrl(this.current.id)) return;
+      if (this.playingLocal || overrideUrl(this.current.id)) return;
       const position = audio.currentTime;
       const wasPlaying = !audio.paused;
       if (this.censorReplaced) {

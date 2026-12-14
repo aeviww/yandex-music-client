@@ -96,6 +96,18 @@ pub async fn playlist_add_track(
 }
 
 #[tauri::command]
+pub async fn playlist_add_tracks(
+    kind: i64,
+    tracks: Vec<(String, String)>,
+    state: State<'_, AppState>,
+) -> Result<bool, String> {
+    let session = state.session()?;
+    Yandex::new(&session.token)
+        .playlist_insert_many(session.uid, kind, 0, &tracks, true)
+        .await
+}
+
+#[tauri::command]
 pub async fn playlist_remove_track(
     kind: i64,
     id: String,
@@ -112,15 +124,14 @@ pub async fn playlist_remove_track(
 #[tauri::command]
 pub async fn playlist_move_track(
     kind: i64,
-    id: String,
-    album: String,
-    from: i64,
-    to: i64,
+    expected: Vec<String>,
+    from: usize,
+    to: usize,
     state: State<'_, AppState>,
 ) -> Result<bool, String> {
     let session = state.session()?;
     Yandex::new(&session.token)
-        .playlist_move(session.uid, kind, from, to, &id, &album)
+        .playlist_move(session.uid, kind, from, to, &expected)
         .await
 }
 

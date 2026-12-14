@@ -4,6 +4,8 @@ import { usePlayerStore } from "@/stores/player/index";
 
 interface VisualizerOptions {
   bars?: number;
+  style?: () => "bars" | "mirror" | "dots";
+  accent?: () => boolean;
 }
 
 export function useVisualizer(
@@ -45,11 +47,10 @@ export function useVisualizer(
     const usable = data ? Math.floor(data.length * 0.66) : 0;
     const step = data ? Math.max(1, Math.floor(usable / barCount)) : 1;
 
-    // The visualizer is texture, not an accent moment: a neutral waveform
-    // keeps the red signal for actions and the current track.
+    const style = options.style?.() ?? "bars";
     const color =
       getComputedStyle(document.documentElement)
-        .getPropertyValue("--fg")
+        .getPropertyValue(options.accent?.() ? "--accent" : "--fg")
         .trim() || "#f5f5f7";
     const gap = 2;
     const bw = Math.max(1, (w - gap * (barCount - 1)) / barCount);
@@ -74,7 +75,14 @@ export function useVisualizer(
       const bh = Math.max(2, next * h);
       const x = i * (bw + gap);
       ctx.globalAlpha = 0.08 + next * 0.34;
-      ctx.fillRect(x, h - bh, bw, bh);
+      if (style === "dots") {
+        const radius = Math.max(1, Math.min(4, bw / 2));
+        ctx.beginPath();
+        ctx.arc(x + bw / 2, h - radius - next * (h - 2 * radius), radius, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillRect(x, style === "mirror" ? (h - bh) / 2 : h - bh, bw, bh);
+      }
     }
     ctx.globalAlpha = 1;
 

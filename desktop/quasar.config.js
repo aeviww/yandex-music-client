@@ -39,6 +39,8 @@ export default defineConfig(() => {
         "@": fileURLToPath(new URL("./src", import.meta.url)),
       },
       extendViteConf(cfg) {
+        cfg.resolve ??= {};
+        cfg.resolve.dedupe = [...new Set([...(cfg.resolve.dedupe ?? []), "vue", "pinia", "vue-router"])];
         cfg.define = {
           ...(cfg.define ?? {}),
           __APP_COMMIT__: JSON.stringify(commit.hash),

@@ -7,23 +7,26 @@ import { fitBudget, findIndex, trimQueue } from "./queue";
 type Player = ReturnType<typeof usePlayerStore>;
 
 export function buildState(player: Player, withQueue = true): StatePayload {
+  const local = player.current?.id.startsWith("local:");
   const base: StatePayload = {
     kind: "state",
-    trackId: player.current?.id ?? null,
+    trackId: local ? null : player.current?.id ?? null,
     positionMs: Math.round(player.progress * 1000),
-    paused: !player.isPlaying,
+    paused: !!local || !player.isPlaying,
     updatedAt: Date.now(),
-    title: player.current?.title ?? null,
-    track: player.current ?? null,
+    title: local ? null : player.current?.title ?? null,
+    track: local ? null : player.current ?? null,
     queue: [],
     index: 0,
   };
 
-  if (!withQueue) return base;
+  if (!withQueue || local) return base;
+  const catalog = player.queue.filter(t => !t.id.startsWith("local:"));
+  const index = player.index - player.queue.slice(0, player.index).filter(t => t.id.startsWith("local:")).length;
 
   const slice = fitBudget(
     base,
-    trimQueue(player.queue, player.index),
+    trimQueue(catalog, index),
     SYNC_BUDGET,
   );
 
