@@ -34,6 +34,7 @@
             >
               <div class="text-[12px] text-[color:var(--fg-dim)]">Альбом</div>
               <div
+                v-copyable
                 class="text-[clamp(24px,_3.4vw,_44px)] leading-[1.06] font-extrabold tracking-[-0.025em] mt-[6px] mx-0 mb-[10px] break-words max-[1024px]:mt-[4px] max-[1024px]:mx-0 max-[1024px]:mb-[8px]"
               >
                 {{ album.title }}
@@ -202,6 +203,24 @@
 
                       <div
                         class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:text-[color:var(--fg-faint)] [&_svg]:flex-none [&_svg]:[transition:color_0.1s_ease] [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                        v-close-popup
+                        @click="copyTitle"
+                      >
+                        <Icon name="mingcute:copy-2-line" :size="17" />
+                        <span>Скопировать название</span>
+                      </div>
+
+                      <div
+                        class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:text-[color:var(--fg-faint)] [&_svg]:flex-none [&_svg]:[transition:color_0.1s_ease] [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                        v-close-popup
+                        @click="copyLink"
+                      >
+                        <Icon name="mingcute:share-2-line" :size="17" />
+                        <span>Скопировать ссылку</span>
+                      </div>
+
+                      <div
+                        class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:text-[color:var(--fg-faint)] [&_svg]:flex-none [&_svg]:[transition:color_0.1s_ease] [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
                         :class="{
                           'opacity-[0.4] pointer-events-none': !firstArtistId,
                         }"
@@ -367,6 +386,9 @@ import { api } from "@/api/client";
 import type { AlbumPage } from "@/api/types";
 import { plural } from "@/lib/format";
 import { readCache, swr } from "@/lib/cache";
+import { copyText } from "@/lib/clipboard";
+import { vCopyable } from "@/lib/copyable";
+import { albumUrl } from "@/lib/links";
 import { useLibraryStore } from "@/stores/library";
 import { usePlayerStore } from "@/stores/player/index";
 
@@ -478,6 +500,15 @@ function playAlbumWave() {
 
 function openArtist() {
   if (firstArtistId.value) void router.push(`/artist/${firstArtistId.value}`);
+}
+
+function copyLink() {
+  void copyText(albumUrl(props.id), "Ссылка на альбом скопирована");
+}
+
+function copyTitle() {
+  const title = album.value?.title;
+  if (title) void copyText(title, "Название альбома скопировано");
 }
 
 function shufflePlay() {

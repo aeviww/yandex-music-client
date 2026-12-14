@@ -5,6 +5,7 @@ mod library;
 mod local;
 mod playback;
 mod radio;
+mod share;
 mod system;
 
 pub use ai::*;
@@ -14,6 +15,7 @@ pub use library::*;
 pub use local::*;
 pub use playback::*;
 pub use radio::*;
+pub use share::*;
 pub use system::*;
 
 pub(crate) const DEFAULT_STATION: &str = "user:onyourwave";

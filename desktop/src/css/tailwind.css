@@ -215,6 +215,20 @@ button {
   @apply select-none;
 }
 
+/* Copyable labels: drag selects the whole value and copies it (see lib/copyable). */
+.copyable-text {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.copyable-text--selecting {
+  cursor: text;
+}
+
+.copyable-text::selection {
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
 /*
  * Tailwind preflight is disabled, so buttons keep the UA "buttonface" paint
  * (opaque gray in dark color-scheme). Restore the part of preflight the UI

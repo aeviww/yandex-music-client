@@ -155,6 +155,7 @@ import LyricsSection from "@/components/settings/sections/LyricsSection.vue";
 import MiniPlayerSection from "@/components/settings/sections/MiniPlayerSection.vue";
 import PlayerSection from "@/components/settings/sections/PlayerSection.vue";
 import PlaylistToolsSection from "@/components/settings/sections/PlaylistToolsSection.vue";
+import ShareSection from "@/components/settings/sections/ShareSection.vue";
 import TogetherSection from "@/components/settings/sections/TogetherSection.vue";
 import { matchItems } from "@/lib/settings-catalog";
 import { useEqualizerStore } from "@/stores/equalizer";
@@ -252,6 +253,14 @@ const sections = [
     group: "Библиотека",
     hint: "очистка место обложки",
     component: CacheSection,
+  },
+  {
+    id: "share",
+    label: "Поделиться",
+    icon: "mingcute:share-2-line",
+    group: "Сеть",
+    hint: "поделиться mp3 ссылка сервер токен публикация",
+    component: ShareSection,
   },
   {
     id: "together",

@@ -2,6 +2,7 @@
   <span class="min-w-0">
     <span
       v-if="artists.length === 1"
+      v-copyable
       class="cursor-pointer hover:text-[color:var(--accent)] hover:underline"
       @click.stop="open(artists[0]?.id)"
       >{{ artists[0]?.name }}</span
@@ -11,7 +12,7 @@
       class="cursor-pointer hover:text-[color:var(--accent)] hover:underline"
       @click.stop
     >
-      {{ shownNames }}
+      <span v-copyable>{{ shownNames }}</span>
       <span v-if="hidden > 0" class="text-[color:var(--fg-faint)]"
         >&nbsp;ещё {{ hidden }}</span
       >
@@ -61,6 +62,7 @@ import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import type { Artist } from "@/api/types";
 import { cachedAvatar, fetchAvatars } from "@/lib/artistAvatar";
+import { vCopyable } from "@/lib/copyable";
 
 const props = withDefaults(
   defineProps<{ artists: Artist[]; limit?: number }>(),

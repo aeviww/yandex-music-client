@@ -459,7 +459,7 @@
               />
             </div>
             <div class="col" style="min-width: 0">
-              <div class="truncate text-[calc(13px*var(--text-scale,1))]">{{ pl.title }}</div>
+              <div v-copyable class="truncate text-[calc(13px*var(--text-scale,1))]">{{ pl.title }}</div>
             </div>
             <Icon
               v-if="library.isPinned(pl.kind)"
@@ -568,7 +568,7 @@
                 />
               </div>
               <div class="col" style="min-width: 0">
-                <div class="truncate text-[calc(13px*var(--text-scale,1))]">{{ pl.title }}</div>
+                <div v-copyable class="truncate text-[calc(13px*var(--text-scale,1))]">{{ pl.title }}</div>
               </div>
               <button
                 type="button"
@@ -771,6 +771,7 @@
     <TrackLyricsDialog />
     <TrailerDialog />
     <QuickSearch ref="quick" />
+    <ShareTrackDialog />
     <AppDialog />
     <NavItemEditDialog
       v-model="navDialogOpen"
@@ -836,9 +837,11 @@ import TogetherDock from "@/components/together/TogetherDock.vue";
 import TrackLyricsDialog from "@/components/player/TrackLyricsDialog.vue";
 import TrailerDialog from "@/components/dialog/TrailerDialog.vue";
 import QuickSearch from "@/components/common/QuickSearch.vue";
+import ShareTrackDialog from "@/components/dialog/ShareTrackDialog.vue";
 import AppDialog from "@/components/common/AppDialog.vue";
 import WindowControls from "@/components/window/WindowControls.vue";
 import { trackLyricsDialog, trailerDialog } from "@/lib/dialogs";
+import { vCopyable } from "@/lib/copyable";
 import {
   bindGlobalHotkeyEvents,
   bindLocalHotkeys,

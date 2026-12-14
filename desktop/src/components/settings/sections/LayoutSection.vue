@@ -282,7 +282,7 @@ const sidebarSteps = [
     text: "Глаз скрывает пункт, вернуть его можно там же",
   },
   {
-    icon: "mingcute:resize-line",
+    icon: "mingcute:layout-left-line",
     text: "Правый край панели тянет её ширину",
   },
 ];

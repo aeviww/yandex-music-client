@@ -1,0 +1,14 @@
+services:
+  share:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    environment:
+      SHARE_TOKEN: ${SHARE_TOKEN:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://share.aevi.lol}
+      DATA_DIR: /app/data
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-80}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+    volumes:
+      - ./data:/app/data
