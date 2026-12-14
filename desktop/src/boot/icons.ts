@@ -4,7 +4,7 @@ import { addCollection, Icon as IconifyIcon } from "@iconify/vue";
 import { iconCollections } from "./iconify-data";
 
 for (const collection of iconCollections) {
-  addCollection(collection);
+  addCollection(collection as unknown as Parameters<typeof addCollection>[0]);
 }
 
 const GlobalIcon = defineComponent({

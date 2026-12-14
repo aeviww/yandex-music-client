@@ -41,6 +41,11 @@ const routes: RouteRecordRaw[] = [
         component: () => import("@/pages/SettingsPage.vue"),
       },
       {
+        path: "local",
+        name: "local",
+        component: () => import("@/pages/LocalMusicPage.vue"),
+      },
+      {
         path: "library",
         name: "library",
         component: () => import("@/pages/LibrarySearchPage.vue"),

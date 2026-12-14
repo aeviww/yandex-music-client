@@ -59,6 +59,13 @@ jobs:
         working-directory: desktop
         run: bun install
 
+      - name: Check types and player behavior
+        if: runner.os == 'Linux'
+        working-directory: desktop
+        run: |
+          bun run typecheck
+          bun test
+
       - name: Build application
         uses: tauri-apps/tauri-action@v0
         env:

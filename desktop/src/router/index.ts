@@ -1,6 +1,6 @@
 import { defineRouter } from "#q-app/wrappers";
 import { createRouter, createWebHashHistory } from "vue-router";
-import { getToken } from "@/api/client";
+import { useAuthStore } from "@/stores/auth";
 import routes from "./routes";
 
 export default defineRouter(() => {
@@ -11,7 +11,7 @@ export default defineRouter(() => {
   });
 
   Router.beforeEach((to) => {
-    const authed = Boolean(getToken());
+    const authed = useAuthStore().isAuthenticated;
     if (!to.meta.public && !authed) return { path: "/login" };
     if (to.path === "/login" && authed) return { path: "/" };
     return true;

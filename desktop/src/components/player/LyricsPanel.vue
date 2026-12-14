@@ -577,6 +577,7 @@
 </template>
 
 <script setup lang="ts">
+import { lyricTime, seekTime } from "@/lib/lyricsTiming";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import type { QScrollArea } from "quasar";
 import { useRoute, useRouter } from "vue-router";
@@ -684,7 +685,7 @@ function toggleLike() {
 const credits = computed<Credit[]>(() => {
   const current = player.current;
   if (!current || genius.songKey !== String(current.id)) return [];
-  return (genius.people as Credit[])
+  return (genius.songCredits as Credit[])
     .filter((person) => person.id > 0)
     .slice(0, 8);
 });
@@ -991,7 +992,7 @@ function tick() {
   const index = player.activeLine;
   const list = lines.value;
   const line = index >= 0 ? list[index] : null;
-  const now = audio.currentTime * 1000;
+  const now = lyricTime(audio.currentTime, player.lyricsDelay);
   if (line) {
     const start = line.time_ms;
     const end = list[index + 1]?.time_ms ?? start + 4200;
@@ -1045,7 +1046,7 @@ function setLineRef(el: unknown, i: number) {
 }
 
 function seekTo(ms: number) {
-  if (synced.value && ms >= 0) player.seek(ms / 1000);
+  if (synced.value && ms >= 0) player.seek(seekTime(ms, player.lyricsDelay));
 }
 
 const ICON_BTN_BASE =

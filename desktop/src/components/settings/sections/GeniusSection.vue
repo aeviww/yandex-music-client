@@ -32,7 +32,7 @@
       <SettingsRow
         column
         label="Проверка и ссылки"
-        :description="genius.checkResult || 'Токен ещё не проверяли.'"
+        :description="genius.tokenStorageError || genius.checkResult || 'Токен ещё не проверяли.'"
       >
         <div class="flex flex-wrap gap-2">
           <button
@@ -89,7 +89,7 @@ function setToken(event: Event) {
   const input = event.target as HTMLInputElement;
   const value = input.value.trim();
   input.value = value;
-  genius.apply({ token: value, enabled: value ? true : genius.enabled });
+  void genius.saveToken(value);
 }
 
 function open(url: string) {

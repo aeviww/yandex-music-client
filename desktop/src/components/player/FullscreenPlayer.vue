@@ -164,7 +164,8 @@
         <Transition name="fs-q">
           <div v-if="showQueue" class="absolute top-[4px] right-[16px] bottom-[18px] z-[3] flex w-[344px] flex-col overflow-hidden border border-[color:rgba(255,255,255,0.07)] rounded-[calc(var(--radius)*1.6667)] [background:linear-gradient(180deg,rgba(24,24,28,0.58),rgba(10,10,12,0.78))] shadow-[0_30px_70px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-[34px] backdrop-saturate-[160%]">
             <div class="flex items-center justify-between pt-[14px] pr-[10px] pb-[12px] pl-[18px] text-[11px] font-semibold tracking-[0.09em] uppercase text-[color:rgba(255,255,255,0.5)]">
-              <span>Очередь</span>
+              <span class="flex-1">Очередь</span>
+              <SaveQueueButton />
               <button class="flex w-[30px] h-[30px] items-center justify-center rounded-[calc(var(--radius)*3)] text-[color:var(--fg-faint)] cursor-pointer select-none transition-[background,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] p-0 border-0 appearance-none" @click="showQueue = false">
                 <Icon name="mingcute:close-line" :size="16" />
               </button>
@@ -221,6 +222,7 @@
 </template>
 
 <script setup lang="ts">
+import SaveQueueButton from "@/components/player/SaveQueueButton.vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import ArtistsLine from "@/components/common/ArtistsLine.vue";

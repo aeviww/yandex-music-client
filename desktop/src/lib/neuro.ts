@@ -137,35 +137,22 @@ export async function startNeuro(item: NeuroItem) {
     };
     let netRetries = 0;
     if (Hls.isSupported()) {
+      const loadPolicy = (timeout: number, maxNumRetry: number) => {
+        const retry = { maxNumRetry, maxRetryDelayMs: 4000, retryDelayMs: 500 };
+        return {
+          default: {
+            maxTimeToFirstByteMs: timeout,
+            maxLoadTimeMs: timeout,
+            timeoutRetry: retry,
+            errorRetry: retry,
+          },
+        };
+      };
       hls = new Hls({
         enableWorker: true,
-        manifestLoadPolicy: {
-          default: {
-            totalTime: 40_000,
-            maxLoadTimeMs: 40_000,
-            maxRetry: 6,
-            maxRetryDelayMs: 4_000,
-            retryDelayMs: 500,
-          },
-        },
-        playlistLoadPolicy: {
-          default: {
-            totalTime: 40_000,
-            maxLoadTimeMs: 40_000,
-            maxRetry: 6,
-            maxRetryDelayMs: 4_000,
-            retryDelayMs: 500,
-          },
-        },
-        fragmentLoadPolicy: {
-          default: {
-            totalTime: 60_000,
-            maxLoadTimeMs: 60_000,
-            maxRetry: 12,
-            maxRetryDelayMs: 4_000,
-            retryDelayMs: 500,
-          },
-        },
+        manifestLoadPolicy: loadPolicy(40_000, 6),
+        playlistLoadPolicy: loadPolicy(40_000, 6),
+        fragLoadPolicy: loadPolicy(60_000, 12),
       });
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
         if (id !== runId) return;
@@ -177,7 +164,7 @@ export async function startNeuro(item: NeuroItem) {
         console.warn("[neuro] hls", data.type, data.details, data.fatal);
         if (!data.fatal) return;
         if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
-          hls.recoverMediaError();
+          hls?.recoverMediaError();
           return;
         }
         if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
@@ -186,7 +173,7 @@ export async function startNeuro(item: NeuroItem) {
             fail();
             return;
           }
-          hls.startLoad();
+          hls?.startLoad();
           return;
         }
         fail();

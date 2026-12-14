@@ -14,6 +14,23 @@
       </button>
     </div>
 
+    <div v-if="player.lyrics?.synced" class="px-3 py-2 text-[12px]">
+      <div class="flex items-center justify-between mb-2">
+        <span>Тайминг этой песни</span>
+        <button type="button" class="hover:underline disabled:opacity-50"
+          :disabled="!player.lyricsDelay" @click="player.setLyricsDelay(0)">Обнулить</button>
+      </div>
+      <div class="flex items-center justify-between rounded-lg bg-white/10">
+        <button type="button" class="px-2 py-2 hover:underline disabled:opacity-40"
+          :disabled="player.lyricsDelay <= -maxDelay"
+          @click="player.setLyricsDelay(player.lyricsDelay - 100)">Раньше</button>
+        <output class="tabular-nums">{{ player.lyricsDelay > 0 ? "+" : "" }}{{ (player.lyricsDelay / 1000).toFixed(1) }} с</output>
+        <button type="button" class="px-2 py-2 hover:underline disabled:opacity-40"
+          :disabled="player.lyricsDelay >= maxDelay"
+          @click="player.setLyricsDelay(player.lyricsDelay + 100)">Позже</button>
+      </div>
+    </div>
+
     <div class="pt-[6px] px-[12px] pb-[10px]">
       <div class="mb-[9px] text-[color:rgba(255,255,255,0.42)] text-[10px] font-[620] tracking-[0.08em] uppercase">Текст</div>
 
@@ -419,8 +436,11 @@ import type {
   LyricsSource,
   LyricsTranslateMode,
 } from "@/stores/ui/defaults";
+import { maxDelay } from "@/lib/lyricsTiming";
+import { usePlayerStore } from "@/stores/player/index";
 import { useUiStore } from "@/stores/ui/index";
 
+const player = usePlayerStore();
 const ui = useUiStore();
 const s = computed(() => ui.settings);
 

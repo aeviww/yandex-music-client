@@ -48,6 +48,27 @@
         @update:model-value="ui.set('playerVisualizer', $event)"
       />
 
+      <template v-if="ui.settings.playerVisualizer">
+        <SettingsRow label="Форма спектра">
+          <div class="flex gap-2">
+            <button v-for="mode in modes" :key="mode.id" type="button"
+              :aria-pressed="ui.settings.spectrumStyle === mode.id"
+              :class="ui.settings.spectrumStyle === mode.id ? BUTTON_ACCENT_OUTLINE : BUTTON"
+              @click="ui.set('spectrumStyle', mode.id)">{{ mode.label }}</button>
+          </div>
+        </SettingsRow>
+        <SettingToggle label="Акцентный цвет спектра" :model-value="ui.settings.spectrumAccent"
+          @update:model-value="ui.set('spectrumAccent', $event)" />
+        <SettingsRow label="Яркость эффекта">
+          <div class="flex items-center gap-3">
+            <input type="range" min="5" max="100" step="5" aria-label="Яркость эффекта"
+              :value="ui.settings.spectrumOpacity"
+              @input="ui.set('spectrumOpacity', Number(($event.target as HTMLInputElement).value))" />
+            <span class="tabular-nums">{{ ui.settings.spectrumOpacity }}%</span>
+          </div>
+        </SettingsRow>
+      </template>
+
       <SettingToggle
         label="Показывать тайминги"
         description="Текущее время и длительность по краям полосы прогресса."
@@ -106,6 +127,12 @@ function closeSettings() {
     void router.replace("/");
   }
 }
+
+const modes = [
+  { id: "bars", label: "Полосы" },
+  { id: "mirror", label: "Зеркало" },
+  { id: "dots", label: "Точки" },
+] as const;
 
 const steps = [
   {

@@ -118,6 +118,7 @@
 </template>
 
 <script setup lang="ts">
+import { lyricsMode } from "@/lib/lyricsSource";
 import { computed, ref, watch } from "vue";
 import GeniusPanel from "@/components/player/GeniusPanel.vue";
 import { api } from "@/api/client";
@@ -195,7 +196,7 @@ async function load(id: string, force = false) {
       loading.value = false;
       if (
         genius.ready &&
-        genius.lyricsMode !== "off" &&
+        lyricsMode() === "auto" &&
         !toBlocks(lyrics.value).length
       ) {
         source.value = "genius";
@@ -214,7 +215,7 @@ watch(
   ([isOpen, id]) => {
     if (!isOpen || !id) return;
     source.value =
-      genius.ready && genius.lyricsMode === "always" ? "genius" : "yandex";
+      genius.ready && lyricsMode() === "genius" ? "genius" : "yandex";
     void load(String(id));
   },
   { immediate: true },

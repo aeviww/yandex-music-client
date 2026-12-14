@@ -94,7 +94,7 @@ export async function syncDiscordPresence(
     coverUrl: settings.discordShowArtwork
       ? normalizeCover(track.cover_url)
       : null,
-    trackUrl: TRACK_BASE + track.id,
+    trackUrl: track.id.startsWith("local:") ? "" : TRACK_BASE + track.id,
     buttonLabel: clampLine(
       settings.discordButtonLabel,
       "Слушать в Яндекс Музыке",

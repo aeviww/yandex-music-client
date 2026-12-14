@@ -9,6 +9,7 @@
           <span v-if="loading"> - загружаю {{ done }}/{{ total }}…</span>
         </p>
       </div>
+      <router-link to="/local" class="text-[var(--accent)] py-2">Музыка на компьютере</router-link>
       <button class="inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] py-0 border border-[color:var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none" :disabled="loading" @click="reload(true)">
         Обновить
       </button>

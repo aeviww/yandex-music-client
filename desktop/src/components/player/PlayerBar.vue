@@ -24,7 +24,8 @@
     <canvas
       v-if="ui.settings.playerVisualizer"
       ref="vizCanvas"
-      class="absolute inset-0 w-full h-full z-[0] pointer-events-none opacity-[0.5]"
+      class="absolute inset-0 w-full h-full z-[0] pointer-events-none"
+      :style="{ opacity: ui.settings.spectrumOpacity / 100 }"
     />
 
     <div class="relative z-[1] flex min-w-0 items-center gap-[12px]">
@@ -303,7 +304,11 @@ const library = useLibraryStore();
 const ui = useUiStore();
 
 const vizCanvas = ref<HTMLCanvasElement | null>(null);
-useVisualizer(vizCanvas, () => ui.settings.playerVisualizer, { bars: 72 });
+useVisualizer(vizCanvas, () => ui.settings.playerVisualizer, {
+  bars: 72,
+  style: () => ui.settings.spectrumStyle,
+  accent: () => ui.settings.spectrumAccent,
+});
 
 const neuroActive = computed(() => Boolean(neuro.item));
 const neuroSub = computed(

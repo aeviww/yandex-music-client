@@ -6,6 +6,8 @@
   "type": "module",
   "scripts": {
     "dev": "quasar dev",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "bun test",
     "build": "quasar build",
     "icons": "node scripts/generate-icons.mjs",
     "tauri": "tauri",
