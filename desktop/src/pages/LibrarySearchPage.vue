@@ -75,10 +75,6 @@
         </div>
       </div>
 
-    <div
-      class="flex-auto min-h-0 overflow-y-auto overscroll-contain pb-[20px]"
-      @scroll="onListScroll"
-    >
       <div v-if="loading && !index.length" class="flex flex-wrap justify-center py-10">
         <q-spinner size="24px" color="grey-6" />
       </div>
@@ -87,9 +83,17 @@
         Ничего не нашлось. Попробуй другой запрос или сбрось фильтры.
       </div>
 
-      <LazyTracks v-else :items="resultTracks" :initial="50" :step="50">
-        <template #default="{ item, index: i }">
+      <q-virtual-scroll
+        v-else
+        v-slot="{ item, index: i }"
+        :items="resultTracks"
+        :virtual-scroll-item-size="46"
+        :virtual-scroll-slice-size="20"
+        class="flex-auto min-h-0 overflow-y-auto overscroll-contain pb-[20px]"
+        @scroll.passive="onListScroll"
+      >
           <div
+            :key="item.id"
             class="flex items-center gap-[10px] px-[8px] py-[5px] rounded-[calc(var(--radius)*0.75)] cursor-pointer hover:bg-[var(--hover)]"
             :class="
               player.current?.id === item.id
@@ -140,9 +144,7 @@
             </div>
             <TrackMenu :context-menu="true" :track="item" />
           </div>
-        </template>
-      </LazyTracks>
-    </div>
+      </q-virtual-scroll>
     </div>
   </div>
 </template>
@@ -154,7 +156,6 @@ import { Notify } from "quasar";
 import { useRouter } from "vue-router";
 import ArtistsLine from "@/components/common/ArtistsLine.vue";
 import FilterSelect from "@/components/common/FilterSelect.vue";
-import LazyTracks from "@/components/common/LazyTracks.vue";
 import TrackMenu from "@/components/common/TrackMenu.vue";
 import TrackTitle from "@/components/common/TrackTitle.vue";
 import { api } from "@/api/client";

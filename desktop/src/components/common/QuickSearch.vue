@@ -30,7 +30,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import { useRouter } from "vue-router";
 import { api } from "@/api/client";
 import type { Track } from "@/api/types";
@@ -56,7 +56,7 @@ const selected = ref(0);
 const busy = ref(false);
 const failed = ref(false);
 const remote = ref<Row[]>([]);
-const liked = ref<Track[]>([]);
+const liked = shallowRef<Track[]>([]);
 const sections = [
   ["Поиск по строке песни", "/search?mode=lyrics"],
   ["Музыка на компьютере", "/local"], ["Моя волна", "/wave"], ["Мне нравится", "/liked"],
@@ -113,6 +113,7 @@ watch([query, open, () => auth.profile?.uid], ([value, shown, uid], _, cleanup) 
   selected.value = 0;
   busy.value = failed.value = false;
   remote.value = [];
+  if (!shown) liked.value = [];
   const q = value.trim();
   if (!shown || q.length < 2 || !uid) return;
   busy.value = true;

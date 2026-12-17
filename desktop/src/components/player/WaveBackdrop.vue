@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { audio, currentMetrics, frequencyData } from "@/lib/audio";
-import { artworkPalette, fallbackPalette, type AmbientPalette } from "@/lib/artworkPalette";
+import { artworkPalette, cachedPalette, fallbackPalette, type AmbientPalette } from "@/lib/artworkPalette";
 
 type Rgb = [number, number, number];
 const props = withDefaults(defineProps<{ artwork?: string | null; playing?: boolean }>(), {
@@ -29,8 +29,8 @@ const hexToRgb = (hex: string): Rgb => {
     parseInt(value.slice(4, 6), 16) || 0,
   ];
 };
-let colors: Rgb[] = spectrumColors;
-let target: Rgb[] = spectrumColors;
+let target = cachedPalette(props.artwork)?.map(hexToRgb) ?? spectrumColors;
+const colors = target.map(color => [...color] as Rgb);
 let paletteRequest = 0;
 let frame = 0;
 let previous = 0;
@@ -116,7 +116,7 @@ function render(now: number) {
   if (!visible || document.hidden) return;
   const ctx = canvas.value?.getContext("2d");
   if (!ctx || !width || !height) return;
-  if (now - previous < 15) {
+  if (previous && now - previous < (props.playing ? 15 : 48)) {
     frame = requestAnimationFrame(render);
     return;
   }
@@ -151,13 +151,20 @@ function render(now: number) {
   if (!reduced) phase += dt * (0.29 + energy * 0.86 + kick * 1.6 + mids * 0.5);
 
   let settling = false;
-  colors = colors.map((color, index) =>
-    color.map((value, channel) => {
-      const next = target[index]?.[channel] ?? value;
-      if (Math.abs(value - next) > 0.4) settling = true;
-      return value + (next - value) * (1 - Math.exp(-dt * 1.1));
-    }) as Rgb,
-  );
+  const blend = reduced ? 1 : 1 - Math.exp(-dt * 2.4);
+  for (let i = 0; i < colors.length; i++) {
+    const color = colors[i]!;
+    for (let j = 0; j < 3; j++) {
+      const next = target[i]![j]!;
+      const delta = next - color[j]!;
+      if (!reduced && Math.abs(delta) > 0.4) {
+        color[j] = color[j]! + delta * blend;
+        settling = true;
+      } else {
+        color[j] = next;
+      }
+    }
+  }
 
   paint(ctx);
   if (!reduced || settling) frame = requestAnimationFrame(render);
@@ -182,8 +189,8 @@ onMounted(() => {
     const box = entries[0]?.contentRect;
     if (!box || !canvas.value) return;
     if (!box.width || !box.height) return;
-    width = Math.max(2, Math.round(Math.min(480, box.width * 0.5)));
-    height = Math.max(2, Math.round(Math.min(180, box.height * 0.5)));
+    width = Math.max(2, Math.round(Math.min(384, box.width * 0.45)));
+    height = Math.max(2, Math.round(Math.min(144, box.height * 0.45)));
     canvas.value.width = width;
     canvas.value.height = height;
     wake();
@@ -209,6 +216,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   paletteRequest++;
+  pixels = undefined;
   cancelAnimationFrame(frame);
   observer?.disconnect();
   intersection?.disconnect();

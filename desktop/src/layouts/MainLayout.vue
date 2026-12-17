@@ -601,6 +601,7 @@
     <q-drawer
       v-if="!panels.hidden && !panels.mini"
       v-model="rightPanel"
+      @hide="queueMounted = rightPanel"
       :overlay="$q.screen.width < 1200"
       side="right"
       :width="300"
@@ -608,7 +609,7 @@
       class="border-0 border-solid !bg-[var(--secondary)] border-l border-[var(--line)]"
       content-class="overflow-x-hidden"
     >
-      <div class="flex flex-col h-full overflow-hidden">
+      <div v-if="queueMounted" class="flex flex-col h-full overflow-hidden">
         <div
           class="flex-none px-4 pt-[19px] pb-1.5 text-[10px] uppercase font-semibold tracking-[0.14em] text-[color:var(--fg-dim)]"
         >
@@ -650,13 +651,13 @@
           <span class="flex-1 min-w-0">Очередь</span>
           <SaveQueueButton />
           <span
-            v-if="queueItems.length"
+            v-if="player.queue.length"
             class="flex-none text-[color:var(--fg-faint)] text-[11px] tabular-nums"
           >
-            {{ player.index + 1 }} / {{ queueItems.length }}
+            {{ player.index + 1 }} / {{ player.queue.length }}
           </span>
           <button
-            v-if="queueItems.length"
+            v-if="player.queue.length"
             type="button"
             class="inline-flex items-center justify-center flex-none w-[22px] h-[22px] p-0 border-0 rounded-[calc(var(--radius)*0.5)] cursor-pointer select-none transition-[background,color,opacity] duration-200 ease-out hover:bg-[var(--hover)]"
             :class="followCurrent ? 'text-[color:var(--fg-dim)] opacity-50' : 'text-[color:var(--accent,_#fa2d48)]'"
@@ -667,21 +668,24 @@
           </button>
         </div>
 
-        <q-scroll-area
+        <q-virtual-scroll
+          v-if="player.queue.length"
           ref="queueScroll"
-          class="w-full min-w-0 min-h-0 flex-1 pb-2"
-          @scroll="onQueueScroll"
+          v-slot="{ item: track, index }"
+          :items="player.queue"
+          :virtual-scroll-item-size="queueRowHeight"
+          :virtual-scroll-slice-size="18"
+          class="w-full min-w-0 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pb-2"
+          @scroll.passive="onQueueScroll"
         >
           <div
-            v-for="item in queueItems"
-            :key="`${item.track.id}-${item.index}`"
-            class="flex min-w-0 max-w-full flex-none cursor-pointer items-center gap-2.5 mx-2 my-px rounded-[var(--radius-item)] px-2 py-1.5 text-[calc(13px*var(--text-scale,1))] transition-[background,opacity] duration-150 hover:bg-[color-mix(in_srgb,var(--fg)_7%,transparent)]"
+            :key="`${track.id}-${index}`"
+            class="flex min-w-0 max-w-full flex-none cursor-pointer items-center gap-2.5 mx-2 h-[48px] rounded-[var(--radius-item)] px-2 py-1.5 text-[calc(13px*var(--text-scale,1))] transition-[background,opacity] duration-150 hover:bg-[color-mix(in_srgb,var(--fg)_7%,transparent)]"
             :class="{
-              'bg-[var(--surface-2)]': item.index === player.index,
-              'opacity-50': item.index < player.index,
+              'bg-[var(--surface-2)]': index === player.index,
+              'opacity-50': index < player.index,
             }"
-            :data-queue-current="item.index === player.index ? '1' : null"
-            @click="jumpTo(item.index)"
+            @click="jumpTo(index)"
           >
             <div
               class="!rounded-[var(--art-radius)] flex items-center justify-center flex-none overflow-hidden rounded-[var(--radius-item)] bg-[var(--surface-2)] [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block w-[30px] h-[30px]"
@@ -689,8 +693,8 @@
               <img
                 loading="lazy"
                 decoding="async"
-                v-if="item.track.cover_url"
-                :src="item.track.cover_url"
+                v-if="track.cover_url"
+                :src="track.cover_url"
               />
               <Icon
                 v-else
@@ -703,32 +707,31 @@
               <div
                 class="truncate text-[calc(13px*var(--text-scale,1))]"
                 :class="
-                  item.index === player.index
+                  index === player.index
                     ? 'font-semibold text-[color:var(--accent)]'
                     : ''
                 "
               >
-                <TrackTitle :track="item.track" />
+                <TrackTitle :track="track" />
               </div>
               <div class="text-[color:var(--fg-faint)] text-[calc(11px*var(--text-scale,1))] truncate">
-                <ArtistsLine :artists="item.track.artists" :limit="2" />
+                <ArtistsLine :artists="track.artists" :limit="2" />
               </div>
             </div>
             <Icon
-              v-if="item.index === player.index"
+              v-if="index === player.index"
               :name="
                 player.isPlaying ? 'mingcute:pause-fill' : 'mingcute:play-fill'
               "
               :size="13"
               class="text-[color:var(--accent)] flex-none"
             />
-            <TrackMenu :context-menu="true" :track="item.track" />
+            <TrackMenu :context-menu="true" :track="track" />
           </div>
-
-          <div v-if="!queueItems.length" class="text-[color:var(--fg-faint)] text-[calc(12px*var(--text-scale,1))] px-4 py-2">
-            Очередь пуста
-          </div>
-        </q-scroll-area>
+        </q-virtual-scroll>
+        <div v-else class="text-[color:var(--fg-faint)] text-[calc(12px*var(--text-scale,1))] px-4 py-2">
+          Очередь пуста
+        </div>
       </div>
     </q-drawer>
 
@@ -829,7 +832,7 @@
 
 <script setup lang="ts">
 import PanelTransition from "@/components/common/PanelTransition.vue";
-import { Notify } from "quasar";
+import { Notify, scroll } from "quasar";
 import SaveQueueButton from "@/components/player/SaveQueueButton.vue";
 import {
   computed,
@@ -1276,58 +1279,26 @@ function startChromeResize(event: PointerEvent) {
   window.addEventListener("pointerup", up);
 }
 
-type ScrollAreaRef = {
-  getScrollTarget: () => HTMLElement;
-  setScrollPosition: (
-    axis: "vertical" | "horizontal",
-    offset: number,
-    duration?: number,
-  ) => void;
-} | null;
-
-const queueScroll = ref<ScrollAreaRef>(null);
+const queueRowHeight = 48;
+const queueMounted = ref(rightPanel.value);
+const queueScroll = ref<{ $el: HTMLElement } | null>(null);
 const followCurrent = ref(true);
-let autoScrolling = false;
-
-const queueItems = computed(() =>
-  (player.queue ?? []).map((track, index) => ({ track, index })),
-);
-
-function currentEl(): { target: HTMLElement; el: HTMLElement } | null {
-  const area = queueScroll.value;
-  if (!area?.getScrollTarget) return null;
-  const target = area.getScrollTarget();
-  const el = target?.querySelector<HTMLElement>('[data-queue-current="1"]');
-  return target && el ? { target, el } : null;
-}
+let autoScrollUntil = 0;
 
 async function scrollToCurrent(duration = 0) {
   await nextTick();
-  const found = currentEl();
-  const area = queueScroll.value;
-  if (!found || !area) return;
-
-  const { target, el } = found;
-  const offset = el.offsetTop - target.clientHeight / 2 + el.clientHeight / 2;
-
-  autoScrolling = true;
-  area.setScrollPosition("vertical", Math.max(0, offset), duration);
-  window.setTimeout(() => {
-    autoScrolling = false;
-  }, duration + 60);
+  const target = queueScroll.value?.$el;
+  if (!target || player.index < 0) return;
+  const offset = (player.index + 0.5) * queueRowHeight - target.clientHeight / 2;
+  autoScrollUntil = performance.now() + duration + 60;
+  scroll.setVerticalScrollPosition(target, Math.max(0, offset), duration);
 }
 
-function isCurrentVisible(): boolean {
-  const found = currentEl();
-  if (!found) return false;
-  const { target, el } = found;
-  const top = el.offsetTop - target.scrollTop;
-  return top > -el.clientHeight && top < target.clientHeight;
-}
-
-function onQueueScroll() {
-  if (autoScrolling) return;
-  followCurrent.value = isCurrentVisible();
+function onQueueScroll(event: Event) {
+  if (performance.now() < autoScrollUntil) return;
+  const target = event.currentTarget as HTMLElement;
+  const top = player.index * queueRowHeight - target.scrollTop;
+  followCurrent.value = top > -queueRowHeight && top < target.clientHeight;
 }
 
 function locateCurrent() {
@@ -1339,16 +1310,17 @@ watch(
   () => panels.queueOpen,
   (open) => {
     if (!open) return;
+    queueMounted.value = true;
     followCurrent.value = true;
     void scrollToCurrent(0);
   },
 );
 
 watch(
-  () => player.index,
-  () => {
-    if (!panels.queueOpen || !followCurrent.value) return;
-    void scrollToCurrent(260);
+  [() => player.index, queueScroll],
+  ([, area], [, previousArea]) => {
+    if (!area || !panels.queueOpen || !followCurrent.value) return;
+    void scrollToCurrent(previousArea ? 260 : 0);
   },
 );
 

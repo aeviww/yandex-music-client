@@ -1,13 +1,17 @@
 const PREFIX = "mashiro.cache.";
 const MEMORY_LIMIT = 8;
-const MEMORY = new Map<string, unknown>();
+const MAX_CACHE_CHARS = 1_500_000;
+const MEMORY = new Map<string, { data: unknown; size: number }>();
 
-function remember(key: string, data: unknown): void {
+function remember(key: string, data: unknown, size: number): void {
   MEMORY.delete(key);
-  MEMORY.set(key, data);
-  while (MEMORY.size > MEMORY_LIMIT) {
+  MEMORY.set(key, { data, size });
+  let total = 0;
+  for (const entry of MEMORY.values()) total += entry.size;
+  while (MEMORY.size > 1 && (MEMORY.size > MEMORY_LIMIT || total > MAX_CACHE_CHARS)) {
     const oldest = MEMORY.keys().next().value;
     if (oldest === undefined) break;
+    total -= MEMORY.get(oldest)!.size;
     MEMORY.delete(oldest);
   }
 }
@@ -22,16 +26,17 @@ function storageKey(key: string): string {
 }
 
 export function readCache<T>(key: string): T | null {
-  if (MEMORY.has(key)) {
-    const cached = MEMORY.get(key) as T;
-    remember(key, cached);
-    return cached;
+  const cached = MEMORY.get(key);
+  if (cached) {
+    MEMORY.delete(key);
+    MEMORY.set(key, cached);
+    return cached.data as T;
   }
   try {
     const raw = localStorage.getItem(storageKey(key));
     if (!raw) return null;
     const entry = JSON.parse(raw) as Entry<T>;
-    remember(key, entry.data);
+    if (raw.length <= MAX_CACHE_CHARS) remember(key, entry.data, raw.length);
     return entry.data;
   } catch {
     return null;
@@ -49,15 +54,18 @@ export function cachedAt(key: string): number | null {
 }
 
 export function writeCache<T>(key: string, data: T): void {
-  remember(key, data);
   const raw = JSON.stringify({ at: Date.now(), data } satisfies Entry<T>);
+  MEMORY.delete(key);
+  if (raw.length <= MAX_CACHE_CHARS) remember(key, data, raw.length);
   try {
     localStorage.setItem(storageKey(key), raw);
   } catch {
     pruneCache();
     try {
       localStorage.setItem(storageKey(key), raw);
-    } catch {}
+    } catch {
+      remember(key, data, raw.length);
+    }
   }
 }
 
@@ -131,10 +139,8 @@ export async function swr<T>(
   const cached = readCache<T>(key);
   if (!options.force && cached !== null) options.onData(cached, "cache");
 
-  const age = cachedAt(key);
+  const age = !options.force && cached !== null && options.maxAge ? cachedAt(key) : null;
   if (
-    !options.force &&
-    cached !== null &&
     options.maxAge &&
     age &&
     Date.now() - age < options.maxAge
@@ -147,6 +153,7 @@ export async function swr<T>(
     const fresh = await fetcher();
     const changed =
       Boolean(options.force) ||
+      cached === null ||
       JSON.stringify(fresh) !== JSON.stringify(cached);
     writeCache(key, fresh);
     if (changed) options.onData(fresh, "network");

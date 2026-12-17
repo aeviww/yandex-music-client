@@ -2,11 +2,30 @@ export type AmbientPalette = [string, string, string];
 export const fallbackPalette: AmbientPalette = ["#bd613d", "#526f61", "#b99b62"];
 const cache = new Map<string, AmbientPalette>();
 
-/** Small, quantized colour histogram; never stores full artwork or reads a tainted canvas. */
+const pending = new Map<string, Promise<AmbientPalette>>();
+
+export function cachedPalette(url?: string | null): AmbientPalette | undefined {
+  if (!url) return;
+  const hit = cache.get(url);
+  if (hit) {
+    cache.delete(url);
+    cache.set(url, hit);
+  }
+  return hit;
+}
+
 export async function artworkPalette(url: string | null | undefined): Promise<AmbientPalette> {
   if (!url) return [...fallbackPalette];
-  const hit = cache.get(url);
+  const hit = cachedPalette(url);
   if (hit) return hit;
+  const existing = pending.get(url);
+  if (existing) return existing;
+  const task = extractPalette(url).finally(() => pending.delete(url));
+  pending.set(url, task);
+  return task;
+}
+
+async function extractPalette(url: string): Promise<AmbientPalette> {
   try {
     const image = new Image();
     image.crossOrigin = "anonymous";

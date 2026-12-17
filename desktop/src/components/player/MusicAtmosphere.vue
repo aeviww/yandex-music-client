@@ -5,13 +5,13 @@
 <script setup lang="ts">
 import { onMounted, onBeforeUnmount, ref, watch } from "vue";
 import { audio, frequencyData, currentMetrics } from "@/lib/audio";
-import { artworkPalette, fallbackPalette } from "@/lib/artworkPalette";
+import { artworkPalette, cachedPalette, fallbackPalette } from "@/lib/artworkPalette";
 
 const props = withDefaults(defineProps<{ artwork?: string | null; playing?: boolean; reactive?: boolean }>(), { reactive: true });
 const canvas = ref<HTMLCanvasElement | null>(null);
 const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-let colors = fallbackPalette.map(rgb);
-let target = fallbackPalette.map(rgb);
+let colors = (cachedPalette(props.artwork) ?? fallbackPalette).map(rgb);
+let target = colors;
 let request = 0, frame = 0, previous = 0, phase = 0, bass = 0, intensity = 0;
 let width = 800, height = 500;
 let observer: ResizeObserver | undefined;
