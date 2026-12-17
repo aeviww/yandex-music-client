@@ -1,5 +1,5 @@
 import { Dark } from "quasar";
-import type { AppFont, InterfaceSettings, LyricsFont } from "./defaults";
+import { trackHeights, type AppFont, type InterfaceSettings, type LyricsFont } from "./defaults";
 import { isLightColor, themePalettes } from "./themes";
 
 const appFonts: Record<Exclude<AppFont, "custom">, string> = {
@@ -69,26 +69,43 @@ export function applyInterfaceSettings(settings: InterfaceSettings): void {
       : `color-mix(in srgb, ${surface2} 76%, white)`);
   const rawText = preset?.text ?? settings.customText;
   const text =
-    !preset && isLightColor(rawText) === light
+    !preset && rawText.toLowerCase() === background.toLowerCase()
       ? light
         ? "#16161a"
         : "#f5f5f7"
       : rawText;
-  const line = light ? "rgba(0, 0, 0, 0.105)" : "rgba(255, 255, 255, 0.085)";
-  const fgDim = `color-mix(in srgb, ${text} 64%, ${background})`;
-  const fgFaint = `color-mix(in srgb, ${text} 42%, ${background})`;
+  const line = settings.separator || (light ? "rgba(0, 0, 0, 0.105)" : "rgba(255, 255, 255, 0.085)");
+  const fgDim = `color-mix(in srgb, ${text} ${settings.contrast}%, ${background})`;
+  const fgFaint = `color-mix(in srgb, ${text} ${settings.contrast - 14}%, ${background})`;
   const editorBg = light
     ? `color-mix(in srgb, ${surface2} 90%, black)`
     : `color-mix(in srgb, ${surface2} 58%, black)`;
-  const trackHeight =
-    settings.density === "compact"
-      ? 44
-      : settings.density === "spacious"
-        ? 58
-        : 52;
+  const trackHeight = trackHeights[settings.density] ?? trackHeights.comfortable;
 
   const vars: Record<string, string> = {
     "--bg": background,
+    "--secondary": settings.secondaryBackground || `color-mix(in srgb, ${background} 60%, ${light ? "white" : "black"})`,
+    "--player-bg": `color-mix(in srgb, ${background} ${settings.panelOpacity}%, transparent)`,
+    "--topbar-bg": settings.glass ? `color-mix(in srgb, ${background} ${settings.panelOpacity}%, transparent)` : background,
+    "--on-accent": isLightColor(settings.accent) ? "#161315" : "#ffffff",
+    "--radius-control": "calc(var(--radius) * .67)",
+    "--radius-item": "calc(var(--radius) * .83)",
+    "--radius-card": "calc(var(--radius) * 1.16)",
+    "--radius-panel": "calc(var(--radius) * 1.33)",
+    "--art-radius": settings.coverStyle === "square" ? "2px" : settings.coverStyle === "rounded" ? "calc(var(--radius) * 1.5)" : "calc(var(--radius) * .8)",
+    "--elev-1": "0 6px 20px -10px var(--shadow-soft)",
+    "--elev-2": "0 10px 24px -12px var(--shadow-soft)",
+    "--space": `${settings.spacing}px`,
+    "--page-top-gap": "calc(var(--space) + 2px)",
+    "--header-space": settings.topbarVisible ? "var(--topbar-height)" : "0px",
+    "--scroll-size": settings.thinScrollbar ? "5px" : "8px",
+    "--spectrum-opacity": String(settings.spectrumOpacity / 100),
+    "--mini-height": `${settings.miniHeight}px`,
+    "--mini-width": `${settings.miniWidth}px`,
+    "--q-primary": settings.accent,
+    "--q-accent": settings.accent,
+    "--q-dark": surface,
+    "--q-dark-page": background,
     "--surface": surface,
     "--surface-2": surface2,
     "--hover": hover,
@@ -141,15 +158,8 @@ export function applyInterfaceSettings(settings: InterfaceSettings): void {
   }
 
   root.dataset.mode = light ? "light" : "dark";
-  root.classList.toggle("light-theme", light);
   Dark.set(!light);
 
-  root.classList.toggle("no-glass", !settings.glass);
-  root.classList.toggle("no-motion", !settings.animations);
-  root.classList.toggle("thin-scrollbar", settings.thinScrollbar);
-  root.classList.toggle("hide-playlist-covers", !settings.showPlaylistCovers);
-  root.classList.toggle("hide-player-artwork", !settings.showPlayerArtwork);
-  root.classList.toggle("hide-player-times", !settings.playerShowTimes);
-  root.dataset.coverStyle = settings.coverStyle;
+  root.dataset.motion = settings.animations ? "on" : "off";
   root.dataset.font = settings.appFont;
 }

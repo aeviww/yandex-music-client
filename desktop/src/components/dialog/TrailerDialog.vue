@@ -1,7 +1,7 @@
 <template>
   <q-dialog v-model="open">
     <div
-      class="flex flex-col w-[min(600px,92vw)] max-h-[82vh] border border-[color:var(--line)] rounded-[calc(var(--radius)+6px)] bg-[var(--surface)] overflow-hidden"
+      class="flex flex-col w-[min(600px,92vw)] max-h-[82vh] border border-solid border-[color:var(--line)] rounded-[calc(var(--radius)+6px)] bg-[var(--surface)] overflow-hidden"
     >
       <div class="flex items-center gap-[14px] pt-[18px] pr-[18px] pb-[14px] pl-[20px]">
         <div
@@ -20,7 +20,7 @@
             class="absolute inset-0 m-auto text-[color:var(--fg-faint)]"
           />
           <div
-            class="absolute -right-[7px] -bottom-[7px] flex h-[24px] w-[24px] items-center justify-center rounded-full border border-[color:var(--line)] bg-[var(--surface-2)] text-[color:var(--fg-dim)]"
+            class="absolute -right-[7px] -bottom-[7px] flex h-[24px] w-[24px] items-center justify-center rounded-full border border-solid border-[color:var(--line)] bg-[var(--surface-2)] text-[color:var(--fg-dim)]"
           >
             <Icon name="mingcute:volume-line" :size="14" />
           </div>
@@ -141,7 +141,7 @@
 
       <div class="flex items-center px-[20px] pt-[12px] pb-[16px]">
         <button
-          class="inline-flex h-[36px] items-center justify-center gap-[8px] rounded-[calc(var(--radius)*0.8333)] border-0 bg-[var(--accent)] px-[18px] text-[calc(12.5px*var(--text-scale,1))] font-medium text-white cursor-pointer select-none transition-opacity duration-[120ms] ease-[ease] hover:opacity-[0.85] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
+          class="inline-flex h-[36px] items-center justify-center gap-[8px] rounded-[var(--radius-item)] border-0 bg-[var(--accent)] px-[18px] text-[calc(12.5px*var(--text-scale,1))] font-medium text-[color:var(--on-accent)] cursor-pointer select-none transition-opacity duration-[120ms] ease-[ease] hover:opacity-[0.85] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
           type="button"
           :disabled="!trailerDialog.playFull || !trailers.length"
           @click="playFull"

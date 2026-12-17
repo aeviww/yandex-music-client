@@ -1,6 +1,6 @@
 <template>
   <div
-    class="absolute z-40 inset-0 flex flex-col bg-[var(--surface)] "
+    class="absolute z-40 inset-0 flex flex-col bg-[var(--surface)]"
     @contextmenu.stop.prevent
     @mousedown.stop
   >
@@ -9,21 +9,21 @@
     >
       <button
         type="button"
-        class="px-[8px] py-[3px] rounded-[calc(var(--radius)*0.5833)] text-[color:var(--fg-dim)] text-[10.5px] cursor-pointer hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+        class="px-[8px] py-[3px] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[10.5px] cursor-pointer hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
         @click="reset"
       >
         Сброс
       </button>
       <button
         type="button"
-        class="px-[8px] py-[3px] rounded-[calc(var(--radius)*0.5833)] text-[color:var(--fg-dim)] text-[10.5px] cursor-pointer hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+        class="px-[8px] py-[3px] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[10.5px] cursor-pointer hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
         @click="cancel"
       >
         Отмена
       </button>
       <button
         type="button"
-        class="ml-[4px] px-[10px] py-[3px] rounded-[calc(var(--radius)*0.5833)] bg-[var(--accent)] text-[color:#fff] text-[10.5px] cursor-pointer hover:opacity-90"
+        class="ml-[4px] px-[10px] py-[3px] rounded-[var(--radius-control)] bg-[var(--accent)] text-[color:var(--on-accent)] text-[10.5px] cursor-pointer hover:opacity-90"
         @click="ui.finishEdit()"
       >
         Готово
@@ -123,7 +123,7 @@
         <div
           v-for="(id, index) in order"
           :key="id"
-          class="flex items-center gap-[6px] px-[6px] py-[4px] rounded-[calc(var(--radius)*0.6667)] text-[11px] cursor-grab hover:bg-[var(--surface-2)]"
+          class="flex items-center gap-[6px] px-[6px] py-[4px] rounded-[var(--radius-control)] text-[11px] cursor-grab hover:bg-[var(--surface-2)]"
           :class="{
             'opacity-45': !visible(id) && dragId !== id,
             'opacity-35': dragId === id,

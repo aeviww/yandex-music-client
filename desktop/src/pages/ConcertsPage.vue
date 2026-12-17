@@ -1,13 +1,13 @@
 <template>
   <q-page
-    class="flex flex-col h-[calc(100vh_-_52px_-_var(--player-height,_78px))] !min-h-0 !p-0 !overflow-hidden"
+    class="flex flex-col h-[calc(100dvh_-_var(--header-space)_-_var(--player-height)_-_1px)] !min-h-0 !p-0 !overflow-hidden"
   >
     <q-scroll-area class="flex-auto min-h-0">
       <div class="pt-[calc(var(--page-top-gap,_20px)_+_8px)] px-[var(--page-padding,40px)] pb-[60px] max-[760px]:px-[16px]">
         <!-- Page Header -->
-        <div class="flex items-end justify-between gap-[16px] flex-wrap mb-[20px]">
+        <div class="flex items-end justify-between gap-[var(--space)] flex-wrap pb-5 border-0 border-b border-solid border-[color:var(--line)] mb-5">
           <div>
-            <h1 class="text-[clamp(26px,_3.2vw,_38px)] font-semibold tracking-[-0.04em] m-0 leading-[1.1] text-[color:var(--fg)]">
+            <h1 class="text-[length:var(--page-title)] font-semibold tracking-[-0.04em] m-0 leading-[1.1] text-[color:var(--fg)]">
               Концерты
             </h1>
             <p class="text-[13.5px] text-[color:var(--fg-dim)] mt-[8px] mb-0 max-w-[560px]">
@@ -23,7 +23,7 @@
                 v-model="searchQuery"
                 type="text"
                 placeholder="Поиск по артисту или площадке..."
-                class="h-[34px] w-[210px] max-[640px]:w-full px-[12px] pl-[34px] rounded-[var(--radius-control)] bg-[var(--surface)] border border-[color:var(--line)] text-[12.5px] text-[color:var(--fg)] outline-none transition-colors placeholder:text-[color:var(--fg-faint)] focus:border-[var(--accent)]"
+                class="h-[34px] w-[210px] max-[640px]:w-full px-[12px] pl-[34px] rounded-[var(--radius-control)] bg-[var(--surface)] border border-solid border-[color:var(--line)] text-[12.5px] text-[color:var(--fg)] outline-none transition-colors placeholder:text-[color:var(--fg-faint)] focus:border-[var(--accent)]"
               />
               <Icon
                 name="mingcute:search-2-line"
@@ -42,7 +42,7 @@
 
             <!-- Calendar Filter Button & Popover -->
             <button
-              class="inline-flex items-center gap-[6px] h-[34px] px-[12px] border rounded-[9px] text-[12.5px] font-medium cursor-pointer transition-[background,border-color,color] select-none"
+              class="inline-flex items-center gap-[6px] h-[34px] px-[12px] border border-solid rounded-[9px] text-[12.5px] font-medium cursor-pointer transition-[background,border-color,color] select-none"
               :class="
                 isDateFilterActive
                   ? 'bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] text-[var(--accent)] border-[var(--accent)] font-semibold'
@@ -67,7 +67,7 @@
                 anchor="bottom right"
                 self="top right"
                 :offset="[0, 8]"
-                class="bg-[var(--surface)] border border-[color:var(--line)] rounded-[14px] p-[12px] shadow-2xl text-[color:var(--fg)] min-w-[290px] max-w-[340px]"
+                class="bg-[var(--surface)] border border-solid border-[color:var(--line)] rounded-[14px] p-[12px] shadow-2xl text-[color:var(--fg)] min-w-[290px] max-w-[340px]"
               >
                 <!-- Quick date presets in calendar menu -->
                 <div class="text-[11px] font-bold uppercase tracking-[0.05em] text-[color:var(--fg-faint)] mb-[8px]">
@@ -77,10 +77,10 @@
                   <button
                     v-for="p in datePresets"
                     :key="p.id"
-                    class="h-[28px] px-[8px] rounded-[7px] text-[11.5px] font-medium border text-left cursor-pointer transition-colors truncate"
+                    class="h-[28px] px-[8px] rounded-[7px] text-[11.5px] font-medium border border-solid text-left cursor-pointer transition-colors truncate"
                     :class="
                       selectedDatePreset === p.id
-                        ? 'bg-[var(--accent)] text-white border-transparent'
+                        ? 'bg-[var(--accent)] text-[color:var(--on-accent)] border-transparent'
                         : 'bg-[var(--surface-2)] text-[color:var(--fg-dim)] border-[color:var(--line)] hover:text-[color:var(--fg)] hover:bg-[var(--hover)]'
                     "
                     type="button"
@@ -112,9 +112,9 @@
                   @update:model-value="onCalendarChange"
                 />
 
-                <div class="flex items-center justify-between gap-[8px] mt-[12px] pt-[8px] border-t border-[var(--line)]">
+                <div class="border-0 border-solid flex items-center justify-between gap-[8px] mt-[12px] pt-[8px] border-t border-[var(--line)]">
                   <button
-                    class="h-[28px] px-[10px] rounded-[6px] text-[11.5px] font-medium bg-transparent border border-[color:var(--line)] text-[color:var(--fg-faint)] hover:text-[color:var(--fg)] cursor-pointer"
+                    class="h-[28px] px-[10px] rounded-[6px] text-[11.5px] font-medium bg-transparent border border-solid border-[color:var(--line)] text-[color:var(--fg-faint)] hover:text-[color:var(--fg)] cursor-pointer"
                     type="button"
                     @click="resetDateFilter"
                   >
@@ -122,7 +122,7 @@
                   </button>
                   <button
                     v-close-popup
-                    class="h-[28px] px-[14px] rounded-[6px] text-[11.5px] font-medium bg-[var(--accent)] text-white border-0 cursor-pointer hover:opacity-90"
+                    class="h-[28px] px-[14px] rounded-[6px] text-[11.5px] font-medium bg-[var(--accent)] text-[color:var(--on-accent)] border-0 cursor-pointer hover:opacity-90"
                     type="button"
                   >
                     Готово
@@ -132,47 +132,11 @@
             </button>
 
             <!-- Sort Dropdown -->
-            <button
-              class="inline-flex items-center gap-[6px] h-[34px] px-[12px] border rounded-[var(--radius-control)] bg-[var(--surface)] text-[color:var(--fg-dim)] border-[color:var(--line)] text-[12.5px] font-medium cursor-pointer transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)] select-none"
-              type="button"
-              title="Сортировка"
-            >
-              <Icon name="mingcute:filter-3-line" :size="15" />
-              <span>{{ activeSortLabel }}</span>
-              <Icon name="mingcute:down-line" :size="13" class="opacity-60" />
-
-              <q-menu
-                anchor="bottom right"
-                self="top right"
-                :offset="[0, 8]"
-                class="bg-[var(--surface)] border border-[color:var(--line)] rounded-[12px] p-[6px] shadow-2xl min-w-[190px]"
-              >
-                <div
-                  v-for="s in sortOptions"
-                  :key="s.id"
-                  v-close-popup
-                  class="flex items-center justify-between px-[10px] py-[7px] rounded-[7px] text-[12px] cursor-pointer transition-colors select-none"
-                  :class="
-                    currentSort === s.id
-                      ? 'bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] text-[var(--accent)] font-semibold'
-                      : 'text-[color:var(--fg-dim)] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]'
-                  "
-                  @click="currentSort = s.id"
-                >
-                  <span>{{ s.label }}</span>
-                  <Icon
-                    v-if="currentSort === s.id"
-                    name="mingcute:check-line"
-                    :size="14"
-                    class="text-[var(--accent)]"
-                  />
-                </div>
-              </q-menu>
-            </button>
+            <SortMenu v-model="currentSort" :options="sortOptions" />
 
             <!-- Refresh button -->
             <button
-              class="flex w-[34px] h-[34px] items-center justify-center p-0 border border-[color:var(--line)] rounded-[9px] text-[color:var(--fg-dim)] cursor-pointer transition-[background,color] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:opacity-50 select-none"
+              class="flex w-[34px] h-[34px] items-center justify-center p-0 border border-solid border-[color:var(--line)] rounded-[9px] text-[color:var(--fg-dim)] cursor-pointer transition-[background,color] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:opacity-50 select-none"
               type="button"
               title="Обновить афишу"
               :disabled="refreshing || loading"
@@ -191,10 +155,10 @@
         <div class="flex items-center gap-[6px] flex-wrap mb-[14px]">
           <!-- All Cities button -->
           <button
-            class="h-[28px] px-[12px] rounded-[var(--radius-control)] text-[12px] font-medium border cursor-pointer select-none transition-colors"
+            class="h-[28px] px-[12px] rounded-[var(--radius-control)] text-[12px] font-medium border border-solid cursor-pointer select-none transition-colors"
             :class="
               selectedCity === null
-                ? 'bg-[var(--accent)] text-white border-transparent'
+                ? 'bg-[var(--accent)] text-[color:var(--on-accent)] border-transparent'
                 : 'bg-[var(--surface)] text-[color:var(--fg-dim)] border-[color:var(--line)] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]'
             "
             type="button"
@@ -207,10 +171,10 @@
           <button
             v-for="city in topCities"
             :key="city.name"
-            class="h-[28px] px-[12px] rounded-[var(--radius-control)] text-[12px] font-medium border cursor-pointer select-none transition-colors flex items-center gap-[6px]"
+            class="h-[28px] px-[12px] rounded-[var(--radius-control)] text-[12px] font-medium border border-solid cursor-pointer select-none transition-colors flex items-center gap-[6px]"
             :class="
               selectedCity === city.name
-                ? 'bg-[var(--accent)] text-white border-transparent'
+                ? 'bg-[var(--accent)] text-[color:var(--on-accent)] border-transparent'
                 : 'bg-[var(--surface)] text-[color:var(--fg-dim)] border-[color:var(--line)] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]'
             "
             type="button"
@@ -223,7 +187,7 @@
           <!-- Selected Custom City Pill (if selected city is not in top 8) -->
           <button
             v-if="selectedCity && !topCities.some(c => c.name === selectedCity)"
-            class="h-[28px] px-[12px] rounded-[var(--radius-control)] text-[12px] font-semibold border cursor-pointer select-none transition-colors flex items-center gap-[6px] bg-[var(--accent)] text-white border-transparent"
+            class="h-[28px] px-[12px] rounded-[var(--radius-control)] text-[12px] font-semibold border border-solid cursor-pointer select-none transition-colors flex items-center gap-[6px] bg-[var(--accent)] text-[color:var(--on-accent)] border-transparent"
             type="button"
             @click="setCity(null)"
           >
@@ -246,14 +210,14 @@
               anchor="bottom left"
               self="top left"
               :offset="[0, 8]"
-              class="bg-[var(--surface)] border border-[color:var(--line)] rounded-[var(--radius-panel)] p-[10px] shadow-[var(--elev-1)] w-[260px] max-h-[360px] flex flex-col text-[color:var(--fg)]"
+              class="bg-[var(--surface)] border border-solid border-[color:var(--line)] rounded-[var(--radius-panel)] p-[10px] shadow-[var(--elev-1)] w-[260px] max-h-[360px] flex flex-col text-[color:var(--fg)]"
             >
               <div class="relative mb-[8px] flex-none">
                 <input
                   v-model="citySearchQuery"
                   type="text"
                   placeholder="Поиск города..."
-                  class="w-full h-[32px] px-[10px] pl-[30px] rounded-[var(--radius-control)] bg-[var(--surface-2)] border border-[color:var(--line)] text-[12px] text-[color:var(--fg)] outline-none focus:border-[var(--accent)] placeholder:text-[color:var(--fg-faint)]"
+                  class="w-full h-[32px] px-[10px] pl-[30px] rounded-[var(--radius-control)] bg-[var(--surface-2)] border border-solid border-[color:var(--line)] text-[12px] text-[color:var(--fg)] outline-none focus:border-[var(--accent)] placeholder:text-[color:var(--fg-faint)]"
                   @click.stop
                 />
                 <Icon
@@ -316,10 +280,10 @@
           <button
             v-for="preset in datePresets"
             :key="preset.id"
-            class="h-[25px] px-[10px] rounded-[7px] text-[11.5px] font-medium border cursor-pointer select-none transition-colors"
+            class="h-[25px] px-[10px] rounded-[7px] text-[11.5px] font-medium border border-solid cursor-pointer select-none transition-colors"
             :class="
               selectedDatePreset === preset.id && !isCustomRangeActive
-                ? 'bg-[var(--accent)] text-white border-transparent'
+                ? 'bg-[var(--accent)] text-[color:var(--on-accent)] border-transparent'
                 : 'bg-[var(--surface-2)] text-[color:var(--fg-dim)] border-[color:var(--line)] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]'
             "
             type="button"
@@ -330,7 +294,7 @@
 
           <div
             v-if="isCustomRangeActive"
-            class="h-[25px] px-[10px] rounded-[7px] text-[11.5px] font-semibold bg-[var(--accent)] text-white border border-transparent flex items-center gap-[6px]"
+            class="h-[25px] px-[10px] rounded-[7px] text-[11.5px] font-semibold bg-[var(--accent)] text-[color:var(--on-accent)] border border-solid border-transparent flex items-center gap-[6px]"
           >
             <Icon name="mingcute:calendar-line" :size="13" />
             <span>{{ customDateRangeText }}</span>
@@ -346,7 +310,7 @@
         </div>
 
         <!-- Loading spinner -->
-        <div v-if="loading && !concerts.length" class="flex flex-center py-[80px]">
+        <div v-if="loading && !concerts.length" class="flex items-center justify-center py-[80px]">
           <q-spinner size="32px" color="primary" />
         </div>
 
@@ -373,7 +337,7 @@
           <div v-if="hasActiveFilters" class="flex items-center gap-[8px] flex-wrap justify-center">
             <button
               v-if="selectedCity"
-              class="inline-flex items-center gap-[5px] h-[30px] px-[12px] border border-[color:var(--line)] rounded-[8px] text-[color:var(--fg-dim)] text-[12px] font-medium cursor-pointer transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+              class="inline-flex items-center gap-[5px] h-[30px] px-[12px] border border-solid border-[color:var(--line)] rounded-[8px] text-[color:var(--fg-dim)] text-[12px] font-medium cursor-pointer transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
               type="button"
               @click="setCity(null)"
             >
@@ -382,7 +346,7 @@
             </button>
             <button
               v-if="isDateFilterActive"
-              class="inline-flex items-center gap-[5px] h-[30px] px-[12px] border border-[color:var(--line)] rounded-[8px] text-[color:var(--fg-dim)] text-[12px] font-medium cursor-pointer transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+              class="inline-flex items-center gap-[5px] h-[30px] px-[12px] border border-solid border-[color:var(--line)] rounded-[8px] text-[color:var(--fg-dim)] text-[12px] font-medium cursor-pointer transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
               type="button"
               @click="resetDateFilter"
             >
@@ -391,7 +355,7 @@
             </button>
             <button
               v-if="searchQuery"
-              class="inline-flex items-center gap-[5px] h-[30px] px-[12px] border border-[color:var(--line)] rounded-[8px] text-[color:var(--fg-dim)] text-[12px] font-medium cursor-pointer transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+              class="inline-flex items-center gap-[5px] h-[30px] px-[12px] border border-solid border-[color:var(--line)] rounded-[8px] text-[color:var(--fg-dim)] text-[12px] font-medium cursor-pointer transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
               type="button"
               @click="searchQuery = ''"
             >
@@ -399,7 +363,7 @@
               <span>Очистить поиск</span>
             </button>
             <button
-              class="inline-flex items-center gap-[5px] h-[30px] px-[14px] bg-[var(--accent)] text-white rounded-[8px] text-[12px] font-semibold border-0 cursor-pointer hover:opacity-90"
+              class="inline-flex items-center gap-[5px] h-[30px] px-[14px] bg-[var(--accent)] text-[color:var(--on-accent)] rounded-[8px] text-[12px] font-semibold border-0 cursor-pointer hover:opacity-90"
               type="button"
               @click="clearAllFilters"
             >
@@ -427,7 +391,7 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-4 gap-[16px] max-[1100px]:grid-cols-3 max-[860px]:grid-cols-2 max-[560px]:grid-cols-1">
+          <div class="grid grid-cols-[repeat(auto-fill,minmax(calc(var(--card-size)+70px),1fr))] gap-[var(--space)]">
             <LazyItems v-slot="{ item }" :items="filteredConcerts" :initial="24" :step="24">
               <ConcertCard :concert="item" width="100%" />
             </LazyItems>
@@ -439,6 +403,7 @@
 </template>
 
 <script setup lang="ts">
+import SortMenu from "@/components/common/SortMenu.vue";
 import { ref, computed, onMounted } from "vue";
 import { Notify } from "quasar";
 import type { ConcertBrief, ConcertLocation } from "@/api/types";
@@ -500,9 +465,6 @@ const sortOptions: { id: SortOptionId; label: string }[] = [
   { id: "title_asc", label: "По названию (А–Я)" },
 ];
 
-const activeSortLabel = computed(() => {
-  return sortOptions.find((s) => s.id === currentSort.value)?.label ?? "Сортировка";
-});
 
 // Cities computation
 const cityStats = computed(() => {

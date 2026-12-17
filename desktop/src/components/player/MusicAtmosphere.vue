@@ -1,5 +1,5 @@
 <template>
-  <canvas ref="canvas" class="music-atmosphere" aria-hidden="true" />
+  <canvas ref="canvas" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true" />
 </template>
 
 <script setup lang="ts">
@@ -36,7 +36,7 @@ function render(now: number) {
   const dt = Math.min((now - previous) / 1000 || 0.016, 0.05);
   if (now - previous < 15) { frame = requestAnimationFrame(render); return; }
   previous = now;
-  const reduced = motion?.matches || document.documentElement.classList.contains("no-motion");
+  const reduced = motion?.matches || document.documentElement.dataset.motion === "off";
   let low = 0, level = 0;
   // Read the existing playback graph only while actual audio is running.
   if (props.reactive && props.playing && !audio.paused && !reduced) {
@@ -150,7 +150,7 @@ onMounted(() => {
   });
   intersection.observe(canvas.value!);
   motionObserver = new MutationObserver(wake);
-  motionObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  motionObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
   document.addEventListener("visibilitychange", visibility);
   wake();
 });
@@ -164,7 +164,3 @@ onBeforeUnmount(() => {
   document.removeEventListener("visibilitychange", visibility);
 });
 </script>
-
-<style scoped>
-.music-atmosphere { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-</style>

@@ -1,9 +1,9 @@
 import type { Directive } from "vue";
 import { copyText } from "@/lib/clipboard";
 
-const COPYABLE_CLASS = "copyable-text";
-const SELECTING_CLASS = "copyable-text--selecting";
-const COPYABLE_SELECTOR = `.${COPYABLE_CLASS}`;
+const COPYABLE_CLASS = "select-text";
+const SELECTING_CLASS = "cursor-text";
+const COPYABLE_SELECTOR = "[data-copyable]";
 const DRAG_THRESHOLD = 4;
 /** How long a single click waits to see whether a second one follows. */
 const DOUBLE_CLICK_DELAY = 240;
@@ -199,6 +199,7 @@ function mount(el: HTMLElement): Cleanup {
     window.addEventListener("pointercancel", onPointerCancel, true);
   }
 
+  el.dataset.copyable = "";
   el.classList.add(COPYABLE_CLASS);
   el.addEventListener("pointerdown", onPointerDown);
   installClickListeners();
@@ -206,6 +207,7 @@ function mount(el: HTMLElement): Cleanup {
   return () => {
     stopTracking();
     if (pendingClick?.el === el) cancelPendingClick();
+    delete el.dataset.copyable;
     el.classList.remove(COPYABLE_CLASS, SELECTING_CLASS);
     el.removeEventListener("pointerdown", onPointerDown);
   };

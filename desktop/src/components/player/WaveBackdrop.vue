@@ -1,5 +1,5 @@
 <template>
-  <canvas ref="canvas" class="wave-backdrop" aria-hidden="true" />
+  <canvas ref="canvas" class="absolute inset-0 block w-full h-full pointer-events-none" aria-hidden="true" />
 </template>
 
 <script setup lang="ts">
@@ -161,7 +161,7 @@ function render(now: number) {
   previous = now;
 
   const reduced = Boolean(
-    motion?.matches || document.documentElement.classList.contains("no-motion"),
+    motion?.matches || document.documentElement.dataset.motion === "off",
   );
   const running = props.playing && !audio.paused && !reduced;
   let low = 0;
@@ -245,7 +245,7 @@ onMounted(() => {
   intersection.observe(canvas.value!);
 
   motionObserver = new MutationObserver(wake);
-  motionObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  motionObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
   document.addEventListener("visibilitychange", visibility);
   wake();
 });
@@ -260,14 +260,3 @@ onBeforeUnmount(() => {
   document.removeEventListener("visibilitychange", visibility);
 });
 </script>
-
-<style scoped>
-.wave-backdrop {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-</style>

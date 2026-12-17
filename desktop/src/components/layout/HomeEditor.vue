@@ -1,7 +1,6 @@
 <template>
   <div
-    class="fixed right-[12px] z-[2600] flex w-[336px] flex-col overflow-hidden rounded-[calc(var(--radius)*1.3333)] border border-[color:var(--line)] bg-[var(--editor-bg)] shadow-[var(--elev-2)] "
-    :style="panelStyle"
+    class="fixed right-[12px] z-[2600] flex w-[336px] flex-col overflow-hidden rounded-[var(--radius-panel)] border border-solid border-[color:var(--line)] bg-[var(--editor-bg)] shadow-[var(--elev-2)] bottom-[calc(var(--player-height)+12px)] max-h-[calc(100vh-var(--player-height)-74px)]"
     @contextmenu.stop.prevent
     @pointerdown.stop
   >
@@ -14,21 +13,21 @@
       <div class="flex items-center gap-[2px]">
         <button
           type="button"
-          class="h-[24px] px-[7px] border-0 rounded-[calc(var(--radius)*0.5833)] bg-transparent text-[color:var(--fg-faint)] text-[11px] cursor-pointer transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+          class="h-[24px] px-[7px] border-0 rounded-[var(--radius-control)] bg-transparent text-[color:var(--fg-faint)] text-[11px] cursor-pointer transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
           @click="ui.resetHomeSectionCustomizations()"
         >
           Сбросить
         </button>
         <button
           type="button"
-          class="h-[24px] px-[7px] border-0 rounded-[calc(var(--radius)*0.5833)] bg-transparent text-[color:var(--fg-dim)] text-[11px] cursor-pointer transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+          class="h-[24px] px-[7px] border-0 rounded-[var(--radius-control)] bg-transparent text-[color:var(--fg-dim)] text-[11px] cursor-pointer transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
           @click="ui.cancelEdit()"
         >
           Отмена
         </button>
         <button
           type="button"
-          class="h-[24px] px-[10px] border-0 rounded-[calc(var(--radius)*0.5833)] bg-[var(--accent)] text-[color:#fff] text-[11px] font-[620] cursor-pointer transition-[filter] duration-[120ms] hover:brightness-110"
+          class="h-[24px] px-[10px] border-0 rounded-[var(--radius-control)] bg-[var(--accent)] text-[color:var(--on-accent)] text-[11px] font-[620] cursor-pointer transition-[filter] duration-[120ms] hover:brightness-110"
           @click="ui.finishEdit()"
         >
           Готово
@@ -73,10 +72,6 @@ import type { HomeSectionId } from "@/stores/ui/index";
 
 const ui = useUiStore();
 
-const panelStyle = computed(() => ({
-  bottom: "calc(var(--player-height, 78px) + 12px)",
-  maxHeight: "calc(100vh - var(--player-height, 78px) - 74px)",
-}));
 
 const homeSectionCatalog = homeSectionCatalogList.map((section) => ({
   id: section.id,

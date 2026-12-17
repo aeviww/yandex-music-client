@@ -1,6 +1,6 @@
 <template>
   <div class="grid w-full grid-cols-[minmax(280px,1fr)_minmax(260px,1fr)] gap-[18px] items-start max-[980px]:grid-cols-1">
-    <div class="sticky top-0 flex flex-col gap-[10px] p-[14px] border border-[var(--line)] rounded-[calc(var(--radius)*0.9)] bg-[var(--surface)]">
+    <div class="sticky top-0 flex flex-col gap-[10px] p-[14px] border border-solid border-[var(--line)] rounded-[calc(var(--radius)*0.9)] bg-[var(--surface)]">
       <div class="flex items-baseline justify-between gap-[10px]">
         <span class="text-[12.5px] font-[640]">Предпросмотр</span>
         <span class="text-[color:var(--fg-faint)] text-[11.5px] tabular-nums">
@@ -12,8 +12,8 @@
       </div>
 
       <div ref="stageWrap" class="flex justify-center w-full p-[14px] rounded-[calc(var(--radius)*0.8)] bg-[repeating-conic-gradient(color-mix(in_srgb,var(--fg)_5%,transparent)_0%_25%,transparent_0%_50%)] bg-[length:18px_18px] bg-center">
-        <div class="relative overflow-hidden transition-[width,height] duration-[120ms] ease-[ease]" :style="stageStyle">
-          <div class="absolute top-0 left-0 rounded-[calc(var(--radius)*1.1667)]" :style="frameStyle">
+        <div class="relative overflow-hidden transition-[width,height] duration-[120ms] ease-[ease] w-[calc(var(--mini-width)*attr(data-scale_number))] h-[calc(var(--mini-height)*attr(data-scale_number))]" :data-scale="scale">
+          <div class="absolute top-0 left-0 rounded-[var(--radius-card)] origin-top-left w-[var(--mini-width)] h-[var(--mini-height)] scale-[attr(data-scale_number)]" :data-scale="scale">
             <MiniPlayer preview />
           </div>
         </div>
@@ -24,18 +24,18 @@
       </p>
 
       <div class="flex flex-wrap gap-[8px]">
-        <button class="inline-flex h-[32px] items-center justify-center px-[14px] py-0 border rounded-[calc(var(--radius)*0.6667)] cursor-pointer text-[calc(12px*var(--text-scale,1))] font-medium gap-[7px] transition-[background,border-color,color] duration-[120ms] ease-[ease] select-none !border-[color:var(--accent)] !bg-[var(--accent)] !text-[color:#fff] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none" type="button" @click="openMini">
+        <button class="inline-flex h-8 items-center justify-center px-3.5 py-0 border border-solid rounded-[var(--radius-control)] cursor-pointer text-[calc(12px*var(--text-scale,1))] font-medium gap-[7px] transition-[background,border-color,color] duration-[120ms] ease-[ease] select-none !border-[color:var(--accent)] !bg-[var(--accent)] !text-[color:var(--on-accent)] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none" type="button" @click="openMini">
           <Icon name="mingcute:miniplayer-fill" :size="15" />
           {{ panels.mini ? "Мини-плеер открыт" : "Открыть мини-плеер" }}
         </button>
-        <button class="inline-flex items-center justify-center gap-[6px] h-[30px] px-[12px] py-0 border border-[var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] whitespace-nowrap cursor-pointer transition-[background,color,border-color] duration-[140ms] ease-[ease] hover:bg-[var(--hover)] hover:border-[color:color-mix(in_srgb,var(--fg)_14%,transparent)] hover:text-[color:var(--fg)]" type="button" @click="reset">
+        <button class="inline-flex items-center justify-center gap-[6px] h-[30px] px-[12px] py-0 border border-solid border-[var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] whitespace-nowrap cursor-pointer transition-[background,color,border-color] duration-[140ms] ease-[ease] hover:bg-[var(--hover)] hover:border-[color:color-mix(in_srgb,var(--fg)_14%,transparent)] hover:text-[color:var(--fg)]" type="button" @click="reset">
           Сбросить вид
         </button>
       </div>
     </div>
 
     <div class="flex flex-col gap-[16px] min-w-0">
-      <div class="flex flex-col gap-[10px] p-[14px] border border-[var(--line)] rounded-[calc(var(--radius)*0.9)] bg-[var(--surface)]">
+      <div class="flex flex-col gap-[10px] p-[14px] border border-solid border-[var(--line)] rounded-[calc(var(--radius)*0.9)] bg-[var(--surface)]">
         <div class="flex items-baseline justify-between gap-[8px] text-[color:var(--fg-faint)] text-[10.5px] font-semibold tracking-[0.01em]">Размер окна</div>
         <div class="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-x-[18px] gap-y-[12px]">
           <EditRange
@@ -57,7 +57,7 @@
         </div>
       </div>
 
-      <div class="flex flex-col gap-[10px] p-[14px] border border-[var(--line)] rounded-[calc(var(--radius)*0.9)] bg-[var(--surface)]">
+      <div class="flex flex-col gap-[10px] p-[14px] border border-solid border-[var(--line)] rounded-[calc(var(--radius)*0.9)] bg-[var(--surface)]">
         <div class="flex items-baseline justify-between gap-[8px] text-[color:var(--fg-faint)] text-[10.5px] font-semibold tracking-[0.01em]">Размеры и отступы</div>
         <div class="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-x-[18px] gap-y-[12px]">
           <EditRange
@@ -112,7 +112,7 @@
         </div>
       </div>
 
-      <div class="flex flex-col gap-[10px] p-[14px] border border-[var(--line)] rounded-[calc(var(--radius)*0.9)] bg-[var(--surface)]">
+      <div class="flex flex-col gap-[10px] p-[14px] border border-solid border-[var(--line)] rounded-[calc(var(--radius)*0.9)] bg-[var(--surface)]">
         <div class="flex items-baseline justify-between gap-[8px] text-[color:var(--fg-faint)] text-[10.5px] font-semibold tracking-[0.01em]">Показывать</div>
         <div class="flex flex-col gap-[2px]">
           <EditSwitch
@@ -133,7 +133,7 @@
         </div>
       </div>
 
-      <div class="flex flex-col gap-[10px] p-[14px] border border-[var(--line)] rounded-[calc(var(--radius)*0.9)] bg-[var(--surface)]">
+      <div class="flex flex-col gap-[10px] p-[14px] border border-solid border-[var(--line)] rounded-[calc(var(--radius)*0.9)] bg-[var(--surface)]">
         <div class="flex items-baseline justify-between gap-[8px] text-[color:var(--fg-faint)] text-[10.5px] font-semibold tracking-[0.01em]">
           Кнопки
           <span class="font-medium tracking-normal normal-case">перетаскивай, чтобы менять порядок</span>
@@ -149,7 +149,7 @@
           <template v-for="(id, index) in order" :key="id">
             <i v-if="caretAt(index)" class="h-[2px] flex-[0_0_2px] rounded-[calc(var(--radius)*0.1667)] bg-[var(--accent)] pointer-events-none" />
             <div
-              class="mpe-item flex items-center gap-[9px] px-[10px] py-[8px] border border-transparent rounded-[calc(var(--radius)*0.8333)] bg-[var(--surface-2)] text-[12.5px] cursor-grab transition-[border-color,opacity] duration-[140ms] ease-[ease] hover:border-[color:var(--line)]"
+              data-mini-item class="flex items-center gap-[9px] px-[10px] py-[8px] border border-solid border-transparent rounded-[var(--radius-item)] bg-[var(--surface-2)] text-[12.5px] cursor-grab transition-[border-color,opacity] duration-[140ms] ease-[ease] hover:border-[color:var(--line)]"
               :class="{ 'opacity-45': !visible(id) && dragId !== id, 'opacity-30': dragId === id }"
               draggable="true"
               @dragstart="onDragStart(id, $event)"
@@ -162,7 +162,7 @@
               <button
                 v-else
                 type="button"
-                class="inline-flex w-[24px] h-[24px] flex-none items-center justify-center border-0 rounded-[calc(var(--radius)*0.5833)] text-[color:var(--fg-dim)] cursor-pointer transition-[background,color] duration-[140ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+                class="inline-flex w-[24px] h-[24px] flex-none items-center justify-center border-0 rounded-[var(--radius-control)] text-[color:var(--fg-dim)] cursor-pointer transition-[background,color] duration-[140ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
                 :class="{ 'text-[color:var(--accent)] hover:!text-[color:var(--accent)]': visible(id) }"
                 :title="visible(id) ? 'Скрыть кнопку' : 'Показать кнопку'"
                 @click.stop="toggle(id)"
@@ -205,17 +205,7 @@ const scale = computed(() => {
   return Math.min(1, wrapWidth.value / s.value.miniWidth);
 });
 
-const stageStyle = computed(() => ({
-  width: `${Math.round(s.value.miniWidth * scale.value)}px`,
-  height: `${Math.round(s.value.miniHeight * scale.value)}px`,
-}));
 
-const frameStyle = computed(() => ({
-  width: `${s.value.miniWidth}px`,
-  height: `${s.value.miniHeight}px`,
-  transform: `scale(${scale.value})`,
-  transformOrigin: "top left",
-}));
 
 onMounted(() => {
   const el = stageWrap.value;
@@ -285,7 +275,7 @@ function caretAt(index: number): boolean {
 function slotAt(clientY: number): number {
   const root = listRoot.value;
   if (!root) return order.value.length;
-  const items = Array.from(root.querySelectorAll<HTMLElement>(".mpe-item"));
+  const items = Array.from(root.querySelectorAll<HTMLElement>("[data-mini-item]"));
   let slot = 0;
   for (const el of items) {
     const box = el.getBoundingClientRect();

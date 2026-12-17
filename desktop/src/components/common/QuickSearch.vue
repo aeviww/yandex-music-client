@@ -1,17 +1,17 @@
 <template>
   <q-dialog v-model="open" position="top" @show="input?.focus()" @hide="query = ''">
-    <div class="mt-[10vh] w-[600px] max-w-[94vw] rounded-2xl bg-[var(--surface-2)] text-[var(--fg)] shadow-xl">
-      <div class="flex items-center px-5 py-4 gap-3 border-b border-[var(--line)]">
+    <div class="mt-[10vh] w-[600px] max-w-[94vw] rounded-[var(--radius-panel)] border border-solid border-[color:var(--line)] bg-[var(--surface-2)] text-[var(--fg)] shadow-[var(--elev-1)]">
+      <div class="border-0 border-solid flex items-center px-5 py-4 gap-3 border-b border-[var(--line)]">
         <Icon name="mingcute:search-2-line" />
         <input ref="input" v-model="query" autofocus aria-label="Быстрый поиск"
-          placeholder="Треки, альбомы, артисты и разделы" class="min-w-0 flex-1 bg-transparent outline-none"
+          placeholder="Треки, альбомы, артисты и разделы" class="min-w-0 flex-1 border-0 bg-transparent text-base !outline-none"
           @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)"
           @keydown.enter.prevent="choose(rows[selected], $event.shiftKey)" />
-        <button @click="open = false" aria-label="Закрыть">Esc</button>
+        <button class="rounded-[var(--radius-control)] border-0 bg-[var(--hover)] px-2 py-1 text-xs" @click="open = false" aria-label="Закрыть">Esc</button>
       </div>
       <div class="p-2 max-h-[55vh] overflow-y-auto" ref="list">
         <button v-for="(row, i) in rows" :key="row.path || row.track?.id" type="button"
-          class="flex items-center gap-3 w-full rounded-lg px-3 py-2 text-left hover:bg-[var(--hover)]"
+          class="flex items-center gap-3 w-full rounded-[var(--radius-item)] border-0 px-3 py-2.5 transition-colors text-left hover:bg-[var(--hover)]"
           :class="i === selected ? 'bg-[var(--hover)] text-[var(--accent)]' : ''"
           @click="choose(row, $event.shiftKey)">
           <Icon :name="row.track ? 'mingcute:music-line' : 'mingcute:arrow-right-line'" :size="17" />
@@ -22,7 +22,7 @@
           {{ busy ? 'Ищу в каталоге…' : failed ? 'Каталог недоступен' : 'Совпадений нет' }}
         </div>
       </div>
-      <div class="px-5 py-3 text-xs text-[var(--fg-dim)] border-t border-[var(--line)]">
+      <div class="border-0 border-solid px-5 py-3 text-xs text-[var(--fg-dim)] border-t border-[var(--line)]">
         ↑ ↓ Выбрать · Enter Открыть или слушать · Shift + Enter Играть следующим
       </div>
     </div>

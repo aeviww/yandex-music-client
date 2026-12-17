@@ -16,8 +16,8 @@
       <button class="ml-2 underline" @click="load">Повторить поиск</button>
     </div>
     <template v-else>
-      <h2 class="m-0 mb-3 text-[17px] font-semibold">Совпадения в текстах</h2>
-      <article v-for="(row, i) in rows" :key="i" class="py-3 border-b border-[var(--line)]">
+      <h2 class="m-0 mb-3 text-xl tracking-tight font-semibold">Совпадения в текстах</h2>
+      <article v-for="(row, i) in rows" :key="i" class="border-0 border-solid py-4 border-b border-[var(--line)]">
         <TrackRow v-if="row.track" :track="row.track" :index="i" :show-index="false"
           @play="play(row.track)" />
         <div v-else class="flex items-center gap-3 px-3 py-1">

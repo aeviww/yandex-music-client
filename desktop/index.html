@@ -1,5 +1,5 @@
   <!DOCTYPE html>
-<html>
+<html class="[--bg:#09090b] [--fg:#f5f5f7] [--radius:12px] [--app-font:Onest,system-ui,sans-serif] h-full overflow-hidden overscroll-none text-[calc(16px*var(--text-scale,1))] [color-scheme:dark] data-[mode=light]:[color-scheme:light] [&:where([data-mini])_.q-notification]:!text-[11px] [&[data-mini]_.q-notification]:!min-h-0 [&[data-mini]_.q-notification]:!px-2 [&[data-mini]_.q-notification__actions]:hidden [&[data-motion=off]_*]:!transition-none [&[data-motion=off]_*]:!animate-none [&[data-motion=off]_*]:!scroll-auto motion-reduce:[&_*]:!transition-none motion-reduce:[&_*]:!animate-none">
   <head>
     <title>mashiro</title>
 
@@ -18,7 +18,18 @@
     <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png" />
     <link rel="icon" type="image/ico" href="favicon.ico" />
   </head>
-  <body>
+  <body class="h-full overflow-hidden overscroll-none !bg-[var(--bg)] !text-[color:var(--fg)] !font-[family-name:var(--app-font)] !text-[calc(13px*var(--text-scale,1))] tracking-[-0.01em] antialiased selection:bg-[color-mix(in_srgb,var(--accent)_32%,transparent)]
+    [&>#q-app]:h-full [:where(&_button,&_input,&_select)]:transition-colors [:where(&_button,&_input,&_select)]:duration-200 [:where(&_button,&_input,&_select)]:ease-out [:where(&_button)]:select-none [:where(&_button)]:[background-image:none] [:where(&_button)]:bg-transparent [:where(&_button,&_input,&_textarea,&_select)]:[font:inherit] [:where(&_button,&_input,&_textarea,&_select)]:text-inherit
+    [&_select]:cursor-pointer [&_select]:appearance-none [:where(&_button:not(:disabled))]:cursor-pointer [&_option]:bg-[var(--surface-2)] [&_optgroup]:bg-[var(--surface-2)] [:where(&_a)]:text-inherit [:where(&_a)]:no-underline
+    [&_:focus-visible:not(input,textarea)]:outline [&_:focus-visible:not(input,textarea)]:outline-2 [&_:focus-visible:not(input,textarea)]:outline-offset-2 [&_:focus-visible:not(input,textarea)]:outline-[var(--accent)]
+    [&_*::-webkit-scrollbar]:w-[var(--scroll-size)] [&_*::-webkit-scrollbar]:h-[var(--scroll-size)] [&_*::-webkit-scrollbar-thumb]:rounded-full [&_*::-webkit-scrollbar-thumb]:bg-[color-mix(in_srgb,var(--fg)_20%,transparent)] [&_*::-webkit-scrollbar-thumb:hover]:bg-[var(--fg-faint)]
+    [&_.q-scrollarea__container]:overscroll-contain [&_.q-scrollarea__thumb]:!w-1 [&_.q-scrollarea__thumb]:!rounded-full [&_.q-scrollarea__thumb]:!bg-[var(--fg-faint)]
+    [&_.q-page-container]:overflow-x-hidden [&_.q-page]:min-w-0 [&_.q-page]:max-w-full [&_.q-page]:overflow-x-hidden
+    [&_.q-slider__track]:!bg-[color-mix(in_srgb,var(--fg)_16%,transparent)] [&_.q-slider__track]:!rounded-full [&_.q-slider__selection]:!bg-[var(--accent)] [&_.q-slider__selection]:!rounded-full [&_.q-slider__thumb]:!text-[color:var(--accent)] [&_.q-toggle__inner--truthy]:!text-[color:var(--accent)]
+    [&_.q-menu]:!bg-[var(--surface-2)] [&_.q-menu]:!text-[color:var(--fg)] [&_.q-menu]:!shadow-none [&_.q-menu]:!outline-none [&_.q-menu]:!border-0 [&_.q-menu::-webkit-scrollbar]:!w-1 [&_.q-menu]:!rounded-[var(--radius)] [&_.q-menu_.q-item]:rounded-[var(--radius-control)]
+    [&_.q-tooltip]:!bg-[var(--fg)] [&_.q-tooltip]:!text-[color:var(--bg)] [&_.q-tooltip]:!rounded-[var(--radius-control)] [&_.q-tooltip]:!text-xs [&_.q-tooltip]:!px-2.5
+    [&_.q-notification]:!rounded-[var(--radius)] [&_.q-notification]:!shadow-sm [&_.q-notification]:!text-[13px] [&_.q-dialog__inner>div]:!rounded-[var(--radius-panel)] [&_.q-card]:rounded-[var(--radius)]
+    [&_.flex:not(.flex-wrap,.flex-wrap-reverse)]:flex-nowrap [&[data-reordering]_*]:!cursor-grabbing [&[data-reordering]_*]:!select-none">
     <!-- quasar:entry-point -->
   </body>
 </html>

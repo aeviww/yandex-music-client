@@ -5,7 +5,7 @@
     >
       <div class="flex items-center gap-[12px] pt-[14px] px-[14px] pb-[12px]">
         <div
-          class="cover cover-round flex-none w-[42px] h-[42px] rounded-full overflow-hidden bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
+          class="flex-none w-[42px] h-[42px] rounded-full overflow-hidden bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
         >
           <img v-if="artist?.cover_url" :src="artist.cover_url" />
           <Icon
@@ -16,7 +16,7 @@
           />
         </div>
 
-        <div class="col" style="min-width: 0">
+        <div class="min-w-0 flex-1 min-w-[0]">
           <div class="text-[15px] font-semibold truncate">
             {{ artist?.name }}
           </div>

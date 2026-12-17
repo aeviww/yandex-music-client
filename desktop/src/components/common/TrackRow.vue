@@ -1,13 +1,13 @@
 <template>
   <div
-    class="group flex items-center gap-[14px] h-[var(--track-height)] px-[12px] py-0 rounded-[var(--radius)] transition-[background] duration-[140ms] ease-[ease] max-[1180px]:gap-[11px] max-[900px]:gap-[10px] max-[900px]:px-[8px] hover:bg-[var(--surface)]"
+    class="group flex items-center gap-[14px] h-[var(--track-height)] px-3 py-0 rounded-[var(--radius-item)] tabular-nums transition-[background] duration-200 ease-out max-[1180px]:gap-[11px] max-[900px]:gap-[10px] max-[900px]:px-[8px] hover:bg-[var(--surface)]"
     :class="[
       selected
         ? 'bg-[color-mix(in_srgb,var(--fg)_10%,transparent)] hover:bg-[color-mix(in_srgb,var(--fg)_14%,transparent)]'
         : dropTarget
           ? 'bg-[color-mix(in_srgb,var(--accent)_13%,var(--surface))]'
           : isCurrent
-            ? 'bg-[var(--surface)] hover:bg-[var(--surface)]'
+            ? 'bg-[color-mix(in_srgb,var(--accent)_7%,var(--bg))] text-[color:var(--accent)] hover:bg-[var(--surface)]'
             : 'hover:bg-[var(--surface)]',
       dropTarget && '!shadow-[inset_0_2px_0_var(--accent)]',
       dragging && 'opacity-[0.36] scale-[0.99]',
@@ -29,10 +29,10 @@
 
     <button
       v-if="selectable"
-      class="flex w-[16px] h-[16px] flex-none items-center justify-center border border-solid rounded-[calc(var(--radius)*0.4167)] text-[color:#fff] group-hover:opacity-[1] active:scale-[0.82] [transition:opacity_0.14s_ease,background_0.12s_ease,border-color_0.12s_ease,transform_0.24s_cubic-bezier(0.34,1.56,0.64,1)]"
+      class="flex w-[16px] h-[16px] flex-none items-center justify-center border border-solid rounded-[calc(var(--radius)*0.4167)] text-[color:#fff] group-hover:opacity-[1] active:scale-95 [transition:opacity_0.14s_ease,background_0.12s_ease,border-color_0.12s_ease,transform_0.24s_cubic-bezier(0.34,1.56,0.64,1)]"
       :class="
         selected
-          ? 'on border-[color:var(--accent)] bg-[var(--accent)] opacity-[1]'
+          ? '!text-[color:var(--on-accent)] border-[color:var(--accent)] bg-[var(--accent)] opacity-[1]'
           : 'border-[color:var(--line)] bg-[var(--surface-2)] opacity-[0.28]'
       "
       type="button"
@@ -64,8 +64,7 @@
 
     <div
       v-if="showCover"
-      class="cover w-[38px] h-[38px] rounded-[calc(var(--radius)*0.8333)] flex-none overflow-hidden bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
-      style="width: 38px; height: 38px"
+      class="!rounded-[var(--art-radius)] size-[34px] rounded-[var(--radius-item)] flex-none overflow-hidden bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
     >
       <img
         loading="lazy"
@@ -81,7 +80,7 @@
       />
     </div>
 
-    <div class="col" style="min-width: 0">
+    <div class="min-w-0 flex-1 min-w-[0]">
       <div class="flex items-center gap-[6px] min-w-0">
         <TrackTitle
           :track="track"
@@ -105,7 +104,7 @@
         </div>
 
         <div
-          class="flex w-[22px] h-[22px] flex-none items-center justify-center rounded-[calc(var(--radius)*0.5)] text-[color:var(--fg-faint)] cursor-pointer select-none opacity-0 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] group-hover:opacity-[1] group-[.on]:opacity-[1] [transition:opacity_0.14s_ease,transform_0.24s_cubic-bezier(0.34,1.56,0.64,1)] active:scale-[0.85] p-0 border-0 appearance-none duration-[120ms]"
+          class="flex w-[22px] h-[22px] flex-none items-center justify-center rounded-[calc(var(--radius)*0.5)] text-[color:var(--fg-faint)] cursor-pointer select-none opacity-0 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] group-hover:opacity-[1] group-focus-within:opacity-100 [transition:opacity_0.14s_ease,transform_0.24s_cubic-bezier(0.34,1.56,0.64,1)] active:scale-95 p-0 border-0 appearance-none duration-[120ms]"
           @click.stop
         >
           <Icon name="mingcute:more-1-fill" :size="15" />
@@ -126,8 +125,7 @@
 
     <div
       v-if="showAlbum"
-      class="text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] truncate gt-sm"
-      style="width: 190px"
+      class="text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] truncate max-[1023px]:hidden w-[clamp(100px,14vw,190px)]"
     >
       <span
         v-if="track.album_id"
@@ -143,7 +141,7 @@
     <div class="flex w-[84px] items-center justify-end gap-[2px] flex-none invisible group-hover:visible">
       <div
         v-if="reorderable"
-        class="flex w-[27px] h-[27px] items-center justify-center rounded-[calc(var(--radius)*0.5833)] text-[color:var(--fg-faint)] cursor-pointer select-none transition-[background,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] p-0 border-0 appearance-none"
+        class="flex w-[27px] h-[27px] items-center justify-center rounded-[var(--radius-control)] text-[color:var(--fg-faint)] cursor-pointer select-none transition-[background,color] duration-200 ease-out hover:bg-[var(--hover)] hover:text-[color:var(--fg)] p-0 border-0 appearance-none"
         @click.stop="emit('remove')"
       >
         <Icon name="mingcute:delete-2-line" :size="17" />
@@ -151,10 +149,10 @@
       </div>
 
       <div
-        class="flex w-[27px] h-[27px] items-center justify-center rounded-[calc(var(--radius)*0.5833)] cursor-pointer select-none transition-[background,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] text-[color:var(--fg-faint)] p-0 border-0 appearance-none hover:text-[color:var(--fg)]"
+        class="flex w-[27px] h-[27px] items-center justify-center rounded-[var(--radius-control)] cursor-pointer select-none transition-[background,color] duration-200 ease-out hover:bg-[var(--hover)] text-[color:var(--fg-faint)] p-0 border-0 appearance-none hover:text-[color:var(--fg)]"
         :class="
           isLiked
-            ? 'on text-[color:var(--accent)]'
+            ? 'text-[color:var(--accent)]'
             : 'text-[color:var(--fg-faint)] hover:text-[color:var(--fg)]'
         "
         @click.stop="library.toggleLike(track)"
@@ -166,7 +164,7 @@
       </div>
 
       <div
-        class="flex w-[27px] h-[27px] items-center justify-center rounded-[calc(var(--radius)*0.5833)] text-[color:var(--fg-faint)] cursor-pointer select-none transition-[background,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] p-0 border-0 appearance-none"
+        class="flex w-[27px] h-[27px] items-center justify-center rounded-[var(--radius-control)] text-[color:var(--fg-faint)] cursor-pointer select-none transition-[background,color] duration-200 ease-out hover:bg-[var(--hover)] hover:text-[color:var(--fg)] p-0 border-0 appearance-none"
         @click.stop
       >
         <Icon name="mingcute:more-1-fill" :size="17" />

@@ -15,6 +15,7 @@ import {
   defaultInterfaceSettings,
   defaultSidebarItems,
   defaultTopbarLinks,
+  trackHeights,
 } from "./defaults";
 import { retiredThemeMap, themePalettes } from "./themes";
 import type {
@@ -149,7 +150,19 @@ function load(): InterfaceSettings {
     const saved = JSON.parse(
       localStorage.getItem(STORAGE_KEY) || "{}",
     ) as Partial<InterfaceSettings>;
-    const merged: InterfaceSettings = { ...defaultInterfaceSettings, ...saved };
+    const { showAlbumName, ...preferences } = saved as Partial<InterfaceSettings> & { showAlbumName?: boolean };
+    const merged: InterfaceSettings = { ...defaultInterfaceSettings, ...preferences };
+    if (!localStorage.getItem("mashiro.player.classic.v1")) {
+      if (saved.playerHeight === 86 && saved.playerCoverSize === 58 &&
+          showAlbumName === true && saved.playerVisualizer === false &&
+          saved.panelOpacity === 96 && saved.artworkRight === false) {
+        merged.playerHeight = defaultInterfaceSettings.playerHeight;
+        merged.playerCoverSize = defaultInterfaceSettings.playerCoverSize;
+        merged.playerVisualizer = true;
+        merged.panelOpacity = 100;
+      }
+      localStorage.setItem("mashiro.player.classic.v1", "1");
+    }
     const themeKey = merged.theme as string;
     if (themeKey !== "custom" && !Object.hasOwn(themePalettes, themeKey)) {
       merged.theme = retiredThemeMap[themeKey] ?? defaultInterfaceSettings.theme;
@@ -259,6 +272,10 @@ export const useUiStore = defineStore("ui", {
     playerEditReturnPath: null as string | null,
     chromeEditReturnPath: null as string | null,
   }),
+
+  getters: {
+    trackHeight: (state) => trackHeights[state.settings.density] ?? trackHeights.comfortable,
+  },
 
   actions: {
     apply() {

@@ -8,7 +8,7 @@
         Genius выключен. Открой Настройки → Genius и вставь Client Access Token.
       </span>
       <div
-        class="inline-flex h-[32px] items-center justify-center gap-[7px] px-[14px] py-0 border border-[color:var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer select-none transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
+        class="inline-flex h-[32px] items-center justify-center gap-[7px] px-[14px] py-0 border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer select-none transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
         @click="openUrl('https://genius.com/api-clients')"
       >
         Получить токен
@@ -43,7 +43,7 @@
       <template v-else-if="genius.person">
         <div class="flex items-center gap-[10px]">
           <div
-            class="cover cover-round flex-none w-[44px] h-[44px] rounded-full overflow-hidden bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
+            class="flex-none w-[44px] h-[44px] rounded-full overflow-hidden bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
           >
             <img v-if="genius.person.image" :src="genius.person.image" />
             <Icon
@@ -53,7 +53,7 @@
               class="text-[color:var(--fg-faint)]"
             />
           </div>
-          <div class="col" style="min-width: 0">
+          <div class="min-w-0 flex-1 min-w-[0]">
             <div class="text-[14px] font-semibold truncate">
               {{ genius.person.name }}
             </div>
@@ -74,14 +74,14 @@
           class="flex flex-wrap gap-y-[6px] gap-x-[14px] text-[12px]"
         >
           <a
-            class="text-[color:var(--fg-dim)] cursor-pointer no-underline border-b border-b-[color:var(--line)] hover:text-[color:var(--fg)]"
+            class="border-0 border-solid text-[color:var(--fg-dim)] cursor-pointer no-underline border-b border-b-[color:var(--line)] hover:text-[color:var(--fg)]"
             @click.prevent="openUrl(genius.person.url)"
             >Открыть на Genius</a
           >
           <a
             v-for="social in genius.person.socials"
             :key="social.url"
-            class="text-[color:var(--fg-dim)] cursor-pointer no-underline border-b border-b-[color:var(--line)] hover:text-[color:var(--fg)]"
+            class="border-0 border-solid text-[color:var(--fg-dim)] cursor-pointer no-underline border-b border-b-[color:var(--line)] hover:text-[color:var(--fg)]"
             @click.prevent="openUrl(social.url)"
           >
             {{ social.kind }}: {{ social.handle }}
@@ -105,10 +105,10 @@
           v-model="query"
           type="text"
           placeholder="артист и название"
-          class="flex-1 min-w-0 px-[10px] py-[6px] border border-[color:var(--line)] rounded-[calc(var(--radius)*0.6667)] bg-transparent text-inherit text-[13px]"
+          class="flex-1 min-w-0 px-[10px] py-[6px] border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] bg-transparent text-inherit text-[13px]"
         />
         <button
-          class="inline-flex h-[32px] items-center justify-center gap-[7px] px-[14px] py-0 border border-[color:var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer select-none transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
+          class="inline-flex h-[32px] items-center justify-center gap-[7px] px-[14px] py-0 border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer select-none transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
           type="submit"
         >
           Найти
@@ -126,12 +126,12 @@
       <button
         v-for="hit in genius.hits"
         :key="hit.id"
-        class="flex items-center gap-[10px] p-[6px] border-0 rounded-[calc(var(--radius)*0.6667)] text-inherit text-[13px] text-left cursor-pointer hover:bg-[var(--line)]"
+        class="flex items-center gap-[10px] p-[6px] border-0 rounded-[var(--radius-control)] text-inherit text-[13px] text-left cursor-pointer hover:bg-[var(--line)]"
         type="button"
         @click="choose(hit)"
       >
         <div
-          class="cover flex-none w-[32px] h-[32px] rounded-[calc(var(--radius)*0.8333)] overflow-hidden bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
+          class="!rounded-[var(--art-radius)] flex-none w-[32px] h-[32px] rounded-[var(--radius-item)] overflow-hidden bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
         >
           <img v-if="hit.art" :src="hit.art" />
         </div>
@@ -153,7 +153,7 @@
     >
       <span>{{ genius.error || "На Genius ничего не нашлось" }}</span>
       <div
-        class="inline-flex h-[32px] items-center justify-center gap-[7px] px-[14px] py-0 border border-[color:var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer select-none transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
+        class="inline-flex h-[32px] items-center justify-center gap-[7px] px-[14px] py-0 border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer select-none transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
         @click="startPicking"
       >
         Найти вручную
@@ -163,7 +163,7 @@
     <template v-else>
       <div class="flex items-center gap-[10px]">
         <div
-          class="cover flex-none w-[44px] h-[44px] rounded-[calc(var(--radius)*0.8333)] overflow-hidden bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
+          class="!rounded-[var(--art-radius)] flex-none w-[44px] h-[44px] rounded-[var(--radius-item)] overflow-hidden bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
         >
           <img v-if="song.art" :src="song.art" />
           <Icon
@@ -173,7 +173,7 @@
             class="text-[color:var(--fg-faint)]"
           />
         </div>
-        <div class="col" style="min-width: 0">
+        <div class="min-w-0 flex-1 min-w-[0]">
           <div class="text-[14px] font-semibold truncate">
             {{ song.full_title || song.title }}
           </div>
@@ -206,12 +206,12 @@
         </div>
       </div>
 
-      <div class="flex gap-[14px] border-b border-b-[color:var(--line)] border-solid">
+      <div class="border-0 flex gap-[14px] border-b border-b-[color:var(--line)] border-solid">
         <button
           v-for="item in tabs"
           :key="item.value"
           type="button"
-          class="pt-0 px-0 pb-[7px] border-x-0 border-t-0 border-b-2 border-solid bg-transparent text-[12px] cursor-pointer"
+          class="border-0 pt-0 px-0 pb-[7px] border-x-0 border-t-0 border-b-2 border-solid bg-transparent text-[12px] cursor-pointer"
           :class="
             tab === item.value
               ? 'text-[color:var(--fg)] border-b-[color:currentColor]'
@@ -279,7 +279,7 @@
         <div
           v-for="(quote, i) in quotes"
           :key="i"
-          class="pl-[10px] border-l-2 border-l-[color:var(--line)] border-solid"
+          class="border-0 pl-[10px] border-l-2 border-l-[color:var(--line)] border-solid"
         >
           <div class="text-[13px] italic whitespace-pre-line">
             {{ quote.fragment }}
@@ -292,7 +292,7 @@
             <button
               v-for="author in quote.authors"
               :key="author.url || author.name"
-              class="inline-flex max-w-[220px] items-center gap-[5px] pt-[2px] pr-[8px] pb-[2px] pl-[3px] border border-[color:var(--line)] rounded-full bg-transparent text-inherit text-[11px] cursor-pointer hover:border-[color:var(--fg-dim)] [&_img]:w-[16px] [&_img]:h-[16px] [&_img]:rounded-full [&_img]:object-cover [&_b]:text-[color:var(--accent)] [&_b]:text-[10px] [&_i]:text-[color:var(--fg-dim)] [&_i]:text-[10px] [&_i]:not-italic [&_i]:tabular-nums"
+              class="inline-flex max-w-[220px] items-center gap-[5px] pt-[2px] pr-[8px] pb-[2px] pl-[3px] border border-solid border-[color:var(--line)] rounded-full bg-transparent text-inherit text-[11px] cursor-pointer hover:border-[color:var(--fg-dim)] [&_img]:w-[16px] [&_img]:h-[16px] [&_img]:rounded-full [&_img]:object-cover [&_b]:text-[color:var(--accent)] [&_b]:text-[10px] [&_i]:text-[color:var(--fg-dim)] [&_i]:text-[10px] [&_i]:not-italic [&_i]:tabular-nums"
               type="button"
               @click="openUrl(author.url)"
             >
@@ -313,7 +313,7 @@
             <span>{{ quoteMeta(quote) }}</span>
             <a
               v-if="quote.url"
-              class="text-[color:var(--fg-dim)] cursor-pointer no-underline border-b border-b-[color:var(--line)] hover:text-[color:var(--fg)]"
+              class="border-0 border-solid text-[color:var(--fg-dim)] cursor-pointer no-underline border-b border-b-[color:var(--line)] hover:text-[color:var(--fg)]"
               @click.prevent="openUrl(quote.url)"
             >
               на Genius
@@ -337,7 +337,7 @@
             <button
               v-for="person in group.people"
               :key="`${group.role}-${person.name}`"
-              class="flex items-center gap-[6px] max-w-[220px] pt-[4px] pr-[9px] pb-[4px] pl-[4px] border border-[color:var(--line)] rounded-full bg-transparent text-inherit text-[12px] cursor-pointer hover:border-[color:var(--fg-dim)] [&_img]:w-[20px] [&_img]:h-[20px] [&_img]:rounded-full [&_img]:object-cover"
+              class="flex items-center gap-[6px] max-w-[220px] pt-[4px] pr-[9px] pb-[4px] pl-[4px] border border-solid border-[color:var(--line)] rounded-full bg-transparent text-inherit text-[12px] cursor-pointer hover:border-[color:var(--fg-dim)] [&_img]:w-[20px] [&_img]:h-[20px] [&_img]:rounded-full [&_img]:object-cover"
               type="button"
               @click="openPerson(person)"
             >
@@ -349,7 +349,7 @@
 
         <div
           v-if="infoRows.length"
-          class="flex flex-col gap-[4px] pt-[10px] px-[12px] pb-[10px] border border-[color:var(--line)] rounded-[calc(var(--radius)*0.8333)]"
+          class="flex flex-col gap-[4px] pt-[10px] px-[12px] pb-[10px] border border-solid border-[color:var(--line)] rounded-[var(--radius-item)]"
         >
           <div
             v-for="row in infoRows"
@@ -365,7 +365,7 @@
           <span
             v-for="tag in tags"
             :key="tag"
-            class="px-[8px] py-[2px] border border-[color:var(--line)] rounded-full text-[color:var(--fg-dim)] text-[11px]"
+            class="px-[8px] py-[2px] border border-solid border-[color:var(--line)] rounded-full text-[color:var(--fg-dim)] text-[11px]"
             >{{ tag }}</span
           >
         </div>
@@ -377,7 +377,7 @@
           <a
             v-for="item in media"
             :key="item.url"
-            class="text-[color:var(--fg-dim)] cursor-pointer no-underline border-b border-b-[color:var(--line)] hover:text-[color:var(--fg)]"
+            class="border-0 border-solid text-[color:var(--fg-dim)] cursor-pointer no-underline border-b border-b-[color:var(--line)] hover:text-[color:var(--fg)]"
             @click.prevent="openUrl(item.url)"
           >
             {{ mediaLabel(item) }}
@@ -392,7 +392,7 @@
             <button
               v-for="item in relation.songs"
               :key="item.id"
-              class="flex items-center gap-[6px] max-w-[220px] pt-[4px] pr-[9px] pb-[4px] pl-[4px] border border-[color:var(--line)] rounded-full bg-transparent text-inherit text-[12px] cursor-pointer hover:border-[color:var(--fg-dim)] [&_img]:w-[20px] [&_img]:h-[20px] [&_img]:rounded-full [&_img]:object-cover"
+              class="flex items-center gap-[6px] max-w-[220px] pt-[4px] pr-[9px] pb-[4px] pl-[4px] border border-solid border-[color:var(--line)] rounded-full bg-transparent text-inherit text-[12px] cursor-pointer hover:border-[color:var(--fg-dim)] [&_img]:w-[20px] [&_img]:h-[20px] [&_img]:rounded-full [&_img]:object-cover"
               type="button"
               @click="openUrl(item.url)"
             >

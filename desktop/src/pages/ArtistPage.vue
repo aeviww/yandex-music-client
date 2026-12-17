@@ -1,24 +1,24 @@
 <template>
   <q-page
-    class="flex flex-col h-[calc(100vh_-_52px_-_var(--player-height,_78px))] !min-h-0 !p-0 !overflow-hidden"
+    class="flex flex-col h-[calc(100dvh_-_var(--header-space)_-_var(--player-height)_-_1px)] !min-h-0 !p-0 !overflow-hidden"
   >
     <q-scroll-area class="flex-auto min-h-0" @scroll="onScroll">
       <div class="pt-[var(--page-top-gap)] px-[var(--page-padding,40px)] pb-[46px]">
-        <div v-if="loading" class="flex flex-center" style="height: 300px">
+        <div v-if="loading" class="flex items-center justify-center h-[300px]">
           <q-spinner size="26px" color="primary" />
         </div>
 
         <template v-else-if="artist">
           <div
-            class="flex items-end gap-[26px] min-w-0 overflow-hidden max-h-[520px] [transition:max-height_0.34s_ease,opacity_0.24s_ease,transform_0.34s_ease,margin_0.34s_ease] max-[1360px]:gap-[20px] max-[1024px]:flex-col max-[1024px]:items-start max-[1024px]:gap-[14px]"
+            class="flex items-end gap-[calc(var(--space)+12px)] min-w-0 overflow-hidden max-h-[520px] [transition:max-height_0.34s_ease,opacity_0.24s_ease,transform_0.34s_ease,margin_0.34s_ease] max-[1360px]:gap-[20px] max-[1024px]:gap-4"
             :class="{
               'max-h-0 opacity-[0] mb-0 pointer-events-none translate-y-[-8px]':
                 headerCollapsed,
             }"
           >
             <div
-              class="cover w-[clamp(112px,_15vw,_190px)] h-[clamp(112px,_15vw,_190px)] rounded-[var(--radius)] flex-none overflow-hidden bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
-              :class="{ clickable: coverImages.length }"
+              class="!rounded-full size-[min(calc(var(--card-size)+28px),17vw,27vh)] rounded-[var(--radius)] flex-none overflow-hidden bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
+              :class="{ 'group/zoom cursor-pointer relative': coverImages.length }"
               @click="openViewer"
             >
               <img
@@ -33,10 +33,10 @@
                 :size="56"
                 class="text-[color:var(--fg-faint)]"
               />
-              <div v-if="coverImages.length" class="cover-zoom">
+              <div v-if="coverImages.length" class="absolute inset-0 flex items-center justify-center bg-black/30 text-white opacity-0 transition-opacity group-hover/zoom:opacity-100">
                 <Icon name="mingcute:square-line" :size="22" />
               </div>
-              <div v-if="coverImages.length > 1" class="cover-badge">
+              <div v-if="coverImages.length > 1" class="absolute right-2 bottom-2 bg-black/60 rounded-[var(--radius-control)] px-2 py-1 text-xs text-white">
                 {{ coverImages.length }} фото
               </div>
             </div>
@@ -46,7 +46,7 @@
             >
               <div class="text-[12px] text-[color:var(--fg-dim)]">Артист</div>
               <div
-                class="text-[clamp(24px,_3.4vw,_44px)] leading-[1.06] font-extrabold tracking-[-0.025em] mt-[6px] mx-0 mb-[10px] break-words max-[1024px]:mt-[4px] max-[1024px]:mx-0 max-[1024px]:mb-[8px]"
+                class="text-[length:var(--release-title)] leading-[1.05] font-semibold tracking-[-0.045em] mt-[6px] mx-0 mb-[10px] break-words max-[1024px]:mt-[4px] max-[1024px]:mx-0 max-[1024px]:mb-[8px]"
               >
                 <span v-copyable>{{ artist.name }}</span
                 ><AiTag :show="isAiArtistPage" />
@@ -92,7 +92,7 @@
                 class="flex items-center gap-[8px] flex-wrap mt-[22px] select-none max-[1180px]:gap-[7px] max-[1180px]:mt-[16px] max-[1024px]:mt-[14px] max-[760px]:[&_.btn_span]:hidden max-[760px]:[&_.btn-solid_span]:hidden max-[760px]:[&_.btn]:px-[12px] max-[760px]:[&_.btn-solid]:px-[12px] [&_.btn]:whitespace-nowrap [&_.btn-solid]:whitespace-nowrap"
               >
                 <button
-                  class="inline-flex items-center justify-center gap-[7px] h-[34px] px-[18px] py-0 border-0 rounded-[calc(var(--radius)*0.6667)] bg-[var(--accent)] text-white text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-opacity duration-[120ms] hover:opacity-[0.85] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
+                  class="inline-flex items-center justify-center gap-[7px] h-[34px] px-[18px] py-0 border-0 rounded-[var(--radius-control)] bg-[var(--accent)] text-[color:var(--on-accent)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-opacity duration-[120ms] hover:opacity-[0.85] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
                   type="button"
                   :disabled="!popular.length"
                   @click="playPopular(0)"
@@ -102,7 +102,7 @@
                 </button>
 
                 <button
-                  class="inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] py-0 border border-[color:var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
+                  class="inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] py-0 border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
                   type="button"
                   :disabled="!popular.length"
                   @click="shufflePlay"
@@ -112,7 +112,7 @@
                 </button>
 
                 <button
-                  class="inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] py-0 border border-[color:var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
+                  class="inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] py-0 border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
                   type="button"
                   @click="playArtistWave"
                 >
@@ -130,22 +130,21 @@
                 />
 
                 <button
-                  class="flex items-center justify-center text-[color:var(--fg-faint)] cursor-pointer p-0 border-0 appearance-none transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] w-[30px] h-[30px] rounded-[calc(var(--radius)*0.6667)]"
+                  class="flex items-center justify-center text-[color:var(--fg-faint)] cursor-pointer p-0 border-0 appearance-none transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] w-[30px] h-[30px] rounded-[var(--radius-control)]"
                   type="button"
                   title="Ещё"
                 >
                   <Icon name="mingcute:more-2-fill" :size="18" />
                   <q-menu
-                    class="bg-[var(--surface-2)] border border-[var(--line)] rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)] "
+                    class="bg-[var(--surface-2)] border border-solid border-[var(--line)] rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]"
                     anchor="bottom left"
                     self="top left"
                   >
                     <div
-                      class="p-[4px] min-w-[178px] max-w-[260px] overflow-x-hidden"
-                      style="min-width: 224px"
+                      class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[224px]"
                     >
                       <div
-                        class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                        class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
                         :class="{ disabled: !popular.length }"
                         v-close-popup
                         @click="enqueuePopular"
@@ -154,7 +153,7 @@
                         <span>Популярное в очередь</span>
                       </div>
                       <div
-                        class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                        class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
                         v-close-popup
                         @click="openAllTracks"
                       >
@@ -162,7 +161,7 @@
                         <span>Все треки артиста</span>
                       </div>
                       <div
-                        class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                        class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
                         v-close-popup
                         @click="copyTitle"
                       >
@@ -170,7 +169,7 @@
                         <span>Скопировать имя</span>
                       </div>
                       <div
-                        class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                        class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
                         v-close-popup
                         @click="copyLink"
                       >
@@ -179,7 +178,7 @@
                       </div>
                       <div
                         v-if="coverImages.length"
-                        class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                        class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
                         v-close-popup
                         @click="openViewer"
                       >
@@ -200,48 +199,48 @@
               >
                 <button
                   v-if="normalizedLinks.length"
-                  class="chip-menu inline-flex items-center h-[30px] px-[14px] py-0 rounded-[var(--radius-control)] bg-[var(--surface)] text-[color:var(--fg-dim)] text-[13px] font-medium cursor-pointer select-none transition-[background,color] duration-[140ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+                  class="border-0 gap-1.5 inline-flex items-center h-[30px] px-[14px] py-0 rounded-[var(--radius-control)] bg-[var(--surface)] text-[color:var(--fg-dim)] text-[13px] font-medium cursor-pointer select-none transition-[background,color] duration-[140ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
                   type="button"
                 >
                   <span>Ссылки и соцсети</span>
-                  <span class="chip-count">{{ normalizedLinks.length }}</span>
+                  <span class="bg-[var(--surface-2)] text-xs px-1.5 rounded-[var(--radius-control)]">{{ normalizedLinks.length }}</span>
                   <Icon name="mingcute:down-line" :size="12" />
 
                   <q-menu
-                    class="bg-[var(--surface-2)] border border-[var(--line)] rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)] "
+                    class="bg-[var(--surface-2)] border border-solid border-[var(--line)] rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]"
                     anchor="bottom left"
                     self="top left"
                   >
                     <div
-                      class="links-menu p-[4px] min-w-[178px] max-w-[260px] overflow-x-hidden"
+                      class="max-h-[340px] overflow-y-auto p-1 min-w-[236px] max-w-[260px] overflow-x-hidden"
                     >
                       <template v-if="officialLinks.length">
-                        <div class="menu-label">Официальные</div>
+                        <div class="px-3 pt-2 pb-1 text-[10px] uppercase tracking-widest text-[color:var(--fg-dim)]">Официальные</div>
                         <div
                           v-for="link in officialLinks"
                           :key="link.href"
-                          class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                          class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
                           :title="link.href"
                           v-close-popup
                           @click="openLink(link.href)"
                         >
                           <Icon :name="iconForLink(link)" :size="16" />
-                          <span class="col truncate">{{ link.title }}</span>
+                          <span class="min-w-0 flex-1 truncate">{{ link.title }}</span>
                         </div>
                       </template>
 
                       <template v-if="socialLinks.length">
-                        <div class="menu-label">Соцсети</div>
+                        <div class="px-3 pt-2 pb-1 text-[10px] uppercase tracking-widest text-[color:var(--fg-dim)]">Соцсети</div>
                         <div
                           v-for="link in socialLinks"
                           :key="link.href"
-                          class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                          class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
                           :title="link.href"
                           v-close-popup
                           @click="openLink(link.href)"
                         >
                           <Icon :name="iconForLink(link)" :size="16" />
-                          <span class="col truncate">{{ link.title }}</span>
+                          <span class="min-w-0 flex-1 truncate">{{ link.title }}</span>
                         </div>
                       </template>
                     </div>
@@ -249,7 +248,7 @@
                 </button>
 
                 <button
-                  class="chip-menu inline-flex items-center h-[30px] px-[14px] py-0 rounded-[var(--radius-control)] bg-[var(--surface)] text-[color:var(--fg-dim)] text-[13px] font-medium cursor-pointer select-none transition-[background,color] duration-[140ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+                  class="border-0 gap-1.5 inline-flex items-center h-[30px] px-[14px] py-0 rounded-[var(--radius-control)] bg-[var(--surface)] text-[color:var(--fg-dim)] text-[13px] font-medium cursor-pointer select-none transition-[background,color] duration-[140ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
                   type="button"
                   @click="infoOpen = true"
                 >
@@ -271,7 +270,7 @@
               class="flex items-end justify-between mt-[34px] mx-0 mb-[12px] gap-[12px]"
             >
               <div
-                class="text-[calc(17px*var(--text-scale,1))] font-semibold tracking-[-0.02em]"
+                class="text-[length:var(--section-title)] font-semibold tracking-[-0.035em]"
               >
                 Популярное
               </div>
@@ -286,12 +285,12 @@
             </div>
 
             <div
-              class="flex items-center gap-[14px] h-[32px] px-[12px] py-0 text-[11px] font-semibold tracking-[0.06em] uppercase text-[color:var(--fg-faint)] border-b border-[var(--line)]"
+              class="flex items-center gap-[14px] h-[32px] px-[12px] py-0 text-[10px] font-medium tracking-[0.12em] uppercase text-[color:var(--fg-dim)] border-0 border-b border-solid border-[var(--line)]"
             >
-              <div style="width: 20px; text-align: center">#</div>
-              <div style="width: 38px" />
-              <div class="col">Название</div>
-              <div style="width: 40px; text-align: right">Время</div>
+              <div class="w-[20px] text-center">#</div>
+              <div class="w-[34px]" />
+              <div class="min-w-0 flex-1">Название</div>
+              <div class="w-[40px] text-right">Время</div>
             </div>
 
             <LazyTracks v-slot="{ item, index }" :items="popular">
@@ -310,7 +309,7 @@
             >
               <div class="flex items-baseline gap-[8px]">
                 <div
-                  class="text-[calc(17px*var(--text-scale,1))] font-semibold tracking-[-0.02em]"
+                  class="text-[length:var(--section-title)] font-semibold tracking-[-0.035em]"
                 >
                   Концерты
                 </div>
@@ -348,7 +347,7 @@
               class="mt-[16px] flex justify-center"
             >
               <button
-                class="inline-flex items-center justify-center gap-[6px] h-[32px] px-[18px] rounded-[8px] bg-[var(--surface)] border border-[color:var(--line)] text-[color:var(--fg-dim)] text-[12.5px] font-medium cursor-pointer transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)] select-none"
+                class="inline-flex items-center justify-center gap-[6px] h-[32px] px-[18px] rounded-[8px] bg-[var(--surface)] border border-solid border-[color:var(--line)] text-[color:var(--fg-dim)] text-[12.5px] font-medium cursor-pointer transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)] select-none"
                 type="button"
                 @click="showAllConcerts = !showAllConcerts"
               >
@@ -366,70 +365,23 @@
               class="flex items-end justify-between mt-[34px] mx-0 mb-[12px] gap-[12px]"
             >
               <div
-                class="text-[calc(17px*var(--text-scale,1))] font-semibold tracking-[-0.02em]"
+                class="text-[length:var(--section-title)] font-semibold tracking-[-0.035em]"
               >
                 Альбомы
               </div>
               <div class="flex items-center gap-[8px] ml-auto">
-                <button
-                  class="inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] py-0 border border-[color:var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
-                  type="button"
-                  title="Сортировка"
-                >
-                  <Icon name="mingcute:filter-line" :size="14" />
-                  <span>{{ albumSortLabel }}</span>
-                  <Icon name="mingcute:down-line" :size="12" />
-                  <q-menu
-                    class="bg-[var(--surface-2)] border border-[var(--line)] rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)] "
-                    anchor="bottom right"
-                    self="top right"
-                  >
-                    <div
-                      class="p-[4px] min-w-[178px] max-w-[260px] overflow-x-hidden"
-                      style="min-width: 190px"
-                    >
-                      <div
-                        v-for="opt in albumSortOptions"
-                        :key="opt.id"
-                        class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
-                        v-close-popup
-                        @click="albumSort = opt.id"
-                      >
-                        <Icon
-                          :name="
-                            albumSort === opt.id
-                              ? 'mingcute:check-line'
-                              : 'mingcute:pencil-line'
-                          "
-                          :size="16"
-                        />
-                        <span>{{ opt.label }}</span>
-                      </div>
-                    </div>
-                  </q-menu>
-                </button>
-                <button
-                  class="inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] py-0 border border-[color:var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
-                  type="button"
-                  :title="albumDir === 'asc' ? 'По возрастанию' : 'По убыванию'"
-                  @click="albumDir = albumDir === 'asc' ? 'desc' : 'asc'"
-                >
-                  <span
-                    class="text-[calc(13px*var(--text-scale,1))] font-semibold"
-                    >{{ albumDir === "asc" ? "↑" : "↓" }}</span
-                  >
-                </button>
+                <SortMenu v-model="albumSort" v-model:direction="albumDir" :options="albumSortOptions" />
               </div>
             </div>
 
-            <div class="grid grid-cols-4 gap-[16px] max-[1100px]:grid-cols-3 max-[860px]:grid-cols-2 max-[560px]:grid-cols-1">
+            <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,var(--card-size)),1fr))] gap-[var(--space)]">
               <div v-for="album in sortedAlbums" :key="album.id">
                 <div
-                  class="group relative mx-auto w-full max-w-[200px] rounded-[calc(var(--radius)*1.1667)] p-[10px] cursor-pointer transition-[background] duration-[160ms] hover:bg-[var(--surface)]"
+                  class="group relative min-w-0 w-full rounded-[var(--radius-card)] p-1 cursor-pointer transition-[background] duration-[160ms] hover:bg-[var(--surface)]"
                   @click="router.push(`/album/${album.id}`)"
                 >
                   <div
-                    class="cover relative w-full aspect-square overflow-hidden bg-[var(--surface-2)] flex items-center justify-center flex-none [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block rounded-[calc(var(--radius)*0.8333)]"
+                    class="!rounded-[var(--art-radius)] relative w-full aspect-square overflow-hidden bg-[var(--surface-2)] flex items-center justify-center flex-none [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block rounded-[var(--radius-item)]"
                   >
                     <img
                       v-if="album.cover_url"
@@ -446,13 +398,13 @@
 
                     <div
                       v-if="album.id === latestAlbumId"
-                      class="absolute left-[6px] top-[6px] px-[8px] py-[2px] rounded-[calc(var(--radius)*0.6667)] text-[10px] font-semibold leading-[1.4] tracking-[0.2px] bg-[var(--accent)] text-[color:#fff] pointer-events-none z-[2]"
+                      class="absolute left-[6px] top-[6px] px-[8px] py-[2px] rounded-[var(--radius-control)] text-[10px] font-semibold leading-[1.4] tracking-[0.2px] bg-[var(--accent)] text-[color:var(--on-accent)] pointer-events-none z-[2]"
                     >
                       Последний релиз
                     </div>
 
                     <button
-                      class="absolute right-[8px] bottom-[8px] flex w-[34px] h-[34px] items-center justify-center p-0 border-0 rounded-[calc(var(--radius)*1.5)] bg-[var(--accent)] text-[color:#fff] cursor-pointer opacity-0 translate-y-[6px] transition-[opacity,transform] duration-[140ms] ease-[ease] group-hover:opacity-[1] group-hover:translate-y-0"
+                      class="absolute right-[8px] bottom-[8px] flex w-[34px] h-[34px] items-center justify-center p-0 border-0 rounded-[calc(var(--radius)*1.5)] bg-[var(--accent)] text-[color:var(--on-accent)] cursor-pointer opacity-0 translate-y-[6px] transition-[opacity,transform] duration-200 ease-out group-hover:opacity-[1] group-hover:translate-y-0"
                       type="button"
                       title="Слушать альбом"
                       @click.stop="playAlbum(album.id)"
@@ -463,7 +415,7 @@
 
                   <div
                     v-copyable
-                    class="q-mt-sm text-[calc(13px*var(--text-scale,1))] font-medium truncate"
+                    class="mt-2 text-[calc(13px*var(--text-scale,1))] font-medium truncate"
                   >
                     {{ album.title }}
                   </div>
@@ -476,14 +428,13 @@
                   <q-menu
                     context-menu
                     touch-position
-                    class="bg-[var(--surface-2)] border border-[var(--line)] rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)] "
+                    class="bg-[var(--surface-2)] border border-solid border-[var(--line)] rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]"
                   >
                     <div
-                      class="p-[4px] min-w-[178px] max-w-[260px] overflow-x-hidden"
-                      style="min-width: 200px"
+                      class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[200px]"
                     >
                       <div
-                        class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                        class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
                         v-close-popup
                         @click="playAlbum(album.id)"
                       >
@@ -491,7 +442,7 @@
                         <span>Слушать альбом</span>
                       </div>
                       <div
-                        class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                        class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
                         v-close-popup
                         @click="router.push(`/album/${album.id}`)"
                       >
@@ -530,6 +481,7 @@
 </template>
 
 <script setup lang="ts">
+import SortMenu from "@/components/common/SortMenu.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { Notify } from "quasar";
@@ -595,9 +547,6 @@ const albumSortOptions: Array<{ id: AlbumSort; label: string }> = [
   { id: "year", label: "По году" },
   { id: "title", label: "По названию" },
 ];
-const albumSortLabel = computed(
-  () => albumSortOptions.find((o) => o.id === albumSort.value)?.label ?? "",
-);
 const sortedAlbums = computed(() => {
   const list = [...(artist.value?.albums ?? [])];
   list.sort((a, b) => {
@@ -835,65 +784,3 @@ async function load() {
 watch(() => props.id, load);
 onMounted(load);
 </script>
-
-<style scoped>
-.chip.link {
-  @apply inline-flex items-center gap-[6px];
-}
-.chip.link.social {
-  @apply normal-case;
-}
-.chip-social {
-  @apply inline-flex w-[28px] h-[28px] items-center justify-center p-0 cursor-pointer;
-  transition:
-    color 0.14s ease,
-    background 0.14s ease,
-    transform 0.14s ease;
-}
-
-.chip-social:hover {
-  @apply bg-[var(--hover)] text-[color:var(--accent)];
-  transform: translateY(-1px);
-}
-
-.head-chips-links {
-  @apply mt-[10px];
-}
-
-.chip-menu {
-  font: inherit;
-  @apply inline-flex items-center gap-[6px] border-0 outline-none bg-transparent text-[color:var(--fg)] text-[12px] normal-case cursor-pointer;
-  transition: background 0.14s ease;
-}
-.chip-menu:hover {
-  @apply bg-[var(--hover)];
-}
-.chip-menu:focus,
-.chip-menu:focus-visible,
-.chip-menu:active {
-  @apply outline-none;
-}
-
-.chip-count {
-  @apply px-[5px] py-0 rounded-[calc(var(--radius)*0.5833)] bg-[var(--surface-2)] text-[color:var(--fg-dim)] text-[10px] font-semibold;
-}
-.links-menu {
-  @apply min-w-[236px] max-h-[340px] overflow-y-auto;
-}
-.menu-label {
-  @apply pt-[8px] px-[12px] pb-[4px] text-[10px] font-semibold tracking-[0.05em] uppercase text-[color:var(--fg-dim)];
-}
-.cover.clickable {
-  @apply cursor-pointer relative;
-}
-.cover-zoom {
-  @apply absolute inset-0 flex items-center justify-center bg-[rgba(0,_0,_0,_0.32)] text-[color:#fff] opacity-[0] rounded-[inherit];
-  transition: opacity 0.15s ease;
-}
-.cover.clickable:hover .cover-zoom {
-  @apply opacity-[1];
-}
-.cover-badge {
-  @apply absolute right-[6px] bottom-[6px] px-[8px] py-[2px] rounded-[calc(var(--radius)*0.8333)] text-[11px] font-medium bg-[rgba(0,_0,_0,_0.6)] text-[color:#fff] pointer-events-none;
-}
-</style>

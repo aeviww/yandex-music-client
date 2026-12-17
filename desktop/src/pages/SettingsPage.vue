@@ -129,7 +129,9 @@
           class="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain"
         >
           <div class="mx-auto w-full max-w-[880px] px-8 py-8 pb-24">
-            <component :is="activeComponent" :key="active" />
+            <Transition mode="out-in" enter-active-class="transition duration-200 ease-out" leave-active-class="transition-opacity duration-100" enter-from-class="translate-y-1 opacity-0" leave-to-class="opacity-0">
+              <component :is="activeComponent" :key="active" />
+            </Transition>
           </div>
         </main>
       </div>
@@ -179,7 +181,7 @@ const sections = [
     label: "Оформление",
     icon: "mingcute:computer-line",
     group: "Основное",
-    hint: "тема цвет акцент шрифт фон",
+    hint: "тема цвет акцент шрифт фон оформление пресеты мои темы прозрачность контраст обложка плеер",
     component: AppearanceSection,
   },
   {

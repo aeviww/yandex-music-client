@@ -4,7 +4,7 @@
     type="button"
     aria-label="Сохранить очередь в приватный плейлист"
     :disabled="library.savingQueue"
-    class="inline-flex items-center justify-center w-7 h-7 rounded-full hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:opacity-50"
+    class="inline-flex items-center justify-center size-8 border-0 rounded-[var(--radius-control)] bg-transparent text-[color:var(--fg-dim)] transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:opacity-50"
     @click.stop="library.saveQueue(player.queue)"
   >
     <q-spinner v-if="library.savingQueue" size="15px" />

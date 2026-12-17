@@ -1,16 +1,10 @@
 <template>
   <q-page
-    class="flex flex-col h-[calc(100vh_-_52px_-_var(--player-height,_78px))] !min-h-0 !p-0 !overflow-hidden"
+    class="flex flex-col h-[calc(100dvh_-_var(--header-space)_-_var(--player-height)_-_1px)] !min-h-0 !p-0 !overflow-hidden"
   >
     <q-scroll-area ref="scrollArea" class="flex-auto min-h-0">
       <div class="relative min-h-full pb-[60px]">
-        <!-- <div
-          v-if="concert?.color"
-          class="ambient-glow pointer-events-none absolute inset-x-0 top-0 h-[420px] opacity-[0.22] blur-[90px] transition-opacity duration-[400ms]"
-          :style="{
-            background: `radial-gradient(circle at 35% 20%, ${concert.color} 0%, transparent 70%)`,
-          }"
-        /> -->
+
 
         <div
           class="relative pt-[calc(var(--page-top-gap,_20px)_+_8px)] px-[var(--page-padding,40px)] max-[760px]:px-[16px]"
@@ -18,7 +12,7 @@
           <!-- Back button -->
           <div class="mb-[18px]">
             <button
-              class="inline-flex items-center gap-[6px] h-[32px] px-[12px] py-0 border border-[color:var(--line)] rounded-[8px] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] select-none"
+              class="inline-flex items-center gap-[6px] h-[32px] px-[12px] py-0 border border-solid border-[color:var(--line)] rounded-[8px] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] select-none"
               type="button"
               @click="goBack"
             >
@@ -28,7 +22,7 @@
           </div>
 
           <!-- Loading Spinner -->
-          <div v-if="loading" class="flex flex-center" style="height: 380px">
+          <div v-if="loading" class="flex items-center justify-center h-[380px]">
             <q-spinner size="32px" color="primary" />
           </div>
 
@@ -54,7 +48,7 @@
               }}
             </div>
             <button
-              class="inline-flex items-center justify-center gap-[7px] h-[34px] px-[18px] py-0 border-0 rounded-[8px] bg-[var(--accent)] text-white text-[12px] font-medium cursor-pointer transition-opacity hover:opacity-[0.85]"
+              class="inline-flex items-center justify-center gap-[7px] h-[34px] px-[18px] py-0 border-0 rounded-[8px] bg-[var(--accent)] text-[color:var(--on-accent)] text-[12px] font-medium cursor-pointer transition-opacity hover:opacity-[0.85]"
               type="button"
               @click="loadConcert"
             >
@@ -71,7 +65,7 @@
             >
               <!-- Poster / Cover Image -->
               <div
-                class="poster-box relative w-[clamp(150px,_20vw,_230px)] aspect-[16/10] sm:aspect-square rounded-[var(--radius-card)] flex-none overflow-hidden bg-[var(--surface-2)] flex items-center justify-center cursor-pointer group"
+                class="relative w-[min(25vw,calc(var(--card-size)+96px))] aspect-[4/5] rounded-[var(--radius-card)] flex-none overflow-hidden bg-[var(--surface-2)] flex items-center justify-center cursor-pointer group"
                 @click="openViewer"
               >
                 <img
@@ -123,7 +117,7 @@
 
                 <!-- Concert Title -->
                 <h1
-                  class="text-[clamp(26px,_3.8vw,_46px)] leading-[1.08] font-black tracking-[-0.025em] m-0 break-words"
+                  class="text-[length:var(--page-title)] leading-[1.08] font-semibold tracking-[-0.045em] m-0 break-words"
                 >
                   {{ concert.title }}
                 </h1>
@@ -169,7 +163,7 @@
                 <!-- Artist chip if linked -->
                 <div
                   v-if="concert.artist_id && concert.artist_name"
-                  class="mt-[12px] inline-flex items-center gap-[8px] px-[10px] py-[4px] rounded-[var(--radius-control)] bg-[var(--surface)] hover:bg-[var(--hover)] text-[13px] font-medium cursor-pointer transition-colors border border-[color:var(--line)]"
+                  class="mt-[12px] inline-flex items-center gap-[8px] px-[10px] py-[4px] rounded-[var(--radius-control)] bg-[var(--surface)] hover:bg-[var(--hover)] text-[13px] font-medium cursor-pointer transition-colors border border-solid border-[color:var(--line)]"
                   @click="openArtist"
                 >
                   <img
@@ -200,7 +194,7 @@
                   <!-- Buy Ticket -->
                   <button
                     v-if="concert.afisha_url"
-                    class="inline-flex items-center justify-center gap-[8px] h-[36px] px-[20px] py-0 border-0 rounded-[var(--radius-item)] bg-[var(--accent)] text-white text-[calc(12.5px*var(--text-scale,1))] font-semibold cursor-pointer transition-opacity duration-[120ms] hover:opacity-[0.9]"
+                    class="inline-flex items-center justify-center gap-[8px] h-[36px] px-[20px] py-0 border-0 rounded-[var(--radius-item)] bg-[var(--accent)] text-[color:var(--on-accent)] text-[calc(12.5px*var(--text-scale,1))] font-semibold cursor-pointer transition-opacity duration-[120ms] hover:opacity-[0.9]"
                     type="button"
                     @click="openAfisha"
                   >
@@ -215,7 +209,7 @@
                   <!-- Play popular tracks -->
                   <button
                     v-if="concert.artist_tracks.length"
-                    class="inline-flex items-center justify-center gap-[7px] h-[34px] px-[16px] py-0 border border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+                    class="inline-flex items-center justify-center gap-[7px] h-[34px] px-[16px] py-0 border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
                     type="button"
                     @click="playTracks(0)"
                   >
@@ -226,7 +220,7 @@
                   <!-- Artist Wave -->
                   <button
                     v-if="concert.artist_id"
-                    class="inline-flex items-center justify-center gap-[7px] h-[34px] px-[14px] py-0 border border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+                    class="inline-flex items-center justify-center gap-[7px] h-[34px] px-[14px] py-0 border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
                     type="button"
                     @click="playArtistWave"
                   >
@@ -236,7 +230,7 @@
 
                   <!-- Share -->
                   <button
-                    class="flex w-[34px] h-[34px] items-center justify-center p-0 border border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] cursor-pointer transition-[background,color] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+                    class="flex w-[34px] h-[34px] items-center justify-center p-0 border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] cursor-pointer transition-[background,color] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
                     type="button"
                     title="Поделиться"
                     @click="copyShareLink"
@@ -247,7 +241,7 @@
                   <!-- External Afisha link -->
                   <button
                     v-if="concert.afisha_url"
-                    class="flex w-[34px] h-[34px] items-center justify-center p-0 border border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] cursor-pointer transition-[background,color] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+                    class="flex w-[34px] h-[34px] items-center justify-center p-0 border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] cursor-pointer transition-[background,color] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
                     type="button"
                     title="Открыть на Яндекс Афише"
                     @click="openAfisha"
@@ -264,7 +258,7 @@
               class="mt-[38px] max-w-[820px]"
             >
               <div
-                class="text-[calc(18px*var(--text-scale,1))] font-bold text-[color:var(--fg)] tracking-[-0.02em] mb-[12px]"
+                class="text-[length:var(--section-title)] font-bold text-[color:var(--fg)] tracking-[-0.02em] mb-[12px]"
               >
                 О событии
               </div>
@@ -290,13 +284,13 @@
             <!-- Venue & Location Section -->
             <div v-if="concert.venue" class="mt-[42px] max-w-[820px]">
               <div
-                class="text-[calc(18px*var(--text-scale,1))] font-bold text-[color:var(--fg)] tracking-[-0.02em] mb-[14px]"
+                class="text-[length:var(--section-title)] font-bold text-[color:var(--fg)] tracking-[-0.02em] mb-[14px]"
               >
                 Место проведения
               </div>
 
               <div
-                class="p-[18px] rounded-[14px] bg-[var(--surface)] border border-[color:var(--line)]"
+                class="p-[18px] rounded-[14px] bg-[var(--surface)] border border-solid border-[color:var(--line)]"
               >
                 <div
                   class="flex items-center justify-between gap-[16px] flex-wrap"
@@ -326,8 +320,8 @@
                         class="inline-flex items-center gap-[6px] px-[8px] py-[3px] rounded-[6px] bg-[var(--surface-2)] text-[12px] font-medium text-[color:var(--fg-dim)]"
                       >
                         <span
-                          class="w-[7px] h-[7px] rounded-full flex-none"
-                          :style="{ background: metro.line_color || '#999' }"
+                          class="w-[7px] h-[7px] rounded-full flex-none [background-color:attr(data-tint_type(<color>),#999)]"
+                          :data-tint="metro.line_color"
                         />
                         <span>{{ metro.title }}</span>
                       </div>
@@ -359,7 +353,7 @@
 
                     <button
                       v-if="concert.venue.map_url"
-                      class="inline-flex items-center justify-center gap-[6px] w-full h-[32px] px-[14px] py-0 border border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[12px] font-medium cursor-pointer transition-[background,color] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+                      class="inline-flex items-center justify-center gap-[6px] w-full h-[32px] px-[14px] py-0 border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[12px] font-medium cursor-pointer transition-[background,color] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
                       type="button"
                       @click="openMap"
                     >
@@ -375,7 +369,7 @@
               <div class="flex items-end justify-between mb-[14px] gap-[12px]">
                 <div>
                   <div
-                    class="text-[calc(18px*var(--text-scale,1))] font-bold text-[color:var(--fg)] tracking-[-0.02em]"
+                    class="text-[length:var(--section-title)] font-bold text-[color:var(--fg)] tracking-[-0.02em]"
                   >
                     Популярные треки артиста
                   </div>
@@ -398,12 +392,12 @@
 
               <!-- Track rows header -->
               <div
-                class="flex items-center gap-[14px] h-[32px] px-[12px] py-0 text-[11px] font-semibold tracking-[0.06em] uppercase text-[color:var(--fg-faint)] border-b border-[var(--line)]"
+                class="flex items-center gap-[14px] h-[32px] px-[12px] py-0 text-[10px] font-medium tracking-[0.12em] uppercase text-[color:var(--fg-dim)] border-0 border-b border-solid border-[var(--line)]"
               >
-                <div style="width: 20px; text-align: center">#</div>
-                <div style="width: 38px" />
-                <div class="col">Название</div>
-                <div style="width: 40px; text-align: right">Время</div>
+                <div class="w-[20px] text-center">#</div>
+                <div class="w-[34px]" />
+                <div class="min-w-0 flex-1">Название</div>
+                <div class="w-[40px] text-right">Время</div>
               </div>
 
               <LazyTracks
@@ -421,7 +415,7 @@
             <!-- Other Tour Dates Section -->
             <div v-if="concert.artist_concerts.length" class="mt-[46px]">
               <div
-                class="text-[calc(18px*var(--text-scale,1))] font-bold text-[color:var(--fg)] tracking-[-0.02em] mb-[14px]"
+                class="text-[length:var(--section-title)] font-bold text-[color:var(--fg)] tracking-[-0.02em] mb-[14px]"
               >
                 Другие концерты тура
               </div>

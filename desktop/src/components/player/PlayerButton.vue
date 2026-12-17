@@ -107,7 +107,7 @@
     <Icon name="mingcute:time-line" :size="18" />
     <q-tooltip>Таймер сна: {{ sleep.label }}</q-tooltip>
     <q-menu :class="menuClass" anchor="top middle" self="bottom middle">
-      <div class="p-[4px] min-w-[178px] max-w-[260px] overflow-x-hidden" style="min-width: 178px">
+      <div class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[178px]">
         <div class="pt-[6px] px-[10px] pb-[2px] text-[11px] uppercase tracking-[0.05em] text-[color:var(--fg-faint)]">Таймер сна</div>
         <div
           v-for="m in sleepPresets"
@@ -140,7 +140,7 @@
     <Icon name="mingcute:dashboard-line" :size="18" />
     <q-tooltip>Скорость</q-tooltip>
     <q-menu :class="menuClass" anchor="top middle" self="bottom middle">
-      <div class="p-[4px] min-w-[178px] max-w-[260px] overflow-x-hidden" style="min-width: 132px">
+      <div class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[132px]">
         <div
           v-for="r in rates"
           :key="r"
@@ -163,7 +163,7 @@
     <Icon name="mingcute:barcode-line" :size="18" />
     <q-tooltip>{{ player.qualityLabel || "Качество" }}</q-tooltip>
     <q-menu :class="menuClass" anchor="top middle" self="bottom middle">
-      <div class="p-[4px] min-w-[178px] max-w-[260px] overflow-x-hidden" style="min-width: 172px">
+      <div class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[172px]">
         <div
           v-for="q in qualities"
           :key="q.value"
@@ -231,15 +231,15 @@ const panels = usePanelsStore();
 const sleep = useSleepStore();
 
 const playClass =
-  "flex w-[32px] h-[32px] flex-none items-center justify-center rounded-[calc(var(--radius)*1.5)] bg-[var(--accent)] text-[color:#fff] cursor-pointer [transition:opacity_0.12s_ease,box-shadow_0.2s_ease,transform_0.32s_cubic-bezier(0.34,1.56,0.64,1)] hover:opacity-[0.9] hover:scale-[1.06] active:scale-[0.84] active:duration-[90ms] active:ease-out";
+  "flex size-8 flex-none items-center justify-center rounded-[calc(var(--radius)*1.5)] bg-[var(--accent)] text-[color:var(--on-accent)] cursor-pointer [transition:opacity_0.12s_ease,box-shadow_0.2s_ease,transform_0.32s_cubic-bezier(0.34,1.56,0.64,1)] hover:opacity-[0.9] hover:scale-[1.06] active:scale-95 active:duration-[90ms] active:ease-out";
 const iconBtnClass =
-  "flex w-[30px] h-[30px] items-center justify-center rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-faint)] cursor-pointer transition-[background,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]";
+  "flex w-[30px] h-[30px] items-center justify-center rounded-[var(--radius-control)] text-[color:var(--fg-faint)] cursor-pointer transition-[background,color] duration-200 ease-out hover:bg-[var(--hover)] hover:text-[color:var(--fg)]";
 const onClass = "!text-[color:var(--accent)]";
 const offClass = "opacity-[0.25] pointer-events-none";
 const menuClass =
   "!rounded-[var(--radius)] overflow-x-hidden max-w-[268px] border border-[color:var(--line)] bg-[var(--surface-2)] shadow-[var(--elev-1)]  ";
 const optClass =
-  "flex items-center justify-between gap-[12px] px-[9px] py-[7px] rounded-[calc(var(--radius)*0.5833)] text-[13px] cursor-pointer transition-[background] duration-[120ms] ease-[ease] hover:bg-[var(--hover)]";
+  "flex items-center justify-between gap-[12px] px-[9px] py-[7px] rounded-[var(--radius-control)] text-[13px] cursor-pointer transition-[background] duration-200 ease-out hover:bg-[var(--hover)]";
 const optOnClass = "bg-[var(--hover)] !text-[color:var(--accent)]";
 
 const neuroWait = computed(() => Boolean(neuro.item && !neuro.stream));

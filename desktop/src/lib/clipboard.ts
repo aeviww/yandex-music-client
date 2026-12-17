@@ -5,9 +5,7 @@ function legacyCopy(text: string): boolean {
     const field = document.createElement("textarea");
     field.value = text;
     field.setAttribute("readonly", "");
-    field.style.position = "fixed";
-    field.style.top = "-9999px";
-    field.style.opacity = "0";
+    field.classList.add("fixed", "top-[-9999px]", "opacity-0");
     document.body.appendChild(field);
     field.select();
     const copied = document.execCommand("copy");

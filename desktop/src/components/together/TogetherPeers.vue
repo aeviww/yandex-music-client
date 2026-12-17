@@ -44,4 +44,3 @@ withDefaults(
 
 const emit = defineEmits<{ (e: "handoff", id: number): void }>();
 </script>
-

@@ -6,7 +6,7 @@
       type="button"
       :aria-label="b.label"
       :title="b.label"
-      class="grid w-[var(--window-button-width,44px)] cursor-pointer place-items-center border-0 bg-transparent p-0 text-[color:var(--fg-faint)] transition-[background,color] duration-[120ms] ease-[ease] focus-visible:outline focus-visible:outline-[1.5px] focus-visible:-outline-offset-[3px] focus-visible:outline-[color:var(--accent)]"
+      class="grid w-[var(--window-button-width,44px)] cursor-pointer place-items-center border-0 bg-transparent p-0 text-[color:var(--fg-dim)] transition-[background,color] duration-[120ms] ease-[ease] focus-visible:outline focus-visible:outline-[1.5px] focus-visible:-outline-offset-[3px] focus-visible:outline-[color:var(--accent)]"
       :class="
         b.key === 'close'
           ? 'hover:bg-[#e5484d] hover:text-white active:bg-[#c93c40]'

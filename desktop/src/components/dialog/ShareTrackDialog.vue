@@ -5,7 +5,7 @@
     >
       <div class="flex items-center gap-[12px]">
         <div
-          class="cover w-[52px] h-[52px] flex-none overflow-hidden rounded-[calc(var(--radius)*0.8333)] bg-[var(--surface-2)] flex items-center justify-center [&_img]:block [&_img]:w-full [&_img]:h-full [&_img]:object-cover"
+          class="!rounded-[var(--art-radius)] w-[52px] h-[52px] flex-none overflow-hidden rounded-[var(--radius-item)] bg-[var(--surface-2)] flex items-center justify-center [&_img]:block [&_img]:w-full [&_img]:h-full [&_img]:object-cover"
         >
           <img v-if="track?.cover_url" :src="track.cover_url" alt="" />
           <Icon
@@ -40,7 +40,7 @@
         </div>
 
         <div
-          class="flex items-center gap-[8px] h-[38px] px-[12px] py-0 rounded-[calc(var(--radius)*0.8333)] bg-[var(--surface-2)] border border-solid border-[var(--line)]"
+          class="flex items-center gap-[8px] h-[38px] px-[12px] py-0 rounded-[var(--radius-item)] bg-[var(--surface-2)] border border-solid border-[var(--line)]"
         >
           <input
             :value="shareDialog.link"
@@ -53,21 +53,21 @@
 
         <div class="flex items-center gap-[8px]">
           <button
-            class="inline-flex h-[34px] items-center justify-center px-[18px] py-0 border-0 rounded-[calc(var(--radius)*0.6667)] !bg-[var(--accent)] text-[color:#fff] cursor-pointer text-[calc(12px*var(--text-scale,1))] font-medium select-none transition-opacity duration-[120ms] ease-[ease] hover:opacity-[0.85]"
+            class="inline-flex h-9 items-center justify-center px-5 py-0 border-0 rounded-[var(--radius-control)] !bg-[var(--accent)] text-[color:var(--on-accent)] cursor-pointer text-[calc(12px*var(--text-scale,1))] font-medium select-none transition-opacity duration-[120ms] ease-[ease] hover:opacity-[0.85]"
             type="button"
             @click="copyLink"
           >
             Скопировать
           </button>
           <button
-            class="inline-flex h-[32px] items-center justify-center px-[14px] py-0 border border-solid border-[var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] cursor-pointer text-[calc(12px*var(--text-scale,1))] font-medium select-none transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+            class="inline-flex h-8 items-center justify-center px-3.5 py-0 border border-solid border-[var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] cursor-pointer text-[calc(12px*var(--text-scale,1))] font-medium select-none transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
             type="button"
             @click="openLink"
           >
             Открыть
           </button>
           <button
-            class="ml-auto inline-flex h-[32px] items-center justify-center px-[14px] py-0 border border-solid border-[var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] cursor-pointer text-[calc(12px*var(--text-scale,1))] font-medium select-none transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+            class="ml-auto inline-flex h-8 items-center justify-center px-3.5 py-0 border border-solid border-[var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] cursor-pointer text-[calc(12px*var(--text-scale,1))] font-medium select-none transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
             type="button"
             @click="close"
           >
@@ -86,7 +86,7 @@
             v-for="option in options"
             :key="option.value"
             type="button"
-            class="flex w-full items-start gap-[11px] rounded-[calc(var(--radius)*0.8333)] border border-solid p-[11px] text-left select-none transition-[background,border-color] duration-[120ms] ease-[ease]"
+            class="flex w-full items-start gap-[11px] rounded-[var(--radius-item)] border border-solid p-[11px] text-left select-none transition-[background,border-color] duration-[120ms] ease-[ease]"
             :class="
               shareDialog.mode === option.value
                 ? 'border-[color-mix(in_srgb,var(--accent)_60%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_8%,transparent)]'
@@ -152,12 +152,12 @@
 
         <div
           v-if="shareDialog.advanced"
-          class="flex flex-col gap-[10px] rounded-[calc(var(--radius)*0.8333)] border border-solid border-[var(--line)] p-[12px]"
+          class="flex flex-col gap-[10px] rounded-[var(--radius-item)] border border-solid border-[var(--line)] p-[12px]"
         >
           <label class="flex flex-col gap-[6px]">
             <span class="text-[color:var(--fg-dim)] text-[12px]">Адрес сервера</span>
             <div
-              class="flex items-center h-[38px] px-[12px] py-0 rounded-[calc(var(--radius)*0.8333)] bg-[var(--surface)] border border-solid border-[var(--line)] transition-[border-color,background] duration-[140ms] ease-[ease] focus-within:border-[color:rgba(255,255,255,0.16)] focus-within:bg-[var(--surface-2)]"
+              class="flex items-center h-[38px] px-[12px] py-0 rounded-[var(--radius-item)] bg-[var(--surface)] border border-solid border-[var(--line)] transition-[border-color,background] duration-[140ms] ease-[ease] focus-within:border-[color:var(--accent)] focus-within:bg-[var(--surface-2)]"
             >
               <input
                 v-model="server"
@@ -172,7 +172,7 @@
           <label class="flex flex-col gap-[6px]">
             <span class="text-[color:var(--fg-dim)] text-[12px]">Токен</span>
             <div
-              class="flex items-center h-[38px] px-[12px] py-0 rounded-[calc(var(--radius)*0.8333)] bg-[var(--surface)] border border-solid border-[var(--line)] transition-[border-color,background] duration-[140ms] ease-[ease] focus-within:border-[color:rgba(255,255,255,0.16)] focus-within:bg-[var(--surface-2)]"
+              class="flex items-center h-[38px] px-[12px] py-0 rounded-[var(--radius-item)] bg-[var(--surface)] border border-solid border-[var(--line)] transition-[border-color,background] duration-[140ms] ease-[ease] focus-within:border-[color:var(--accent)] focus-within:bg-[var(--surface-2)]"
             >
               <input
                 v-model="token"
@@ -201,14 +201,14 @@
             {{ shareDialog.advanced ? "Скрыть настройки сервера" : "Настройки сервера" }}
           </button>
           <button
-            class="ml-auto inline-flex h-[32px] items-center justify-center px-[14px] py-0 border border-solid border-[var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] cursor-pointer text-[calc(12px*var(--text-scale,1))] font-medium select-none transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+            class="ml-auto inline-flex h-8 items-center justify-center px-3.5 py-0 border border-solid border-[var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] cursor-pointer text-[calc(12px*var(--text-scale,1))] font-medium select-none transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
             type="button"
             @click="close"
           >
             Отмена
           </button>
           <button
-            class="inline-flex h-[34px] items-center justify-center px-[18px] py-0 border-0 rounded-[calc(var(--radius)*0.6667)] !bg-[var(--accent)] text-[color:#fff] cursor-pointer text-[calc(12px*var(--text-scale,1))] font-medium gap-[7px] select-none transition-opacity duration-[120ms] ease-[ease] hover:opacity-[0.85] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
+            class="inline-flex h-9 items-center justify-center px-5 py-0 border-0 rounded-[var(--radius-control)] !bg-[var(--accent)] text-[color:var(--on-accent)] cursor-pointer text-[calc(12px*var(--text-scale,1))] font-medium gap-[7px] select-none transition-opacity duration-[120ms] ease-[ease] hover:opacity-[0.85] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
             type="button"
             :disabled="!ready"
             @click="submit"

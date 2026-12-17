@@ -1,13 +1,13 @@
 <template>
   <div
-    class="absolute z-[8] top-[58px] right-[16px] w-[306px] max-h-[min(74vh,_620px)] overflow-x-hidden overflow-y-auto pt-[4px] px-[4px] pb-[10px] border border-[color:rgba(255,255,255,0.1)] rounded-[calc(var(--radius)*1.1667)] bg-[rgba(18,18,22,0.86)] shadow-[0_26px_70px_rgba(0,0,0,0.55)] [backdrop-filter:blur(28px)_saturate(1.3)] text-[color:#fff] lset-anim"
+    class="absolute z-[8] top-[58px] right-[16px] w-[306px] max-h-[min(74vh,_620px)] overflow-x-hidden overflow-y-auto pt-[4px] px-[4px] pb-[10px] border border-solid border-[color:rgba(255,255,255,0.1)] rounded-[var(--radius-card)] bg-[rgba(18,18,22,0.86)] shadow-[0_26px_70px_rgba(0,0,0,0.55)] [backdrop-filter:blur(28px)_saturate(1.3)] text-[color:#fff] transition-opacity duration-150"
     @click.stop
   >
     <div class="flex items-center justify-between gap-[8px] pt-[10px] pr-[10px] pb-[8px] pl-[12px]">
       <div class="text-[12.5px] font-[620] tracking-[-0.01em]">Вид текста</div>
       <button
         type="button"
-        class="px-[8px] py-[4px] border-0 rounded-[calc(var(--radius)*0.5833)] text-[color:rgba(255,255,255,0.5)] text-[11px] cursor-pointer hover:bg-[rgba(255,255,255,0.08)] hover:text-[color:#fff]"
+        class="px-[8px] py-[4px] border-0 rounded-[var(--radius-control)] text-[color:rgba(255,255,255,0.5)] text-[11px] cursor-pointer hover:bg-[rgba(255,255,255,0.08)] hover:text-[color:#fff]"
         @click="ui.resetLyrics()"
       >
         Сбросить
@@ -94,7 +94,7 @@
 
       <div v-if="s.lyricsFont === 'custom'" class="flex flex-col gap-[7px]">
         <input
-          class="w-full h-[30px] px-[9px] py-0 border border-[color:var(--line)] rounded-[calc(var(--radius)*0.6667)] bg-[rgba(255,255,255,0.04)] text-[color:var(--fg)] text-[12px] [outline:none] focus:border-[color:color-mix(in_srgb,var(--accent)_60%,transparent)]"
+          class="w-full h-[30px] px-[9px] py-0 border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] bg-[rgba(255,255,255,0.04)] text-[color:var(--fg)] text-[12px] [outline:none] focus:border-[color:color-mix(in_srgb,var(--accent)_60%,transparent)]"
           type="text"
           :placeholder="
             fontsLoading
@@ -112,8 +112,8 @@
         >
           <span>Сейчас:</span>
           <b
-            class="overflow-hidden text-[color:var(--fg)] text-[12.5px] text-ellipsis whitespace-nowrap"
-            :style="{ fontFamily: `'${s.lyricsFontCustom}'` }"
+            class="overflow-hidden text-[color:var(--fg)] text-[12.5px] text-ellipsis whitespace-nowrap font-[family-name:var(--lyrics-font)]"
+
             >{{ s.lyricsFontCustom }}</b
           >
         </div>
@@ -136,8 +136,8 @@
               >{{ name }}</span
             >
             <span
-              class="overflow-hidden max-w-[88px] flex-none text-[color:var(--fg-faint)] text-[13px] whitespace-nowrap"
-              :style="{ fontFamily: `'${name}', sans-serif` }"
+              class="overflow-hidden max-w-[88px] flex-none text-[color:var(--fg-faint)] text-[13px] whitespace-nowrap [font-family:attr(data-family),sans-serif]"
+              :data-family="name"
               >Аа Bb 12</span
             >
           </button>
@@ -146,7 +146,7 @@
         <button
           v-if="!fontsLoading && needsPermission"
           type="button"
-          class="px-[9px] py-[6px] border border-[color:var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] cursor-pointer text-[11.5px] hover:border-transparent hover:bg-[rgba(255,255,255,0.07)] hover:text-[color:var(--fg)]"
+          class="px-[9px] py-[6px] border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] cursor-pointer text-[11.5px] hover:border-transparent hover:bg-[rgba(255,255,255,0.07)] hover:text-[color:var(--fg)]"
           @click="loadFonts(true)"
         >
           Показать шрифты системы
@@ -190,7 +190,7 @@
         <span class="relative w-[28px] h-[16px] flex-none rounded-full bg-[rgba(255,255,255,0.18)] transition-[background] duration-[160ms] ease-[ease] [&>i]:absolute [&>i]:top-[3px] [&>i]:left-[3px] [&>i]:w-[10px] [&>i]:h-[10px] [&>i]:rounded-full [&>i]:bg-[rgba(255,255,255,0.8)] [&>i]:[transition:transform_0.16s_cubic-bezier(0.22,0.65,0.28,1)]"><i /></span>
       </button>
 
-      <label class="block mb-[11px]" style="margin-top: 10px">
+      <label class="block mb-[11px] mt-[10px]">
         <span class="flex items-baseline justify-between gap-[8px] mb-[3px] text-[color:rgba(255,255,255,0.56)] text-[11.5px] [&_b]:text-[color:rgba(255,255,255,0.9)] [&_b]:tabular-nums [&_b]:font-[560]">
           <span>Яркость остальных</span><b>{{ s.lyricsInactive }}%</b>
         </span>
@@ -221,7 +221,7 @@
       </label>
     </div>
 
-    <div class="pt-[6px] px-[12px] pb-[10px] border-t border-[color:rgba(255,255,255,0.07)]">
+    <div class="border-0 border-solid pt-[6px] px-[12px] pb-[10px] border-t border-[color:rgba(255,255,255,0.07)]">
       <div class="mb-[9px] text-[color:rgba(255,255,255,0.42)] text-[10px] font-[620] tracking-[0.08em] uppercase">Фон</div>
 
       <div class="grid grid-flow-col [grid-auto-columns:1fr] gap-[3px] mb-[11px] p-[3px] rounded-[calc(var(--radius)*0.75)] bg-[rgba(255,255,255,0.06)]">
@@ -303,7 +303,7 @@
       </button>
     </div>
 
-    <div class="pt-[6px] px-[12px] pb-[10px] border-t border-[color:rgba(255,255,255,0.07)]">
+    <div class="border-0 border-solid pt-[6px] px-[12px] pb-[10px] border-t border-[color:rgba(255,255,255,0.07)]">
       <div class="mb-[9px] text-[color:rgba(255,255,255,0.42)] text-[10px] font-[620] tracking-[0.08em] uppercase">Перевод</div>
 
       <button
@@ -344,7 +344,7 @@
       </template>
     </div>
 
-    <div class="pt-[6px] px-[12px] pb-[10px] border-t border-[color:rgba(255,255,255,0.07)]">
+    <div class="border-0 border-solid pt-[6px] px-[12px] pb-[10px] border-t border-[color:rgba(255,255,255,0.07)]">
       <div class="mb-[9px] text-[color:rgba(255,255,255,0.42)] text-[10px] font-[620] tracking-[0.08em] uppercase">Разборы Genius</div>
 
       <button
@@ -376,7 +376,7 @@
       </template>
     </div>
 
-    <div class="pt-[6px] px-[12px] pb-[10px] border-t border-[color:rgba(255,255,255,0.07)]">
+    <div class="border-0 border-solid pt-[6px] px-[12px] pb-[10px] border-t border-[color:rgba(255,255,255,0.07)]">
       <div class="mb-[9px] text-[color:rgba(255,255,255,0.42)] text-[10px] font-[620] tracking-[0.08em] uppercase">Подвал панели</div>
 
       <button
@@ -403,7 +403,7 @@
       </div>
     </div>
 
-    <div class="pt-[6px] px-[12px] pb-[10px] border-t border-[color:rgba(255,255,255,0.07)]">
+    <div class="border-0 border-solid pt-[6px] px-[12px] pb-[10px] border-t border-[color:rgba(255,255,255,0.07)]">
       <div class="mb-[9px] text-[color:rgba(255,255,255,0.42)] text-[10px] font-[620] tracking-[0.08em] uppercase">Источник по умолчанию</div>
       <div class="grid grid-flow-col [grid-auto-columns:1fr] gap-[3px] mb-[11px] p-[3px] rounded-[calc(var(--radius)*0.75)] bg-[rgba(255,255,255,0.06)]">
         <button
@@ -448,7 +448,7 @@ const RANGE_CLASS =
   "block w-full h-[16px] m-0 bg-transparent cursor-pointer appearance-none [-webkit-appearance:none] [&::-webkit-slider-runnable-track]:h-[3px] [&::-webkit-slider-runnable-track]:rounded-[calc(var(--radius)*0.25)] [&::-webkit-slider-runnable-track]:bg-[rgba(255,255,255,0.16)] [&::-moz-range-track]:h-[3px] [&::-moz-range-track]:rounded-[calc(var(--radius)*0.25)] [&::-moz-range-track]:bg-[rgba(255,255,255,0.16)] [&::-webkit-slider-thumb]:w-[12px] [&::-webkit-slider-thumb]:h-[12px] [&::-webkit-slider-thumb]:mt-[-4.5px] [&::-webkit-slider-thumb]:border-0 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#fff] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:[-webkit-appearance:none] [&::-moz-range-thumb]:w-[12px] [&::-moz-range-thumb]:h-[12px] [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-[#fff]";
 
 const SEG_BTN_BASE =
-  "px-[4px] py-[6px] border-0 rounded-[calc(var(--radius)*0.5833)] text-[11px] whitespace-nowrap cursor-pointer transition-[background,color] duration-[140ms] ease-[ease]";
+  "px-[4px] py-[6px] border-0 rounded-[var(--radius-control)] text-[11px] whitespace-nowrap cursor-pointer transition-[background,color] duration-[140ms] ease-[ease]";
 
 function segBtnClass(active: boolean) {
   return active
@@ -466,7 +466,7 @@ function switchClass(active: boolean) {
 }
 
 const FONT_BTN_BASE =
-  "flex w-full items-center justify-between gap-[10px] overflow-hidden px-[9px] py-[6px] border-0 rounded-[calc(var(--radius)*0.5833)] cursor-pointer text-[13px] text-left text-ellipsis whitespace-nowrap";
+  "flex w-full items-center justify-between gap-[10px] overflow-hidden px-[9px] py-[6px] border-0 rounded-[var(--radius-control)] cursor-pointer text-[13px] text-left text-ellipsis whitespace-nowrap";
 
 function fontBtnClass(active: boolean) {
   return active
@@ -705,20 +705,3 @@ const translateTargets: Array<{ id: string; label: string }> = [
   { id: "uk", label: "Українська" },
 ];
 </script>
-
-<style scoped>
-.lset-anim {
-  animation: lset-in 0.16s ease;
-}
-
-@keyframes lset-in {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-</style>

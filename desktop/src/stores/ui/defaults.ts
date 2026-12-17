@@ -13,6 +13,11 @@ import {
 import type { ThemeName } from "./themes";
 
 export type Density = "compact" | "comfortable" | "spacious";
+export const trackHeights: Record<Density, number> = {
+  compact: 42,
+  comfortable: 48,
+  spacious: 56,
+};
 export type CoverStyle = "square" | "soft" | "rounded";
 export type AutoWaveSource = "playlist" | "personal";
 
@@ -101,6 +106,13 @@ export interface InterfaceSettings {
   customSurface: string;
   customSurface2: string;
   customText: string;
+  secondaryBackground: string;
+  separator: string;
+  contrast: number;
+  panelOpacity: number;
+  spacing: number;
+  artworkRight: boolean;
+  showTrackInfo: boolean;
   radius: number;
   density: Density;
   sidebarWidth: number;
@@ -226,21 +238,28 @@ export interface InterfaceSettings {
 
 export const defaultInterfaceSettings: InterfaceSettings = {
   theme: "black",
-  accent: "#fa2d48",
+  accent: "#ffb59e",
   customBackground: "#09090b",
   customSurface: "#151518",
   customSurface2: "#1c1c20",
   customText: "#f5f5f7",
-  radius: 12,
+  secondaryBackground: "",
+  separator: "",
+  contrast: 64,
+  panelOpacity: 100,
+  spacing: 16,
+  artworkRight: false,
+  showTrackInfo: true,
+  radius: 9,
   density: "comfortable",
-  sidebarWidth: 236,
+  sidebarWidth: 218,
   searchWidth: 480,
-  pagePadding: 40,
-  cardSize: 150,
+  pagePadding: 32,
+  cardSize: 142,
   textScale: 100,
   topbarVisible: true,
-  topbarHeight: 46,
-  topbarShowLogo: true,
+  topbarHeight: 48,
+  topbarShowLogo: false,
   topbarLogoText: true,
   topbarLogoSize: 24,
   topbarShowSearch: true,
@@ -255,7 +274,7 @@ export const defaultInterfaceSettings: InterfaceSettings = {
   appFont: "onest",
   appFontCustom: "",
   coverStyle: "soft",
-  glass: true,
+  glass: false,
   glassBlur: 24,
   animations: true,
   thinScrollbar: false,
@@ -299,14 +318,14 @@ export const defaultInterfaceSettings: InterfaceSettings = {
   lyricsFont: "sans",
   lyricsFontCustom: "",
   lyricsBackgroundBlur: 38,
-  lyricsBackgroundOpacity: 48,
-  lyricsLineBlur: 2.5,
+  lyricsBackgroundOpacity: 20,
+  lyricsLineBlur: 0,
   lyricsInactive: 32,
   lyricsAlign: "left",
   lyricsBackdrop: "cover",
   lyricsHighlight: "white",
   lyricsKaraokeWord: true,
-  lyricsGlow: true,
+  lyricsGlow: false,
   lyricsShowArtwork: true,
   lyricsMotion: true,
   lyricsVisualizer: true,

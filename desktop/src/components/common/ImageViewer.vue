@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-    <transition name="viewer-fade">
+    <transition name="fade">
       <div
         v-if="open"
         class="fixed inset-0 z-[4000] flex items-center justify-center bg-[rgba(0,0,0,0.82)] backdrop-blur-[8px]"
@@ -42,7 +42,7 @@
               {{ cur + 1 }} / {{ images.length }}
             </span>
             <button
-              class="inline-flex h-[32px] items-center justify-center gap-[7px] px-[14px] py-0 border border-solid border-[color:var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:#fff] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer select-none transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:#fff] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
+              class="inline-flex h-[32px] items-center justify-center gap-[7px] px-[14px] py-0 border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:#fff] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer select-none transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:#fff] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
               type="button"
               :disabled="saving"
               @click.stop="download"
@@ -71,7 +71,7 @@
           <button
             v-for="(img, i) in images"
             :key="i"
-            class="w-[52px] h-[52px] rounded-[calc(var(--radius)*0.6667)] overflow-hidden border-2 border-solid border-transparent p-0 cursor-pointer bg-transparent flex-none [&_img]:w-full [&_img]:h-full [&_img]:object-cover"
+            class="w-[52px] h-[52px] rounded-[var(--radius-control)] overflow-hidden border-2 border-solid border-transparent p-0 cursor-pointer bg-transparent flex-none [&_img]:w-full [&_img]:h-full [&_img]:object-cover"
             :class="{ 'border-[#fff]': i === cur }"
             type="button"
             @click="cur = i"
@@ -160,14 +160,3 @@ watch(
 
 onUnmounted(() => window.removeEventListener("keydown", onKey));
 </script>
-
-<style scoped>
-.viewer-fade-enter-active,
-.viewer-fade-leave-active {
-  transition: opacity 0.18s ease;
-}
-.viewer-fade-enter-from,
-.viewer-fade-leave-to {
-  opacity: 0;
-}
-</style>

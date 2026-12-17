@@ -24,22 +24,23 @@
     <canvas
       v-if="ui.settings.playerVisualizer"
       ref="vizCanvas"
-      class="absolute inset-0 w-full h-full z-[0] pointer-events-none"
-      :style="{ opacity: ui.settings.spectrumOpacity / 100 }"
+      class="absolute inset-0 w-full h-full z-[0] pointer-events-none opacity-[var(--spectrum-opacity)]"
     />
 
     <div class="relative z-[1] flex min-w-0 items-center gap-[12px]">
       <div
-        class="cover group relative flex items-center justify-center flex-none w-[var(--player-cover,_48px)] h-[var(--player-cover,_48px)] max-[900px]:w-[40px] max-[900px]:h-[40px] overflow-hidden rounded-[calc(var(--radius)*0.8333)] bg-[var(--surface-2)] cursor-pointer [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
+        v-if="ui.settings.showPlayerArtwork"
+        :class="{ 'order-1': ui.settings.artworkRight }"
+        class="!rounded-[var(--art-radius)] group relative flex items-center justify-center flex-none size-[min(var(--player-cover),calc(var(--player-height)-10px))] max-[900px]:size-10 overflow-hidden rounded-[var(--radius-item)] bg-[var(--surface-2)] cursor-pointer [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
         @click="onCoverClick"
         @contextmenu.prevent="openAlbum"
       >
         <div
-          class="absolute inset-0 flex items-center justify-center bg-[rgba(0,0,0,0.55)] text-[color:#fff] opacity-0 transition-opacity duration-[140ms] ease-[ease] group-hover:opacity-100"
+          class="absolute inset-0 flex items-center justify-center bg-[rgba(0,0,0,0.55)] text-[color:#fff] opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100"
         >
           <Icon name="mingcute:fullscreen-line" :size="16" />
         </div>
-        <Transition name="pb-cover">
+        <Transition enter-active-class="transition-opacity duration-300 ease-out" leave-active-class="absolute inset-0 transition-opacity duration-200" enter-from-class="opacity-0" leave-to-class="opacity-0">
           <img
             v-if="coverSrc"
             :key="coverSrc"
@@ -56,10 +57,10 @@
         </Transition>
       </div>
 
-      <div class="flex min-w-0 flex-auto flex-col">
+      <div v-if="ui.settings.showTrackInfo" class="flex min-w-0 flex-auto flex-col">
         <div class="flex min-w-0 items-center gap-[6px]">
           <div class="group/title flex min-w-0 items-center">
-            <Transition name="pb-swap" mode="out-in">
+            <Transition enter-active-class="transition-opacity duration-200 ease-out" leave-active-class="transition-opacity duration-150 ease-in" enter-from-class="opacity-0" leave-to-class="opacity-0" mode="out-in">
               <span
                 v-copyable
                 :key="displayTitle"
@@ -80,7 +81,7 @@
             >
               <span
                 v-if="neuroActive"
-                class="inline-block min-w-0 flex-[0_1_auto] truncate ml-[6px] px-[5px] py-0 border border-[color:var(--accent,#fa2d48)] rounded-[calc(var(--radius)*0.3333)] bg-[rgba(250,45,72,0.12)] text-[color:var(--accent,#fa2d48)] text-[10px] font-semibold leading-[1.5] tracking-[0.02em] whitespace-nowrap align-middle cursor-default"
+                class="inline-block min-w-0 flex-[0_1_auto] truncate ml-[6px] px-[5px] py-0 border border-solid border-[color:var(--accent,#fa2d48)] rounded-[calc(var(--radius)*0.3333)] bg-[rgba(250,45,72,0.12)] text-[color:var(--accent,#fa2d48)] text-[10px] font-semibold leading-[1.5] tracking-[0.02em] whitespace-nowrap align-middle cursor-default"
               >
                 нейромузыка
               </span>
@@ -91,7 +92,7 @@
 
               <span
                 v-if="!neuroActive && showCensorBadge"
-                class="inline-block min-w-0 flex-[0_1_auto] truncate ml-[6px] px-[5px] py-0 border border-[color:var(--accent,#fa2d48)] rounded-[calc(var(--radius)*0.3333)] bg-[rgba(250,45,72,0.12)] text-[color:var(--accent,#fa2d48)] text-[10px] font-semibold leading-[1.5] tracking-[0.02em] whitespace-nowrap align-middle cursor-default"
+                class="inline-block min-w-0 flex-[0_1_auto] truncate ml-[6px] px-[5px] py-0 border border-solid border-[color:var(--accent,#fa2d48)] rounded-[calc(var(--radius)*0.3333)] bg-[rgba(250,45,72,0.12)] text-[color:var(--accent,#fa2d48)] text-[10px] font-semibold leading-[1.5] tracking-[0.02em] whitespace-nowrap align-middle cursor-default"
               >
                 {{ replacementLabel }}
                 <q-tooltip>
@@ -101,7 +102,7 @@
 
               <span
                 v-else-if="!neuroActive && showOriginalBadge"
-                class="inline-block min-w-0 flex-[0_1_auto] truncate ml-[6px] px-[5px] py-0 border border-[color:var(--line)] rounded-[calc(var(--radius)*0.3333)] bg-[rgba(255,255,255,0.06)] text-[color:var(--fg-dim)] text-[10px] font-semibold leading-[1.5] tracking-[0.02em] whitespace-nowrap align-middle cursor-default"
+                class="inline-block min-w-0 flex-[0_1_auto] truncate ml-[6px] px-[5px] py-0 border border-solid border-[color:var(--line)] rounded-[calc(var(--radius)*0.3333)] bg-[rgba(255,255,255,0.06)] text-[color:var(--fg-dim)] text-[10px] font-semibold leading-[1.5] tracking-[0.02em] whitespace-nowrap align-middle cursor-default"
               >
                 с цензурой
                 <q-tooltip>
@@ -125,7 +126,7 @@
         <div
           class="text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] truncate"
         >
-          <Transition name="pb-swap" mode="out-in">
+          <Transition enter-active-class="transition-opacity duration-200 ease-out" leave-active-class="transition-opacity duration-150 ease-in" enter-from-class="opacity-0" leave-to-class="opacity-0" mode="out-in">
             <span v-if="neuroActive" :key="neuroSub">{{ neuroSub }}</span>
             <ArtistsLine
               v-else-if="player.current"
@@ -152,7 +153,7 @@
             class="w-[2px] h-[22px] flex-[0_0_2px] self-center rounded-[calc(var(--radius)*0.1667)] bg-[var(--accent)] pointer-events-none"
           />
           <span
-            class="pe-item inline-flex items-center"
+            data-player-item class="inline-flex items-center"
             :class="{
               [editItemClass]: editMode,
               'opacity-[0.4]': dragId === id,
@@ -192,7 +193,7 @@
             class="w-[2px] h-[22px] flex-[0_0_2px] self-center rounded-[calc(var(--radius)*0.1667)] bg-[var(--accent)] pointer-events-none"
           />
           <span
-            class="pe-item inline-flex items-center"
+            data-player-item class="inline-flex items-center"
             :class="{
               [editItemClass]: editMode,
               'opacity-[0.4]': dragId === id,
@@ -225,12 +226,13 @@
         class="flex w-[var(--player-progress-width,_100%)] items-center gap-[10px] flex-nowrap"
       >
         <div
+          v-if="ui.settings.playerShowTimes"
           class="text-[color:var(--fg-faint)] text-[calc(11px*var(--text-scale,1))] w-[36px] flex-none tabular-nums first:text-right max-[900px]:hidden"
         >
           {{ formatDuration(seekValue * 1000) }}
         </div>
         <q-slider
-          class="col"
+          class="min-w-0 flex-1"
           :model-value="seekValue"
           :min="0"
           :max="Math.max(player.duration, 1)"
@@ -242,6 +244,7 @@
           @change="onSeekCommit"
         />
         <div
+          v-if="ui.settings.playerShowTimes"
           class="text-[color:var(--fg-faint)] text-[calc(11px*var(--text-scale,1))] w-[36px] flex-none tabular-nums first:text-right max-[900px]:hidden"
         >
           {{ formatDuration(player.duration * 1000) }}
@@ -263,7 +266,7 @@
           class="w-[2px] h-[22px] flex-[0_0_2px] self-center rounded-[calc(var(--radius)*0.1667)] bg-[var(--accent)] pointer-events-none"
         />
         <span
-          class="pe-item inline-flex items-center"
+          data-player-item class="inline-flex items-center"
           :class="{ [editItemClass]: editMode, 'opacity-[0.4]': dragId === id }"
           :draggable="editMode"
           @dragstart="startDrag(id, $event)"
@@ -411,7 +414,7 @@ const editMode = computed(() => ui.settings.playerEditMode);
 const editZoneClass =
   "relative min-w-[42px] min-h-[34px] border border-dashed border-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] rounded-[var(--radius)] before:absolute before:top-[-9px] before:left-[8px] before:px-[4px] before:py-0 before:rounded-[calc(var(--radius)*0.3333)] before:bg-[var(--surface)] before:text-[color:var(--fg-faint)] before:[content:attr(data-zone-label)] before:text-[9px] before:tracking-[0.04em] before:uppercase";
 const editItemClass =
-  "rounded-[calc(var(--radius)*0.8333)] cursor-grab transition-[background,opacity] duration-[140ms] ease-[ease] hover:bg-[var(--hover)] [&>*]:pointer-events-none";
+  "rounded-[var(--radius-item)] cursor-grab transition-[background,opacity] duration-200 ease-out hover:bg-[var(--hover)] [&>*]:pointer-events-none";
 const dragId = ref<PlayerButtonId | null>(null);
 const overZone = ref<PlayerZone | null>(null);
 const overIndex = ref(-1);
@@ -428,7 +431,7 @@ function zoneList(zone: PlayerZone): PlayerButtonId[] {
 }
 
 function slotAt(container: HTMLElement, clientX: number): number {
-  const items = Array.from(container.querySelectorAll<HTMLElement>(".pe-item"));
+  const items = Array.from(container.querySelectorAll<HTMLElement>("[data-player-item]"));
   let slot = 0;
   for (const el of items) {
     const box = el.getBoundingClientRect();

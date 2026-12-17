@@ -1,6 +1,6 @@
 <template>
   <q-page
-    class="h-[calc(100vh-52px-var(--player-height,78px))] !min-h-0 !overflow-hidden"
+    class="h-[calc(100dvh_-_var(--header-space)_-_var(--player-height)_-_1px)] !min-h-0 !overflow-hidden"
   >
     <q-scroll-area class="h-full w-full overscroll-contain">
       <div class="min-w-0 pb-[56px]">
@@ -8,20 +8,17 @@
           class="mx-auto w-full max-w-[1240px] px-[var(--page-padding,40px)]"
         >
           <header
-            class="flex flex-wrap items-end justify-between gap-y-[20px] gap-x-[36px] border-b border-[var(--line)] pt-[10px] px-0 pb-[28px] max-[720px]:items-start max-[720px]:pb-[24px]"
+            class="border-0 border-solid flex flex-wrap items-end justify-between gap-y-[20px] gap-x-[36px] border-b border-[var(--line)] pt-[var(--page-top-gap)] px-0 pb-[var(--space)] max-[720px]:items-start max-[720px]:pb-[24px]"
           >
             <div class="min-w-0">
+              <time class="mb-3 block text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--accent)]">{{ new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }) }}</time>
               <h1
-                class="m-0 text-[clamp(32px,_3.8vw,_48px)] font-semibold leading-[1.05] tracking-[-0.05em] max-[720px]:text-[clamp(30px,_7vw,_40px)]"
+                class="m-0 text-[length:var(--page-title)] font-semibold leading-[1.05] tracking-[-0.05em]"
               >
                 {{ greeting
                 }}<template v-if="userName">, {{ userName }}</template>
               </h1>
-              <p
-                class="mt-[10px] mx-0 mb-0 text-[14px] leading-[1.5] text-[color:var(--fg-dim)]"
-              >
-                ваша музыка на сегодня
-              </p>
+
             </div>
 
             <div class="flex flex-wrap gap-[10px] pb-[3px] max-[720px]:pb-0">
@@ -81,7 +78,7 @@
           >
           <div
             v-if="homeEditMode"
-            class="mt-[26px] flex items-center gap-[8px] rounded-[calc(var(--radius)*0.8333)] border border-dashed border-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] bg-[color-mix(in_srgb,var(--surface-2)_72%,transparent)] px-[10px] py-[7px]"
+            class="mt-[26px] flex items-center gap-[8px] rounded-[var(--radius-item)] border border-dashed border-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] bg-[color-mix(in_srgb,var(--surface-2)_72%,transparent)] px-[10px] py-[7px]"
           >
             <Icon
               name="mingcute:dots-line"
@@ -117,10 +114,10 @@
             v-if="sectionId === 'playlists' && visiblePlaylists.length"
           >
             <div
-              class="flex items-baseline justify-between mt-[38px] mx-0 mb-[14px] gap-[12px] max-[720px]:mt-[34px]"
+              class="flex items-baseline justify-between mt-[calc(var(--space)*2)] mx-0 mb-4 gap-[12px] max-[720px]:mt-[34px]"
             >
               <h2
-                class="m-0 text-[clamp(18px,_1.6vw,_21px)] font-semibold leading-[1.15] tracking-[-0.03em]"
+                class="m-0 text-[length:var(--section-title)] font-semibold leading-[1.15] tracking-[-0.03em]"
               >
                 {{ sectionTitle('playlists', 'для тебя') }}
               </h2>
@@ -138,11 +135,11 @@
               <div
                 v-for="pl in visiblePlaylists"
                 :key="pl.kind"
-                class="group relative min-w-0 rounded-[calc(var(--radius)*1.1667)] p-[8px] cursor-pointer transition-[background] duration-[160ms] ease-[ease] hover:bg-[var(--surface)]"
+                class="group relative min-w-0 rounded-[var(--radius-card)] p-1 cursor-pointer transition-[background] duration-200 ease-out hover:bg-[var(--surface)]"
                 @click="router.push(`/playlists/${pl.kind}`)"
               >
                 <div
-                  class="cover relative aspect-square w-full rounded-[var(--radius)] overflow-hidden bg-[var(--surface-2)] flex items-center justify-center flex-none [&_img]:h-full [&_img]:w-full [&_img]:object-cover [&_img]:block"
+                  class="!rounded-[var(--art-radius)] relative aspect-square w-full rounded-[var(--radius)] overflow-hidden bg-[var(--surface-2)] flex items-center justify-center flex-none [&_img]:h-full [&_img]:w-full [&_img]:object-cover [&_img]:block"
                 >
                   <img
                     v-if="pl.cover_url"
@@ -177,7 +174,7 @@
 
                 <div
                   v-copyable
-                  class="mt-[9px] text-[14.5px] font-semibold leading-[1.35] tracking-[-0.015em] truncate"
+                  class="mt-[9px] text-[calc(13px*var(--text-scale,1))] font-semibold leading-[1.35] tracking-[-0.015em] truncate"
                 >
                   {{ pl.title }}
                 </div>
@@ -190,14 +187,13 @@
                 <q-menu
                   context-menu
                   touch-position
-                  class="!rounded-[var(--radius)] !border !border-[color:var(--line)] !bg-[var(--surface-2)] shadow-[var(--elev-1)]  overflow-x-hidden max-w-[268px]"
+                  class="!rounded-[var(--radius)] !border !border-[color:var(--line)] !bg-[var(--surface-2)] shadow-[var(--elev-1)] overflow-x-hidden max-w-[268px]"
                 >
                   <div
-                    class="p-[4px] min-w-[178px] max-w-[260px] overflow-x-hidden"
-                    style="min-width: 216px"
+                    class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[216px]"
                   >
                     <div
-                      class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis"
+                      class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis"
                       v-close-popup
                       @click="playPlaylist(pl)"
                     >
@@ -205,7 +201,7 @@
                       <span>Слушать</span>
                     </div>
                     <div
-                      class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis"
+                      class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis"
                       v-close-popup
                       @click="router.push(`/playlists/${pl.kind}`)"
                     >
@@ -213,7 +209,7 @@
                       <span>Открыть плейлист</span>
                     </div>
                     <div
-                      class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis"
+                      class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis"
                       v-close-popup
                       @click="library.togglePin(pl.kind)"
                     >
@@ -233,7 +229,7 @@
                     <div class="h-[1px] mx-[6px] my-[4px] bg-[var(--line)]" />
 
                     <div
-                      class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis"
+                      class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis"
                       v-close-popup
                       @click="rename(pl)"
                     >
@@ -241,7 +237,7 @@
                       <span>Переименовать</span>
                     </div>
                     <div
-                      class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis"
+                      class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis"
                       v-close-popup
                       @click="library.setPlaylistPublic(pl.kind, true)"
                     >
@@ -249,7 +245,7 @@
                       <span>Сделать публичным</span>
                     </div>
                     <div
-                      class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis"
+                      class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis"
                       v-close-popup
                       @click="library.setPlaylistPublic(pl.kind, false)"
                     >
@@ -260,7 +256,7 @@
                     <div class="h-[1px] mx-[6px] my-[4px] bg-[var(--line)]" />
 
                     <div
-                      class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:#f87171] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:#f87171] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis"
+                      class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:#f87171] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:#f87171] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis"
                       v-close-popup
                       @click="removePlaylist(pl)"
                     >
@@ -275,25 +271,26 @@
 
           <template v-else-if="sectionId === 'recent'">
             <div
-              class="flex items-baseline justify-between mt-[38px] mx-0 mb-[14px] gap-[12px] max-[720px]:mt-[34px]"
+              class="flex items-baseline justify-between mt-[calc(var(--space)*2)] mx-0 mb-4 gap-[12px] max-[720px]:mt-[34px]"
             >
               <h2
-                class="m-0 text-[clamp(18px,_1.6vw,_21px)] font-semibold leading-[1.15] tracking-[-0.03em]"
+                class="m-0 text-[length:var(--section-title)] font-semibold leading-[1.15] tracking-[-0.03em]"
               >
                 {{ sectionTitle('recent', 'недавно прослушанные') }}
               </h2>
+              <router-link to="/stats?view=history" class="text-xs !text-[color:var(--fg-dim)] hover:!text-[color:var(--accent)]">Вся история →</router-link>
             </div>
 
-            <div :class="[strip, colsMd]">
+            <div class="grid grid-cols-2 gap-x-[var(--space)] gap-y-1 max-[1100px]:grid-cols-1">
               <template v-if="recent.length">
                 <div
                   v-for="r in recent"
                   :key="r.id"
-                  class="group relative min-w-0 rounded-[calc(var(--radius)*1.1667)] p-[8px] cursor-pointer transition-[background] duration-[160ms] ease-[ease] hover:bg-[var(--surface)]"
+                  class="group relative grid grid-cols-[48px_minmax(0,1fr)] items-center gap-x-3 min-w-0 rounded-[var(--radius-card)] p-1 cursor-pointer transition-[background] duration-200 ease-out hover:bg-[var(--surface)]"
                   @click="openRecent(r)"
                 >
                   <div
-                    class="cover relative aspect-square w-full rounded-[var(--radius)] overflow-hidden bg-[var(--surface-2)] flex items-center justify-center flex-none [&_img]:h-full [&_img]:w-full [&_img]:object-cover [&_img]:block"
+                    class="!rounded-[var(--art-radius)] relative row-span-2 size-12 rounded-[var(--radius)] overflow-hidden bg-[var(--surface-2)] flex items-center justify-center flex-none [&_img]:h-full [&_img]:w-full [&_img]:object-cover [&_img]:block"
                   >
                     <img
                       v-if="r.cover_url"
@@ -309,7 +306,7 @@
                     />
 
                     <button
-                      :class="fab"
+                      class="absolute inset-0 grid place-items-center border-0 bg-black/50 text-white opacity-0 transition-opacity group-hover:opacity-100"
                       type="button"
                       title="Слушать"
                       @click.stop="playRecent(r)"
@@ -319,12 +316,12 @@
                   </div>
                   <div
                     v-copyable
-                    class="mt-[9px] text-[14.5px] font-semibold leading-[1.35] tracking-[-0.015em] truncate"
+                    class="self-end text-[calc(13px*var(--text-scale,1))] font-semibold leading-[1.35] tracking-[-0.015em] truncate"
                   >
                     {{ r.title }}
                   </div>
                   <div
-                    class="mt-[3px] text-[12px] leading-[1.45] text-[color:var(--fg-faint)] truncate"
+                    class="self-start text-[12px] leading-[1.45] text-[color:var(--fg-faint)] truncate"
                   >
                     {{ r.subtitle }}
                   </div>
@@ -343,10 +340,10 @@
 
           <template v-else-if="sectionId === 'releases'">
             <div
-              class="flex items-baseline justify-between mt-[38px] mx-0 mb-[14px] gap-[12px] max-[720px]:mt-[34px]"
+              class="flex items-baseline justify-between mt-[calc(var(--space)*2)] mx-0 mb-4 gap-[12px] max-[720px]:mt-[34px]"
             >
               <h2
-                class="m-0 text-[clamp(18px,_1.6vw,_21px)] font-semibold leading-[1.15] tracking-[-0.03em]"
+                class="m-0 text-[length:var(--section-title)] font-semibold leading-[1.15] tracking-[-0.03em]"
               >
                 {{ sectionTitle('releases', 'новые релизы') }}
               </h2>
@@ -357,11 +354,11 @@
                 <div
                   v-for="a in releases"
                   :key="a.id"
-                  class="group relative min-w-0 rounded-[calc(var(--radius)*1.1667)] p-[8px] cursor-pointer transition-[background] duration-[160ms] ease-[ease] hover:bg-[var(--surface)]"
+                  class="group relative min-w-0 rounded-[var(--radius-card)] p-1 cursor-pointer transition-[background] duration-200 ease-out hover:bg-[var(--surface)]"
                   @click="router.push(`/album/${a.id}`)"
                 >
                   <div
-                    class="cover relative aspect-square w-full rounded-[var(--radius)] overflow-hidden bg-[var(--surface-2)] flex items-center justify-center flex-none [&_img]:h-full [&_img]:w-full [&_img]:object-cover [&_img]:block"
+                    class="!rounded-[var(--art-radius)] relative aspect-square w-full rounded-[var(--radius)] overflow-hidden bg-[var(--surface-2)] flex items-center justify-center flex-none [&_img]:h-full [&_img]:w-full [&_img]:object-cover [&_img]:block"
                   >
                     <img
                       v-if="a.cover_url"
@@ -387,7 +384,7 @@
                   </div>
                   <div
                     v-copyable
-                    class="mt-[9px] text-[14.5px] font-semibold leading-[1.35] tracking-[-0.015em] truncate"
+                    class="mt-[9px] text-[calc(13px*var(--text-scale,1))] font-semibold leading-[1.35] tracking-[-0.015em] truncate"
                   >
                     {{ a.title }}
                   </div>
@@ -402,7 +399,7 @@
               <template v-else>
                 <div v-for="n in 12" :key="n" class="min-w-0">
                   <div
-                    class="relative aspect-square w-full overflow-hidden rounded-[calc(var(--radius)*0.8333)] bg-[var(--surface)]"
+                    class="relative aspect-square w-full overflow-hidden rounded-[var(--radius-item)] bg-[var(--surface)]"
                   />
                   <div
                     class="mt-[10px] h-[11px] w-[70%] rounded bg-[var(--surface)]"
@@ -417,10 +414,10 @@
 
           <template v-else-if="sectionId === 'picks' && picks.length">
             <div
-              class="flex items-baseline justify-between mt-[38px] mx-0 mb-[14px] gap-[12px] max-[720px]:mt-[34px]"
+              class="flex items-baseline justify-between mt-[calc(var(--space)*2)] mx-0 mb-4 gap-[12px] max-[720px]:mt-[34px]"
             >
               <h2
-                class="m-0 text-[clamp(18px,_1.6vw,_21px)] font-semibold leading-[1.15] tracking-[-0.03em]"
+                class="m-0 text-[length:var(--section-title)] font-semibold leading-[1.15] tracking-[-0.03em]"
               >
                 {{ sectionTitle('picks', 'новое для тебя') }}
               </h2>
@@ -430,15 +427,15 @@
               <div
                 v-for="p in picks"
                 :key="`${p.kind}-${p.id}`"
-                class="group relative min-w-0 rounded-[calc(var(--radius)*1.1667)] p-[8px] cursor-pointer transition-[background] duration-[160ms] ease-[ease] hover:bg-[var(--surface)]"
+                class="group relative min-w-0 rounded-[var(--radius-card)] p-1 cursor-pointer transition-[background] duration-200 ease-out hover:bg-[var(--surface)]"
                 @click="openPick(p)"
               >
                 <div
-                  class="cover relative aspect-square w-full overflow-hidden bg-[var(--surface-2)] flex items-center justify-center flex-none [&_img]:h-full [&_img]:w-full [&_img]:object-cover [&_img]:block"
+                  class="relative aspect-square w-full overflow-hidden bg-[var(--surface-2)] flex items-center justify-center flex-none [&_img]:h-full [&_img]:w-full [&_img]:object-cover [&_img]:block [background-color:attr(data-tint_type(<color>),var(--surface-2))]"
                   :class="
                     p.kind === 'artist' ? 'rounded-full' : 'rounded-[var(--radius)]'
                   "
-                  :style="p.color ? { background: p.color } : {}"
+                  :data-tint="p.color"
                 >
                   <img
                     v-if="p.cover_url"
@@ -469,7 +466,7 @@
 
                 <div
                   v-copyable
-                  class="mt-[9px] text-[14.5px] font-semibold leading-[1.35] tracking-[-0.015em] truncate"
+                  class="mt-[9px] text-[calc(13px*var(--text-scale,1))] font-semibold leading-[1.35] tracking-[-0.015em] truncate"
                 >
                   {{ p.name }}
                 </div>
@@ -484,14 +481,13 @@
                 <q-menu
                   context-menu
                   touch-position
-                  class="!rounded-[var(--radius)] !border !border-[color:var(--line)] !bg-[var(--surface-2)] shadow-[var(--elev-1)]  overflow-x-hidden max-w-[268px]"
+                  class="!rounded-[var(--radius)] !border !border-[color:var(--line)] !bg-[var(--surface-2)] shadow-[var(--elev-1)] overflow-x-hidden max-w-[268px]"
                 >
                   <div
-                    class="p-[4px] min-w-[178px] max-w-[260px] overflow-x-hidden"
-                    style="min-width: 212px"
+                    class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[212px]"
                   >
                     <div
-                      class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis"
+                      class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis"
                       v-close-popup
                       @click="playPick(p)"
                     >
@@ -499,7 +495,7 @@
                       <span>Слушать</span>
                     </div>
                     <div
-                      class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis"
+                      class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis"
                       v-close-popup
                       @click="openPick(p)"
                     >
@@ -518,7 +514,7 @@
                       }}</span>
                     </div>
                     <div
-                      class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis"
+                      class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis"
                       v-close-popup
                       @click="waveFrom(p)"
                     >
@@ -533,10 +529,10 @@
 
           <template v-else-if="sectionId === 'waves' && waves.length">
             <div
-              class="flex items-baseline justify-between mt-[38px] mx-0 mb-[14px] gap-[12px] max-[720px]:mt-[34px]"
+              class="flex items-baseline justify-between mt-[calc(var(--space)*2)] mx-0 mb-4 gap-[12px] max-[720px]:mt-[34px]"
             >
               <h2
-                class="m-0 text-[clamp(18px,_1.6vw,_21px)] font-semibold leading-[1.15] tracking-[-0.03em]"
+                class="m-0 text-[length:var(--section-title)] font-semibold leading-[1.15] tracking-[-0.03em]"
               >
                 {{ sectionTitle('waves', 'миксы для тебя') }}
               </h2>
@@ -554,12 +550,12 @@
               <div
                 v-for="w in waves"
                 :key="w.id"
-                class="group relative min-w-0 rounded-[calc(var(--radius)*1.1667)] p-[8px] cursor-pointer transition-[background] duration-[160ms] ease-[ease] hover:bg-[var(--surface)]"
+                class="group relative min-w-0 rounded-[var(--radius-card)] p-1 cursor-pointer transition-[background] duration-200 ease-out hover:bg-[var(--surface)]"
                 @click="playWave(w)"
               >
                 <div
-                  class="cover cover-round relative aspect-square w-full rounded-full overflow-hidden bg-[var(--surface-2)] flex items-center justify-center flex-none [&_img]:h-full [&_img]:w-full [&_img]:object-cover [&_img]:block"
-                  :style="w.color ? { background: w.color } : {}"
+                  class="relative aspect-square w-full rounded-full overflow-hidden bg-[var(--surface-2)] flex items-center justify-center flex-none [&_img]:h-full [&_img]:w-full [&_img]:object-cover [&_img]:block [background-color:attr(data-tint_type(<color>),var(--surface-2))]"
+                  :data-tint="w.color"
                 >
                   <img
                     v-if="w.cover_url"
@@ -581,7 +577,7 @@
 
                 <div
                   v-copyable
-                  class="mt-[9px] text-[14.5px] font-semibold leading-[1.35] tracking-[-0.015em] overflow-hidden [display:-webkit-box] [-webkit-line-clamp:2] [-webkit-box-orient:vertical]"
+                  class="mt-[9px] text-[calc(13px*var(--text-scale,1))] font-semibold leading-[1.35] tracking-[-0.015em] overflow-hidden [display:-webkit-box] [-webkit-line-clamp:2] [-webkit-box-orient:vertical]"
                 >
                   {{ w.name }}
                 </div>
@@ -594,14 +590,13 @@
                 <q-menu
                   context-menu
                   touch-position
-                  class="!rounded-[var(--radius)] !border !border-[color:var(--line)] !bg-[var(--surface-2)] shadow-[var(--elev-1)]  overflow-x-hidden max-w-[268px]"
+                  class="!rounded-[var(--radius)] !border !border-[color:var(--line)] !bg-[var(--surface-2)] shadow-[var(--elev-1)] overflow-x-hidden max-w-[268px]"
                 >
                   <div
-                    class="p-[4px] min-w-[178px] max-w-[260px] overflow-x-hidden"
-                    style="min-width: 200px"
+                    class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[200px]"
                   >
                     <div
-                      class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis"
+                      class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis"
                       v-close-popup
                       @click="playWave(w)"
                     >
@@ -609,7 +604,7 @@
                       <span>Запустить волну</span>
                     </div>
                     <div
-                      class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis"
+                      class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis"
                       v-close-popup
                       @click="router.push('/wave')"
                     >
@@ -624,11 +619,11 @@
 
           <template v-else-if="sectionId === 'concerts' && concerts.length">
             <div
-              class="flex items-baseline justify-between mt-[38px] mx-0 mb-[14px] gap-[12px] max-[720px]:mt-[34px]"
+              class="flex items-baseline justify-between mt-[calc(var(--space)*2)] mx-0 mb-4 gap-[12px] max-[720px]:mt-[34px]"
             >
               <div class="flex items-baseline gap-[10px]">
                 <h2
-                  class="m-0 text-[clamp(18px,_1.6vw,_21px)] font-semibold leading-[1.15] tracking-[-0.03em]"
+                  class="m-0 text-[length:var(--section-title)] font-semibold leading-[1.15] tracking-[-0.03em]"
                 >
                   {{ sectionTitle('concerts', 'концерты для вас') }}
                 </h2>
@@ -657,10 +652,10 @@
 
           <template v-else-if="sectionId === 'neuro' && neuroItems.length">
             <div
-              class="flex items-baseline justify-between mt-[38px] mx-0 mb-[14px] gap-[12px] max-[720px]:mt-[34px]"
+              class="flex items-baseline justify-between mt-[calc(var(--space)*2)] mx-0 mb-4 gap-[12px] max-[720px]:mt-[34px]"
             >
               <h2
-                class="m-0 text-[clamp(18px,_1.6vw,_21px)] font-semibold leading-[1.15] tracking-[-0.03em]"
+                class="m-0 text-[length:var(--section-title)] font-semibold leading-[1.15] tracking-[-0.03em]"
               >
                 {{ sectionTitle('neuro', 'нейромузыка') }}
               </h2>
@@ -676,8 +671,8 @@
                   v-for="n in neuroItems"
                   :key="n.id"
                   type="button"
-                  class="flex h-[60px] min-w-0 cursor-pointer appearance-none items-center justify-center gap-[10px] rounded-[calc(var(--radius)*1.3333)] border-0 bg-[var(--surface-2)] px-[16px] text-[17px] font-bold leading-none tracking-[-0.01em] text-white transition-[filter,transform] duration-[140ms] ease-[ease] hover:brightness-110 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fg)]"
-                  :style="n.color ? { background: n.color } : {}"
+                  class="flex h-[60px] min-w-0 cursor-pointer appearance-none items-center justify-center gap-[10px] rounded-[var(--radius-panel)] border-0 bg-[var(--surface-2)] px-[16px] text-[17px] font-bold leading-none tracking-[-0.01em] text-white transition-[filter,transform] duration-200 ease-out hover:brightness-110 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fg)] [background-color:attr(data-tint_type(<color>),var(--surface-2))]"
+                  :data-tint="n.color"
                   :title="n.title"
                   @click="playNeuro(n)"
                 >
@@ -696,7 +691,7 @@
 
               <button
                 v-if="neuroCanLeft"
-                class="absolute left-[-14px] top-1/2 z-[2] flex h-[36px] w-[36px] -translate-y-1/2 items-center justify-center rounded-full border border-[color:var(--line)] bg-[var(--surface)] text-[color:var(--fg)] shadow-[0_10px_28px_-14px_rgba(0,0,0,0.8)]  cursor-pointer transition-[background,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)]"
+                class="absolute left-[-14px] top-1/2 z-[2] flex h-[36px] w-[36px] -translate-y-1/2 items-center justify-center rounded-full border border-solid border-[color:var(--line)] bg-[var(--surface)] text-[color:var(--fg)] shadow-[0_10px_28px_-14px_rgba(0,0,0,0.8)] cursor-pointer transition-[background,color] duration-200 ease-out hover:bg-[var(--hover)]"
                 type="button"
                 title="Назад"
                 @click="scrollNeuro(-1)"
@@ -706,7 +701,7 @@
 
               <button
                 v-if="neuroCanRight"
-                class="absolute right-[-14px] top-1/2 z-[2] flex h-[36px] w-[36px] -translate-y-1/2 items-center justify-center rounded-full border border-[color:var(--line)] bg-[var(--surface)] text-[color:var(--fg)] shadow-[0_10px_28px_-14px_rgba(0,0,0,0.8)]  cursor-pointer transition-[background,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)]"
+                class="absolute right-[-14px] top-1/2 z-[2] flex h-[36px] w-[36px] -translate-y-1/2 items-center justify-center rounded-full border border-solid border-[color:var(--line)] bg-[var(--surface)] text-[color:var(--fg)] shadow-[0_10px_28px_-14px_rgba(0,0,0,0.8)] cursor-pointer transition-[background,color] duration-200 ease-out hover:bg-[var(--hover)]"
                 type="button"
                 title="Дальше"
                 @click="scrollNeuro(1)"
@@ -726,7 +721,7 @@
           </div>
 
           <footer
-            class="mt-9 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[var(--line)] pb-7 pt-4 text-[11.5px] leading-relaxed text-[color:var(--fg-faint)]"
+            class="border-0 border-solid mt-9 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[var(--line)] pb-7 pt-4 text-[11.5px] leading-relaxed text-[color:var(--fg-faint)]"
           >
             <span
               class="font-semibold text-[color:var(--fg-dim)]"
@@ -970,17 +965,17 @@ async function playRecent(item: RecentItem) {
 const hiddenWaves = ["встряхнуть", "назад к привычному"];
 
 const strip =
-  "grid grid-rows-[auto] auto-rows-[0px] gap-x-[18px] gap-y-0 overflow-hidden";
-const colsLg = "grid-cols-[repeat(auto-fill,minmax(190px,1fr))]";
-const colsMd = "grid-cols-[repeat(auto-fill,minmax(160px,1fr))]";
-const colsSm = "grid-cols-[repeat(auto-fill,minmax(144px,1fr))]";
+  "grid grid-rows-[auto] auto-rows-[0px] gap-x-[var(--space)] gap-y-0 overflow-hidden";
+const colsLg = "grid-cols-[repeat(auto-fill,minmax(calc(var(--card-size)+32px),1fr))]";
+const colsMd = "grid-cols-[repeat(auto-fill,minmax(var(--card-size),1fr))]";
+const colsSm = "grid-cols-[repeat(auto-fill,minmax(calc(var(--card-size)-12px),1fr))]";
 const quickPrimary =
-  "flex h-10 flex-nowrap items-center gap-[9px] rounded-[calc(var(--radius)*0.8333)] border-0 bg-[var(--accent)] px-4 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]";
+  "flex h-10 flex-nowrap items-center gap-[9px] rounded-[var(--radius-item)] border-0 bg-[var(--accent)] px-4 text-[13px] font-semibold text-[color:var(--on-accent)] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]";
 const quickGhost =
-  "flex h-10 flex-nowrap items-center gap-[9px] rounded-[calc(var(--radius)*0.8333)] border border-[var(--line)] px-4 text-[13px] font-medium text-[color:var(--fg-dim)] transition-colors hover:bg-[var(--hover)] hover:text-[var(--fg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fg)]";
+  "flex h-10 flex-nowrap items-center gap-[9px] rounded-[var(--radius-item)] border border-[var(--line)] px-4 text-[13px] font-medium text-[color:var(--fg-dim)] transition-colors hover:bg-[var(--hover)] hover:text-[var(--fg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fg)]";
 
 const fab =
-  "absolute bottom-[10px] right-[10px] flex h-[34px] w-[34px] cursor-pointer items-center justify-center rounded-full border-0 bg-[var(--accent)] p-0 text-white opacity-0 translate-y-[6px] transition-[opacity,transform] duration-[140ms] ease-[ease] group-hover:opacity-100 group-hover:translate-y-0";
+  "absolute bottom-[10px] right-[10px] flex h-[34px] w-[34px] cursor-pointer items-center justify-center rounded-full border-0 bg-[var(--accent)] p-0 text-[color:var(--on-accent)] opacity-0 translate-y-[6px] transition-[opacity,transform] duration-200 ease-out group-hover:opacity-100 group-hover:translate-y-0";
 
 const visiblePlaylists = computed(() =>
   playlists.value.filter((pl) => !library.isHidden(pl.kind)),

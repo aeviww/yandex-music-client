@@ -1,13 +1,13 @@
 <template>
-  <Transition name="fs" :duration="{ enter: 280, leave: 320 }">
+  <Transition enter-active-class="transition duration-300 ease-out" leave-active-class="transition duration-200 ease-in" enter-from-class="opacity-0 scale-[0.99]" leave-to-class="opacity-0">
     <div
       v-if="player.fullscreen && player.current"
       class="fixed inset-0 z-[2600] flex flex-col overflow-hidden isolate bg-[#080808] text-[color:#fff]"
     >
-      <div
+      <img
         v-if="coverUrl"
-        class="absolute inset-[-12%] opacity-[0.55] bg-center bg-cover [filter:blur(70px)_saturate(150%)] [transform:scale(1.1)]"
-        :style="{ backgroundImage: `url(${coverUrl})` }"
+        class="absolute inset-[-12%] opacity-[0.55] w-[124%] h-[124%] object-cover [filter:blur(70px)_saturate(150%)] [transform:scale(1.1)]"
+        :src="coverUrl" alt=""
       />
       <div class="absolute inset-0 [background:radial-gradient(circle_at_50%_20%,rgba(0,0,0,0.15),rgba(0,0,0,0.8)),rgba(8,8,8,0.45)]" />
 
@@ -47,8 +47,8 @@
           class="flex min-w-0 flex-1 flex-col items-center justify-center gap-[22px] pt-[10px] px-[32px] pb-[44px] transition-[padding] duration-[260ms] ease-[cubic-bezier(0.22,0.65,0.28,1)]"
           :class="{ 'pr-[380px] max-[1000px]:pr-[32px]': showQueue }"
         >
-          <div class="cover group relative flex w-[min(52vh,460px)] h-[min(52vh,460px)] items-center justify-center overflow-hidden rounded-[calc(var(--radius)*1.5)] bg-[rgba(255,255,255,0.05)] shadow-[0_30px_80px_rgba(0,0,0,0.55)] [&_img]:w-full [&_img]:h-full [&_img]:cursor-pointer [&_img]:object-cover">
-            <Transition name="fs-swap">
+          <div class="!rounded-[var(--art-radius)] group relative flex w-[min(52vh,460px)] h-[min(52vh,460px)] items-center justify-center overflow-hidden rounded-[calc(var(--radius)*1.5)] bg-[rgba(255,255,255,0.05)] shadow-[0_30px_80px_rgba(0,0,0,0.55)] [&_img]:w-full [&_img]:h-full [&_img]:cursor-pointer [&_img]:object-cover">
+            <Transition enter-active-class="transition duration-300 ease-out" leave-active-class="transition duration-200 ease-in" enter-from-class="opacity-0 scale-[0.99]" leave-to-class="opacity-0">
               <img
                 v-if="coverUrl"
                 :key="coverUrl"
@@ -132,7 +132,7 @@
             </div>
           </div>
 
-          <Transition name="fs-swap" mode="out-in">
+          <Transition enter-active-class="transition duration-300 ease-out" leave-active-class="transition duration-200 ease-in" enter-from-class="opacity-0 scale-[0.99]" leave-to-class="opacity-0" mode="out-in">
             <div :key="player.current.id" class="max-w-[min(90vw,620px)] text-center">
               <div class="truncate text-[26px] font-[650] tracking-[-0.01em]"><TrackTitle :track="player.current" /></div>
               <div class="truncate mt-[6px] text-[14px] text-[color:rgba(255,255,255,0.62)]">
@@ -161,7 +161,7 @@
           </div>
         </div>
 
-        <Transition name="fs-q">
+        <Transition enter-active-class="transition duration-300 ease-out" leave-active-class="transition duration-200 ease-in" enter-from-class="opacity-0 scale-[0.99]" leave-to-class="opacity-0">
           <div v-if="showQueue" class="absolute top-[4px] right-[16px] bottom-[18px] z-[3] flex w-[344px] flex-col overflow-hidden border border-[color:rgba(255,255,255,0.07)] rounded-[calc(var(--radius)*1.6667)] [background:linear-gradient(180deg,rgba(24,24,28,0.58),rgba(10,10,12,0.78))] shadow-[0_30px_70px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-[34px] backdrop-saturate-[160%]">
             <div class="flex items-center justify-between pt-[14px] pr-[10px] pb-[12px] pl-[18px] text-[11px] font-semibold tracking-[0.09em] uppercase text-[color:rgba(255,255,255,0.5)]">
               <span class="flex-1">Очередь</span>
@@ -178,7 +178,7 @@
                 :class="{ 'bg-[rgba(255,255,255,0.1)] text-[color:var(--accent)]': item.index === player.index }"
                 @click="jumpTo(item.index)"
               >
-                <div class="cover w-[34px] h-[34px] flex-none overflow-hidden rounded-[calc(var(--radius)*0.6667)] bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block">
+                <div class="!rounded-[var(--art-radius)] w-[34px] h-[34px] flex-none overflow-hidden rounded-[calc(var(--radius)*0.6667)] bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block">
                   <img
                     v-if="item.track.cover_url"
                     :src="item.track.cover_url"
@@ -193,7 +193,7 @@
                     class="text-[color:var(--fg-faint)]"
                   />
                 </div>
-                <div class="col" style="min-width: 0">
+                <div class="min-w-0 flex-1">
                   <div class="truncate text-[calc(13px*var(--text-scale,1))]"><TrackTitle :track="item.track" /></div>
                   <div class="text-[color:var(--fg-faint)] text-[calc(11px*var(--text-scale,1))] truncate">
                     <ArtistsLine :artists="item.track.artists" :limit="2" />
@@ -210,7 +210,7 @@
                 />
                 <TrackMenu :context-menu="true" :track="item.track" />
               </div>
-              <div v-if="!queueWindow.length" class="text-[color:var(--fg-faint)] text-[calc(12px*var(--text-scale,1))] q-pa-md">
+              <div v-if="!queueWindow.length" class="text-[color:var(--fg-faint)] text-[calc(12px*var(--text-scale,1))] p-4">
                 Очередь пуста
               </div>
             </q-scroll-area>

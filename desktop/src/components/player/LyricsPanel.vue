@@ -2,25 +2,24 @@
   <div
     v-if="player.showLyrics"
     ref="root"
-    class="fixed flex flex-col overflow-hidden isolate bg-[#07070a] text-[color:#fff]"
+    class="fixed flex flex-col overflow-hidden isolate bg-[color-mix(in_srgb,var(--bg)_65%,black)] text-[color:#fff]"
     :class="
       player.lyricsFullscreen
-        ? 'inset-0 z-[2700] rounded-none lyrics-fs-anim'
+        ? 'inset-0 z-[2700] rounded-none transition-opacity duration-200'
         : 'z-[2500]'
     "
-    :style="visualStyle"
   >
-    <div
+    <img
       v-if="s.backdrop === 'cover' && coverUrl"
-      class="absolute z-[-3] inset-[calc(var(--lyrics-bg-blur)_*_-1.8)] opacity-[var(--lyrics-bg-opacity)] bg-center bg-cover [filter:blur(var(--lyrics-bg-blur))_saturate(1.35)] [transform:scale(1.08)] transition-[filter,opacity] duration-[500ms] ease-[ease]"
-      :style="{ backgroundImage: `url(${coverUrl})` }"
+      class="absolute z-[-3] inset-[calc(var(--lyrics-bg-blur)_*_-1.8)] opacity-[var(--lyrics-bg-opacity)] bg-center bg-cover [filter:blur(var(--lyrics-bg-blur))_saturate(1.35)] [transform:scale(1.08)] transition-[filter,opacity] duration-[500ms] ease-[ease] object-cover w-[120%] h-[120%]"
+      :src="coverUrl" alt=""
     />
     <div
       v-else-if="s.backdrop === 'gradient'"
       class="absolute z-[-3] inset-0 opacity-[var(--lyrics-bg-opacity)] [background:radial-gradient(120%_90%_at_12%_0%,color-mix(in_srgb,var(--accent)_55%,transparent),transparent_62%),radial-gradient(110%_80%_at_100%_100%,color-mix(in_srgb,var(--accent)_32%,transparent),transparent_58%)]"
     />
     <div
-      class="absolute z-[-2] inset-0 [background:linear-gradient(180deg,rgba(6,6,8,0.72)_0%,rgba(6,6,8,0.42)_26%,rgba(6,6,8,0.46)_74%,rgba(6,6,8,0.78)_100%)] [box-shadow:inset_0_0_220px_rgba(0,0,0,0.6)]"
+      class="absolute z-[-2] inset-0 bg-black/35"
     />
     <canvas
       v-if="ambientOn"
@@ -29,12 +28,12 @@
     />
 
     <div
-      class="relative z-[3] grid items-center flex-none gap-[14px] h-[62px] pt-0 pr-[16px] pb-0 pl-[18px] [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)]"
+      class="relative z-[3] grid items-center flex-none gap-[14px] h-[70px] border-0 border-b border-solid border-white/10 px-[var(--space)] [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)]"
       @mousedown="onHeadDrag"
     >
       <div class="flex items-center min-w-0 gap-[10px]">
         <div
-          class="cover w-[36px] h-[36px] flex-none rounded-[calc(var(--radius)*0.5833)] [box-shadow:0_6px_18px_rgba(0,0,0,0.32)] overflow-hidden bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
+          class="!rounded-[var(--art-radius)] w-[36px] h-[36px] flex-none rounded-[var(--radius-control)]  overflow-hidden bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
         >
           <img
             v-if="coverUrl"
@@ -49,7 +48,7 @@
             class="text-[color:var(--fg-faint)]"
           />
         </div>
-        <div style="min-width: 0">
+        <div class="min-w-[0]">
           <div
             class="truncate text-[calc(13px*var(--text-scale,1))] font-semibold cursor-pointer hover:text-[color:#fff] hover:underline"
             data-no-drag
@@ -68,7 +67,7 @@
       </div>
 
       <div
-        class="flex items-center gap-[2px] p-[3px] border border-[color:rgba(255,255,255,0.08)] rounded-full bg-[rgba(255,255,255,0.06)] justify-self-center backdrop-blur-[18px]"
+        class="flex items-center gap-[2px] p-[3px] border border-solid border-[color:rgba(255,255,255,0.08)] rounded-full bg-[rgba(255,255,255,0.06)] justify-self-center backdrop-blur-[18px]"
       >
         <button
           v-for="opt in sources"
@@ -180,28 +179,28 @@
       <div class="flex flex-wrap justify-center gap-[6px] mt-[8px]">
         <button
           type="button"
-          class="px-[13px] py-[6px] border border-[color:rgba(255,255,255,0.12)] rounded-[calc(var(--radius)*1.5)] bg-[rgba(255,255,255,0.06)] text-[color:rgba(255,255,255,0.82)] text-[11.5px] cursor-pointer transition-[background,color] duration-[150ms] ease-[ease] hover:bg-[rgba(255,255,255,0.13)] hover:text-[color:#fff] select-none"
+          class="px-[13px] py-[6px] border border-solid border-[color:rgba(255,255,255,0.12)] rounded-[calc(var(--radius)*1.5)] bg-[rgba(255,255,255,0.06)] text-[color:rgba(255,255,255,0.82)] text-[11.5px] cursor-pointer transition-[background,color] duration-[150ms] ease-[ease] hover:bg-[rgba(255,255,255,0.13)] hover:text-[color:#fff] select-none"
           @click="choose('lrclib', true)"
         >
           Искать в LRCLIB
         </button>
         <button
           type="button"
-          class="px-[13px] py-[6px] border border-[color:rgba(255,255,255,0.12)] rounded-[calc(var(--radius)*1.5)] bg-[rgba(255,255,255,0.06)] text-[color:rgba(255,255,255,0.82)] text-[11.5px] cursor-pointer transition-[background,color] duration-[150ms] ease-[ease] hover:bg-[rgba(255,255,255,0.13)] hover:text-[color:#fff] select-none"
+          class="px-[13px] py-[6px] border border-solid border-[color:rgba(255,255,255,0.12)] rounded-[calc(var(--radius)*1.5)] bg-[rgba(255,255,255,0.06)] text-[color:rgba(255,255,255,0.82)] text-[11.5px] cursor-pointer transition-[background,color] duration-[150ms] ease-[ease] hover:bg-[rgba(255,255,255,0.13)] hover:text-[color:#fff] select-none"
           @click="choose('yandex', true)"
         >
           Искать в Яндексе
         </button>
         <button
           type="button"
-          class="px-[13px] py-[6px] border border-[color:rgba(255,255,255,0.12)] rounded-[calc(var(--radius)*1.5)] bg-[rgba(255,255,255,0.06)] text-[color:rgba(255,255,255,0.82)] text-[11.5px] cursor-pointer transition-[background,color] duration-[150ms] ease-[ease] hover:bg-[rgba(255,255,255,0.13)] hover:text-[color:#fff] select-none"
+          class="px-[13px] py-[6px] border border-solid border-[color:rgba(255,255,255,0.12)] rounded-[calc(var(--radius)*1.5)] bg-[rgba(255,255,255,0.06)] text-[color:rgba(255,255,255,0.82)] text-[11.5px] cursor-pointer transition-[background,color] duration-[150ms] ease-[ease] hover:bg-[rgba(255,255,255,0.13)] hover:text-[color:#fff] select-none"
           @click="choose('genius', true)"
         >
           Искать в Genius
         </button>
         <button
           type="button"
-          class="px-[13px] py-[6px] border border-[color:rgba(255,255,255,0.12)] rounded-[calc(var(--radius)*1.5)] bg-[rgba(255,255,255,0.06)] text-[color:rgba(255,255,255,0.82)] text-[11.5px] cursor-pointer transition-[background,color] duration-[150ms] ease-[ease] hover:bg-[rgba(255,255,255,0.13)] hover:text-[color:#fff] select-none"
+          class="px-[13px] py-[6px] border border-solid border-[color:rgba(255,255,255,0.12)] rounded-[calc(var(--radius)*1.5)] bg-[rgba(255,255,255,0.06)] text-[color:rgba(255,255,255,0.82)] text-[11.5px] cursor-pointer transition-[background,color] duration-[150ms] ease-[ease] hover:bg-[rgba(255,255,255,0.13)] hover:text-[color:#fff] select-none"
           @click="choose('auto', true)"
         >
           Автоматически
@@ -224,7 +223,7 @@
           class="flex justify-center flex-col min-w-0 min-h-0 overflow-hidden max-[980px]:hidden"
         >
           <div
-            class="group/artwork relative w-[min(100%,400px)] rounded-[calc(var(--radius)*1.1667)] cursor-pointer aspect-square transition-transform duration-[800ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] [&_img]:relative [&_img]:z-[1] [&_img]:w-full [&_img]:h-full [&_img]:rounded-[inherit] [&_img]:object-cover"
+            class="group/artwork relative w-[min(100%,400px)] rounded-[var(--radius-card)] cursor-pointer aspect-square transition-transform duration-[800ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] [&_img]:relative [&_img]:z-[1] [&_img]:w-full [&_img]:h-full [&_img]:rounded-[inherit] [&_img]:object-cover"
             :class="
               player.isPlaying && s.motion
                 ? '[transform:scale(1)]'
@@ -360,7 +359,7 @@
                   <i
                     v-for="n in 3"
                     :key="n"
-                    :style="{ '--f': dotLevel(n - 1) }"
+                     :data-level="dotLevel(n - 1)"
                   />
                 </span>
               </div>
@@ -369,7 +368,7 @@
                 :key="i"
                 :ref="(el) => setLineRef(el, i)"
                 :class="lineClass(i)"
-                :style="i === player.activeLine ? fillStyle : undefined"
+                class="[--lp:calc(attr(data-fill_number)*1%)]" :data-fill="i === player.activeLine ? fill : 0"
                 @click="seekTo(line.time_ms)"
                 @contextmenu.stop.prevent="onLineMenu($event, i)"
               >
@@ -381,8 +380,8 @@
                     ><span
                       v-for="(w, wi) in activeWords"
                       :key="wi"
-                      class="whitespace-pre-wrap text-transparent [box-decoration-break:clone] [-webkit-box-decoration-break:clone] [background-image:linear-gradient(90deg,#fff_0%,#fff_var(--wp,0%),rgba(255,255,255,calc(var(--lyrics-inactive,0.32)_+_0.18))_var(--wp,0%),rgba(255,255,255,calc(var(--lyrics-inactive,0.32)_+_0.18))_100%)] [background-clip:text] [-webkit-background-clip:text]"
-                      :style="{ '--wp': wordFill(wi) + '%' }"
+                      class="whitespace-pre-wrap text-transparent [box-decoration-break:clone] [-webkit-box-decoration-break:clone] [background-image:linear-gradient(90deg,#fff_0%,#fff_var(--wp,0%),rgba(255,255,255,calc(var(--lyrics-inactive,0.32)_+_0.18))_var(--wp,0%),rgba(255,255,255,calc(var(--lyrics-inactive,0.32)_+_0.18))_100%)] [background-clip:text] [-webkit-background-clip:text] [--wp:calc(attr(data-fill_number)*1%)]"
+                      :data-fill="wordFill(wi)"
                       >{{ w }}</span
                     ></template
                   ><template v-else-if="line.text">{{ line.text }}</template
@@ -398,7 +397,7 @@
                     ><i
                       v-for="n in 3"
                       :key="n"
-                      :style="{ '--f': lineDotLevel(i, n - 1) }"
+                      :data-level="lineDotLevel(i, n - 1)"
                   /></span> </span
                 ><span
                   v-if="lineAnnotations[i]"
@@ -510,8 +509,8 @@
       v-if="hint"
       ref="hintEl"
       type="button"
-      class="fixed z-[3200] inline-flex items-center gap-[7px] px-[11px] py-[7px] border border-[color:var(--line)] rounded-[calc(var(--radius)*0.8333)] bg-[var(--surface)] text-[color:var(--fg)] text-[12.5px] cursor-pointer [box-shadow:0_14px_34px_var(--shadow-soft)] hover:bg-[var(--hover)] select-none"
-      :style="{ left: `${hint.x}px`, top: `${hint.y}px` }"
+      class="fixed z-[3200] inline-flex items-center gap-[7px] px-[11px] py-[7px] border border-solid border-[color:var(--line)] rounded-[var(--radius-item)] bg-[var(--surface)] text-[color:var(--fg)] text-[12.5px] cursor-pointer [box-shadow:0_14px_34px_var(--shadow-soft)] hover:bg-[var(--hover)] select-none left-[attr(data-x_px)] top-[attr(data-y_px)]"
+      :data-x="hint.x" :data-y="hint.y"
       @click.stop="openHint"
     >
       <Icon name="mingcute:information-line" :size="14" />
@@ -520,7 +519,7 @@
 
     <q-dialog v-model="annotationOpen">
       <div
-        class="w-[min(460px,92vw)] pt-[14px] px-[16px] pb-[14px] border border-[color:var(--line)] rounded-[var(--radius)] bg-[var(--surface)] text-[color:var(--fg)]"
+        class="w-[min(460px,92vw)] pt-[14px] px-[16px] pb-[14px] border border-solid border-[color:var(--line)] rounded-[var(--radius)] bg-[var(--surface)] text-[color:var(--fg)]"
       >
         <div class="flex items-center justify-between gap-[10px] mb-[10px]">
           <div
@@ -861,15 +860,7 @@ async function choose(id: SourcePick, force = false) {
   await player.setLyricsSource(id === "auto" ? null : id, force);
 }
 
-const visualStyle = computed(() => ({
-  "--lyrics-size": `${s.value.fontSize}px`,
-  "--lyrics-line-height": `${s.value.lineHeight}`,
-  "--lyrics-weight": `${s.value.weight}`,
-  "--lyrics-inactive": `${s.value.inactive / 100}`,
-  "--lyrics-bg-blur": `${s.value.backgroundBlur}px`,
-  "--lyrics-bg-opacity": `${s.value.backgroundOpacity / 100}`,
-  "--lyrics-line-blur": `${s.value.lineBlur}px`,
-}));
+
 
 const vizCanvas = ref<HTMLCanvasElement | null>(null);
 const ambientOn = computed(
@@ -908,7 +899,6 @@ watch(
 );
 
 const fill = ref(0);
-const fillStyle = computed(() => ({ "--lp": `${fill.value}%` }));
 const karaoke = computed(
   () => s.value.highlight === "karaoke" && synced.value && player.showLyrics,
 );
@@ -1086,7 +1076,7 @@ const NOTE_BASE =
   "inline-flex items-center justify-center w-[0.72em] h-[0.72em] ml-[0.18em] mr-[-0.9em] rounded-full text-current cursor-pointer [vertical-align:0.14em] transition-[opacity,background] duration-[180ms] ease-[ease] hover:bg-[rgba(255,255,255,0.14)]";
 
 const DOTS_BASE =
-  "inline-flex items-center gap-[0.3em] h-[1em] align-middle [--dots-delay:0.35s] transition-opacity duration-[400ms] ease-[ease] [&_i]:w-[0.34em] [&_i]:h-[0.34em] [&_i]:rounded-full [&_i]:bg-[#fff] [&_i]:opacity-[calc(0.28_+_0.72_*_var(--f))] [&_i]:[transform:scale(calc(0.8_+_0.2_*_var(--f)))] [&_i]:[--f:0] [&_i]:transition-[opacity,transform] [&_i]:duration-[120ms] [&_i]:ease-linear";
+  "inline-flex items-center gap-[0.3em] h-[1em] align-middle [--dots-delay:0.35s] transition-opacity duration-[400ms] ease-[ease] [&_i]:w-[0.34em] [&_i]:h-[0.34em] [&_i]:rounded-full [&_i]:bg-[#fff] [&_i]:opacity-[calc(0.28_+_0.72_*_var(--f))] [&_i]:[transform:scale(calc(0.8_+_0.2_*_var(--f)))] [&_i]:[--f:attr(data-level_number,0)] [&_i]:transition-[opacity,transform] [&_i]:duration-[120ms] [&_i]:ease-linear";
 
 function dotsOrigin() {
   return s.value.align === "center"
@@ -1100,7 +1090,7 @@ function dotsClass(live: boolean, out: boolean, hidden = false) {
   return [
     DOTS_BASE,
     dotsOrigin(),
-    out ? "lyric-dots-out" : live ? "lyric-dots-live" : "",
+    out ? "opacity-0 scale-75" : live ? "motion-safe:animate-pulse" : "",
     hidden ? "opacity-0" : "",
   ]
     .filter(Boolean)
@@ -1155,7 +1145,7 @@ function lineClass(i: number) {
         : "[text-shadow:0_6px_34px_rgba(255,255,255,0.16)]"
       : "";
     const motion =
-      s.value.motion && synced.value ? "lyric-focus-anim" : "";
+      s.value.motion && synced.value ? "scale-[1.015] transition-transform duration-300" : "";
     const onBase = "opacity-100 [filter:none] [transform:scale(1.02)]";
 
     if (s.value.highlight === "karaoke") {
@@ -1263,91 +1253,3 @@ watch(
   },
 );
 </script>
-
-<style scoped>
-.lyrics-fs-anim {
-  animation: lyrics-fs-in 0.24s ease;
-}
-
-.lyric-focus-anim {
-  animation: lyric-focus 0.56s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.lyric-dots-live {
-  animation:
-    lyricDotsIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) var(--dots-delay) both,
-    lyricDotsBreath 2.6s ease-in-out calc(var(--dots-delay) + 0.6s) infinite;
-}
-
-.lyric-dots-out {
-  animation: lyricDotsOut 0.45s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lyric-focus-anim {
-    animation: none;
-  }
-
-  .lyric-dots-live {
-    animation: none;
-  }
-}
-
-@keyframes lyrics-fs-in {
-  from {
-    opacity: 0;
-    transform: scale(1.02);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes lyric-focus {
-  from {
-    opacity: 0.5;
-    transform: translateY(7px) scale(0.99);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1.02);
-  }
-}
-
-@keyframes lyricDotsIn {
-  from {
-    opacity: 0;
-    transform: scale(0.4);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes lyricDotsBreath {
-  0%,
-  100% {
-    scale: 1;
-  }
-  50% {
-    scale: 1.14;
-  }
-}
-
-@keyframes lyricDotsOut {
-  0% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  35% {
-    opacity: 1;
-    transform: scale(1.2);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(0.35);
-  }
-}
-</style>

@@ -4,7 +4,7 @@
       class="flex flex-col w-[min(640px,92vw)] pt-[18px] pr-[6px] pb-[14px] pl-[22px] rounded-[calc(var(--radius)+6px)] bg-[var(--surface)]"
     >
       <div class="flex items-start gap-[12px] pr-[16px]">
-        <div class="col" style="min-width: 0">
+        <div class="min-w-0 flex-1 min-w-[0]">
           <div class="text-[19px] font-bold truncate">{{ title }}</div>
           <div class="mt-[2px] text-[color:var(--fg-dim)] text-[13px] truncate">
             {{ subtitle }}
@@ -12,7 +12,7 @@
         </div>
         <div
           v-if="genius.ready"
-          class="flex gap-[2px] mr-[4px] p-[2px] border border-[color:var(--line)] rounded-full"
+          class="flex gap-[2px] mr-[4px] p-[2px] border border-solid border-[color:var(--line)] rounded-full"
         >
           <button
             type="button"
@@ -92,14 +92,14 @@
         >
           <span>{{ error || "Текста для этого трека нет" }}</span>
           <div
-            class="inline-flex h-[32px] items-center justify-center gap-[7px] px-[14px] py-0 border border-[color:var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer select-none transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
+            class="inline-flex h-[32px] items-center justify-center gap-[7px] px-[14px] py-0 border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer select-none transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
             @click="retry"
           >
             Попробовать снова
           </div>
           <div
             v-if="genius.ready"
-            class="inline-flex h-[32px] items-center justify-center gap-[7px] px-[14px] py-0 border border-[color:var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer select-none transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
+            class="inline-flex h-[32px] items-center justify-center gap-[7px] px-[14px] py-0 border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer select-none transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
             @click="source = 'genius'"
           >
             Посмотреть на Genius

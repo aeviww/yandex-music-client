@@ -1,50 +1,28 @@
 <template>
   <q-layout
-    view="hHh lpR fFf"
-    class="bg-[var(--bg)]"
+    view="lHh LpR fFf"
+    class="bg-[var(--bg)] [--page-title:calc(clamp(23px,2.1vw,30px)*var(--text-scale))] [--section-title:calc(17px*var(--text-scale))] [--release-title:calc(clamp(24px,2.6vw,36px)*var(--text-scale))]"
   >
     <q-header
       v-if="!panels.hidden && !panels.mini && ui.settings.topbarVisible"
-      class="topbar relative z-[1] !shadow-none transition-[background,border-color] duration-200"
+      class="border-0 border-solid !bg-[var(--topbar-bg)] !text-[color:var(--fg)] !fixed !shadow-none transition-[background,border-color] duration-200"
       :class="[
         !homeMode ? '!border-b !border-[color:var(--line)]' : '!border-b-0',
         ui.settings.glass && !homeMode ? 'backdrop-blur-[var(--glass-blur,24px)]' : '',
       ]"
-      :style="{
-        background: homeMode ? 'transparent' : 'var(--topbar-bg)',
-      }"
     >
       <div
-        class="titlebar relative flex h-[var(--topbar-height,46px)] select-none items-center pl-[14px]"
+        class="relative flex h-[var(--topbar-height,46px)] min-w-0 select-none items-center gap-3 pl-[min(var(--page-padding),32px)]"
         @mousedown="startWindowDrag"
         @dblclick="toggleWindowMaximize"
       >
         <div
-          v-if="ui.settings.topbarShowLogo || ui.settings.topbarLogoText"
-          class="flex items-center gap-2.5 text-[16px] font-extrabold tracking-[-0.03em] whitespace-nowrap"
-          :class="
-            topbarEditMode
-              ? 'rounded-[calc(var(--radius)*0.5833)] outline-dashed outline-1 outline-[color:color-mix(in_srgb,var(--accent)_55%,transparent)] outline-offset-[3px]'
-              : ''
-          "
-        >
-          <img
-            v-if="ui.settings.topbarShowLogo"
-            src="/icons/favicon-128x128.png"
-            alt=""
-            draggable="false"
-            class="h-[var(--topbar-logo,24px)] w-[var(--topbar-logo,24px)] select-none rounded-[calc(var(--radius)*0.5)]"
-          />
-          <span v-if="ui.settings.topbarLogoText">mashiro</span>
-        </div>
-
-        <div
-          class="absolute inset-0 flex items-center justify-center pointer-events-none"
+          class="min-w-0 shrink basis-[var(--search-width)] empty:hidden"
           data-no-drag
         >
           <div
             v-if="ui.settings.topbarShowSearch"
-            class="relative pointer-events-auto flex items-center justify-center w-[min(var(--search-width,460px),100%)]"
+            class="relative flex w-full min-w-0 items-center"
             :class="
               topbarEditMode
                 ? 'rounded-[calc(var(--radius)*0.9167)] outline-dashed outline-1 outline-[color:color-mix(in_srgb,var(--accent)_55%,transparent)] outline-offset-[3px]'
@@ -52,7 +30,7 @@
             "
           >
             <div
-              class="flex h-[30px] w-full items-center gap-2.5 py-0 !rounded-[calc(var(--radius)*0.8333)] border !border-[color-mix(in_srgb,var(--fg)_7%,transparent)] !bg-[color-mix(in_srgb,var(--fg)_6%,transparent)] !px-[14px] shadow-none transition-[background,border-color] duration-150 hover:!bg-[color-mix(in_srgb,var(--fg)_9%,transparent)] hover:!border-[color-mix(in_srgb,var(--fg)_11%,transparent)] focus-within:!bg-[color-mix(in_srgb,var(--fg)_9%,transparent)] focus-within:!border-[color-mix(in_srgb,var(--fg)_20%,transparent)] focus-within:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--accent)_42%,transparent)]"
+              class="flex h-8 w-full items-center gap-2.5 px-3 rounded-[var(--radius)] border border-solid border-[color:var(--line)] bg-[var(--surface)] transition-colors hover:bg-[var(--surface-2)] focus-within:border-[color:var(--accent)]"
             >
               <Icon
                 name="mingcute:search-2-line"
@@ -62,60 +40,62 @@
               <input
                 v-model="query"
                 placeholder="Найти трек, артиста или альбом"
-                class="flex-1 min-w-0 border-0 bg-transparent text-[color:var(--fg)] outline-none placeholder:text-[color:var(--fg-faint)] !text-[calc(13.5px*var(--text-scale,1))]"
+                class="flex-1 min-w-0 border-0 bg-transparent text-[color:var(--fg)] focus:!outline-none placeholder:text-[color:var(--fg-faint)] !text-[calc(12.5px*var(--text-scale,1))]"
                 @keydown="onSearchKeydown"
                 @focus="onSearchFocus"
                 @blur="closeSuggestSoon"
               />
               <div
                 v-if="query"
-                class="flex w-[22px] h-[22px] flex-none items-center justify-center rounded-[calc(var(--radius)*0.5)] text-[color:var(--fg-faint)] cursor-pointer transition-[background,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] p-0 border-0 appearance-none"
+                class="flex w-[22px] h-[22px] flex-none items-center justify-center rounded-[calc(var(--radius)*0.5)] text-[color:var(--fg-faint)] cursor-pointer transition-[background,color] duration-200 ease-out hover:bg-[var(--hover)] hover:text-[color:var(--fg)] p-0 border-0 appearance-none"
                 @click="clearSearchQuery"
               >
                 <Icon name="mingcute:close-line" :size="13" />
               </div>
             </div>
 
-            <div
-              v-if="suggestOpen && suggestions.length"
-              class="absolute z-[50] top-[calc(100%_+_6px)] right-0 left-0 overflow-hidden p-[6px] border border-[color:var(--line)] rounded-[var(--radius)] bg-[var(--surface-2)] shadow-[var(--elev-1)] "
-            >
-              <button
-                v-for="(hint, index) in suggestions"
-                :key="hint"
-                class="flex w-full items-center px-[10px] py-[8px] border-0 rounded-[calc(var(--radius)*0.6667)] cursor-pointer text-[13px] gap-[9px] text-left font-[inherit] transition-[background,color] duration-[120ms] ease-[ease] bg-transparent"
-                :class="[
-                  selectedSuggestIndex === index
-                    ? 'bg-[var(--hover)] text-[color:var(--fg)]'
-                    : 'text-[color:var(--fg-dim)] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]',
-                ]"
-                type="button"
-                @mouseenter="selectedSuggestIndex = index"
-                @mousedown.prevent="pickSuggestion(hint)"
+            <Transition enter-active-class="transition duration-200 ease-out" leave-active-class="transition duration-150 ease-in" enter-from-class="-translate-y-1 opacity-0" leave-to-class="-translate-y-1 opacity-0">
+              <div
+                v-if="suggestOpen && suggestions.length"
+                class="absolute z-[50] top-[calc(100%_+_6px)] right-0 left-0 overflow-hidden p-[6px] border border-solid border-[color:var(--line)] rounded-[var(--radius)] bg-[var(--surface-2)] shadow-[var(--elev-1)]"
               >
-                <Icon
-                  name="mingcute:search-2-line"
-                  :size="14"
-                  class="text-[color:var(--fg-faint)]"
-                />
-                <span class="truncate">{{ hint }}</span>
-              </button>
-            </div>
+                <button
+                  v-for="(hint, index) in suggestions"
+                  :key="hint"
+                  class="flex w-full items-center px-[10px] py-[8px] border-0 rounded-[var(--radius-control)] cursor-pointer text-[13px] gap-[9px] text-left font-[inherit] transition-[background,color] duration-200 ease-out bg-transparent"
+                  :class="[
+                    selectedSuggestIndex === index
+                      ? 'bg-[var(--hover)] text-[color:var(--fg)]'
+                      : 'text-[color:var(--fg-dim)] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]',
+                  ]"
+                  type="button"
+                  @mouseenter="selectedSuggestIndex = index"
+                  @mousedown.prevent="pickSuggestion(hint)"
+                >
+                  <Icon
+                    name="mingcute:search-2-line"
+                    :size="14"
+                    class="text-[color:var(--fg-faint)]"
+                  />
+                  <span class="truncate">{{ hint }}</span>
+                </button>
+              </div>
+            </Transition>
           </div>
         </div>
-        <div class="self-stretch min-w-0 flex-1" />
+        <div class="self-stretch min-w-6 flex-1" />
 
         <div
           v-if="ui.settings.topbarShowAccount"
           data-no-drag
-          class="flex h-[34px] w-auto min-w-0 max-w-[172px] cursor-pointer items-center gap-2 rounded-[calc(var(--radius)*0.8333)] border border-transparent bg-[var(--surface)] pl-1 pr-3 pt-[3px] pb-[3px] transition-[background] duration-150 hover:border-[color:var(--line)] hover:bg-[color-mix(in_srgb,var(--fg)_7%,transparent)]"
+          class="mr-1 flex h-[min(calc(var(--topbar-avatar)+4px),var(--topbar-height))] max-w-[min(156px,24%)] shrink-0 cursor-pointer items-center gap-2 rounded-[var(--radius-item)] border border-solid border-transparent bg-[var(--surface)] pl-1 pr-2.5 py-px transition-[background] duration-150 hover:border-[color:var(--line)] hover:bg-[color-mix(in_srgb,var(--fg)_7%,transparent)]"
           :class="
             topbarEditMode
               ? 'outline-dashed outline-1 outline-[color:color-mix(in_srgb,var(--accent)_60%,transparent)] [outline-offset:-2px]'
               : ''
           "
         >
-          <div class="cover cover-round grid w-[var(--topbar-avatar,28px)] h-[var(--topbar-avatar,28px)] flex-none place-items-center overflow-hidden !rounded-full bg-[var(--surface-2)] text-[color:var(--fg-dim)] [&_img]:w-full [&_img]:h-full [&_img]:object-cover">
+          <div class="grid size-[min(var(--topbar-avatar),calc(var(--topbar-height)-4px))] flex-none place-items-center overflow-hidden !rounded-full bg-[var(--surface-2)] text-[color:var(--fg-dim)] [&_img]:w-full [&_img]:h-full [&_img]:object-cover">
             <img
               v-if="avatarUrl"
               :src="avatarUrl"
@@ -132,13 +112,14 @@
           <Icon name="mingcute:down-line" :size="13" class="flex-none text-[color:var(--fg-faint)]" />
           <q-menu
             v-model="profileMenuOpen"
-            class="select-none overflow-x-hidden max-w-[268px] !rounded-[var(--radius)] border border-[color:var(--line)] bg-[var(--surface-2)] shadow-[var(--elev-1)]  "
+            :offset="[0, 6]"
+            class="select-none overflow-x-hidden max-w-[268px] !rounded-[var(--radius)] border border-solid border-[color:var(--line)] bg-[var(--surface-2)] shadow-[var(--elev-1)]"
             anchor="bottom right"
             self="top right"
           >
             <div class="w-[236px] p-[5px] min-w-[178px] max-w-[260px] overflow-x-hidden">
               <div class="flex min-w-0 items-center gap-[10px] pt-[7px] px-[8px] pb-[9px]">
-                <div class="cover grid w-[36px] h-[36px] flex-none place-items-center overflow-hidden !rounded-[calc(var(--radius)*1)] bg-[var(--surface-2)] text-[color:var(--fg-dim)] [&_img]:w-full [&_img]:h-full [&_img]:object-cover">
+                <div class="!rounded-[var(--art-radius)] grid w-[36px] h-[36px] flex-none place-items-center overflow-hidden !rounded-[calc(var(--radius)*1)] bg-[var(--surface-2)] text-[color:var(--fg-dim)] [&_img]:w-full [&_img]:h-full [&_img]:object-cover">
                   <img
                     v-if="avatarUrl"
                     :src="avatarUrl"
@@ -218,7 +199,7 @@
 
               <div
                 v-if="topbarEditMode"
-                class="mt-[5px] rounded-[calc(var(--radius)*0.6667)] border border-dashed border-[var(--line)] p-[6px]"
+                class="mt-[5px] rounded-[var(--radius-control)] border border-dashed border-[var(--line)] p-[6px]"
               >
                 <div
                   class="mb-[4px] flex items-center gap-[4px] text-[10px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]"
@@ -256,7 +237,7 @@
 
               <div
                 v-if="topbarEditMode"
-                class="mt-[4px] flex items-center justify-between gap-[6px] border-t border-[var(--line)] px-[6px] pt-[6px]"
+                class="border-0 border-solid mt-[4px] flex items-center justify-between gap-[6px] border-t border-[var(--line)] px-[6px] pt-[6px]"
               >
                 <button
                   type="button"
@@ -275,7 +256,7 @@
                   </button>
                   <button
                     type="button"
-                    class="h-[26px] px-[9px] border-0 rounded-[calc(var(--radius)*0.5)] bg-[var(--accent)] text-[color:#fff] text-[11px] font-[620] cursor-pointer transition-[filter] hover:brightness-110"
+                    class="h-[26px] px-[9px] border-0 rounded-[calc(var(--radius)*0.5)] bg-[var(--accent)] text-[color:var(--on-accent)] text-[11px] font-[620] cursor-pointer transition-[filter] hover:brightness-110"
                     @click="ui.finishEdit()"
                   >
                     Готово
@@ -287,6 +268,7 @@
         </div>
 
         <WindowControls
+          class="shrink-0"
           v-if="ui.settings.topbarShowWindowControls"
           :show-minimize="ui.settings.windowShowMinimize"
           :show-maximize="ui.settings.windowShowMaximize"
@@ -298,7 +280,7 @@
     <button
       v-if="!panels.hidden && !panels.mini && !ui.settings.topbarVisible"
       type="button"
-      class="fixed right-2 top-2 z-[2500] grid h-[26px] w-[26px] place-items-center rounded-[calc(var(--radius)*0.6667)] border border-[var(--line)] bg-[var(--surface)] text-[color:var(--fg-faint)] opacity-60 cursor-pointer transition-[opacity,color,background] duration-150 hover:opacity-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+      class="fixed right-2 top-2 z-[2500] grid h-[26px] w-[26px] place-items-center rounded-[var(--radius-control)] border border-solid border-[var(--line)] bg-[var(--surface)] text-[color:var(--fg-faint)] opacity-60 cursor-pointer transition-[opacity,color,background] duration-150 hover:opacity-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
       title="Показать верхнюю панель"
       @click="ui.set('topbarVisible', true)"
     >
@@ -312,11 +294,11 @@
       side="left"
       :width="ui.settings.sidebarWidth"
       :breakpoint="0"
-      class="sidebar select-none !bg-[var(--bg)] !border-r !border-[color:var(--line)]"
-      content-class="overflow-x-hidden pt-[14px]"
+      class="select-none !bg-[var(--secondary)] border-0 !border-r border-solid !border-[color:var(--line)]"
+      content-class="overflow-x-hidden"
     >
       <div
-        class="column full-height relative"
+        class="flex h-full flex-col relative"
         :class="{
           'outline-dashed outline-1 outline-[color:color-mix(in_srgb,var(--accent)_55%,transparent)] [outline-offset:-2px]':
             sidebarEditMode,
@@ -329,14 +311,41 @@
           @pointerdown.stop="startChromeResize($event)"
           @contextmenu.prevent
         />
-        <div class="pt-0.5 pb-1.5">
+        <div
+          @mousedown="startWindowDrag" @dblclick="toggleWindowMaximize"
+          class="flex items-center gap-1.5 h-[var(--topbar-height)] px-3.5 flex-none text-[18px] font-bold tracking-[-0.045em] whitespace-nowrap"
+          :class="
+            topbarEditMode
+              ? 'rounded-[var(--radius-control)] outline-dashed outline-1 outline-[color:color-mix(in_srgb,var(--accent)_55%,transparent)] outline-offset-[3px]'
+              : ''
+          "
+        >
+          <img
+            v-if="ui.settings.topbarShowLogo"
+            src="/icons/favicon-128x128.png"
+            alt=""
+            draggable="false"
+            class="h-[var(--topbar-logo,24px)] w-[var(--topbar-logo,24px)] select-none rounded-[calc(var(--radius)*0.5)]"
+          />
+          <span v-if="ui.settings.topbarLogoText">mashiro<span class="ml-1 align-top text-[13px] font-medium tracking-normal text-[color:var(--fg-dim)]">β</span></span>
+          <button type="button" class="ml-auto grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] border-0 bg-transparent text-[color:var(--fg-dim)] transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)]" aria-label="Настройки" @mousedown.stop @dblclick.stop @click="router.push('/settings')">
+            <Icon name="mingcute:settings-6-line" :size="17" />
+            <q-tooltip>Настройки</q-tooltip>
+          </button>
+        </div>
+
+        <div class="pt-1 pb-2 max-h-[48%] overflow-y-auto">
           <div
             v-for="item in nav"
             :key="item.to"
-            class="flex h-[34px] cursor-pointer items-center mx-3 my-0.5 gap-3 overflow-hidden rounded-[calc(var(--radius)*0.8333)] px-3 text-[calc(12px*var(--text-scale,1))] font-medium text-[color:var(--fg-dim)] transition-[background,color,opacity] duration-150 hover:bg-[color-mix(in_srgb,var(--fg)_7%,transparent)] hover:text-[color:var(--fg)]"
+            role="link"
+            :tabindex="sidebarEditMode ? -1 : 0"
+            :aria-current="route.path === item.to ? 'page' : undefined"
+            @keydown.enter.self.prevent="!sidebarEditMode && router.push(item.to)"
+            class="relative flex h-[calc(var(--track-height)-14px)] cursor-pointer items-center mx-2 my-0.5 gap-2.5 overflow-hidden rounded-[var(--radius-item)] px-3 text-[calc(12.5px*var(--text-scale,1))] font-medium text-[color:var(--fg-dim)] transition-[background,color,opacity] duration-150 hover:bg-[color-mix(in_srgb,var(--fg)_7%,transparent)] hover:text-[color:var(--fg)]"
             :class="[
               route.path === item.to
-                ? 'bg-[color-mix(in_srgb,var(--fg)_8%,transparent)] font-semibold text-[color:var(--fg)]'
+                ? 'bg-[var(--surface-2)] font-semibold !text-[color:var(--fg)] [&_svg]:text-[color:var(--accent)] before:absolute before:left-0 before:h-4 before:w-[3px] before:rounded-full before:bg-[var(--accent)]'
                 : '',
               sidebarEditMode
                 ? 'cursor-grab outline-dashed outline-1 outline-[color:color-mix(in_srgb,var(--accent)_38%,transparent)] active:cursor-grabbing'
@@ -392,7 +401,7 @@
 
           <div
             v-if="sidebarEditMode && hiddenNavItems.length"
-            class="mx-3 mt-2 rounded-[calc(var(--radius)*0.6667)] border border-dashed border-[var(--line)] p-[6px]"
+            class="mx-3 mt-2 rounded-[var(--radius-control)] border border-dashed border-[var(--line)] p-[6px]"
           >
             <div
               class="mb-[4px] flex items-center gap-[4px] text-[10px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]"
@@ -421,7 +430,7 @@
         />
 
         <div
-          class="flex items-center gap-2 px-5 pt-3 pb-2 text-[12px] font-semibold tracking-[-0.01em] text-[color:var(--fg-faint)]"
+          class="flex items-center gap-2 px-5 pt-3 pb-2 text-[10px] uppercase font-semibold tracking-[0.14em] text-[color:var(--fg-dim)]"
         >
           <span class="flex-1 min-w-0">Плейлисты</span>
           <span class="text-[color:var(--fg-faint)] text-[11px]">{{
@@ -433,7 +442,7 @@
           <div
             v-for="pl in sidebarPlaylists"
             :key="pl.kind"
-            class="flex min-w-0 flex-none cursor-pointer items-center gap-2.5 mx-2 my-px rounded-[calc(var(--radius)*0.8333)] px-3 py-[5px] text-[calc(13px*var(--text-scale,1))] transition-[background] duration-150 hover:bg-[color-mix(in_srgb,var(--fg)_7%,transparent)]"
+            class="flex min-w-0 flex-none cursor-pointer items-center gap-2.5 mx-2 my-px rounded-[var(--radius-item)] px-3 py-[5px] text-[calc(13px*var(--text-scale,1))] transition-[background] duration-150 hover:bg-[color-mix(in_srgb,var(--fg)_7%,transparent)]"
             :class="
               route.path === `/playlists/${pl.kind}`
                 ? 'bg-[color-mix(in_srgb,var(--fg)_8%,transparent)]'
@@ -442,8 +451,7 @@
             @click="sidebarEditMode ? undefined : router.push(`/playlists/${pl.kind}`)"
           >
             <div
-              class="cover flex items-center justify-center flex-none overflow-hidden rounded-[calc(var(--radius)*0.8333)] bg-[var(--surface-2)] [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
-              style="width: 30px; height: 30px; border-radius: 7px"
+              v-if="ui.settings.showPlaylistCovers" class="!rounded-[var(--art-radius)] flex items-center justify-center flex-none overflow-hidden rounded-[var(--radius-item)] bg-[var(--surface-2)] [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block w-[30px] h-[30px]"
             >
               <img
                 loading="lazy"
@@ -458,7 +466,7 @@
                 class="text-[color:var(--fg-faint)]"
               />
             </div>
-            <div class="col" style="min-width: 0">
+            <div class="min-w-0 flex-1 min-w-[0]">
               <div v-copyable class="truncate text-[calc(13px*var(--text-scale,1))]">{{ pl.title }}</div>
             </div>
             <Icon
@@ -469,10 +477,10 @@
             />
             <span v-else class="text-[color:var(--fg-faint)] text-[calc(11px*var(--text-scale,1))]">{{ pl.track_count }}</span>
 
-            <q-menu context-menu touch-position class="select-none overflow-x-hidden max-w-[268px] !rounded-[var(--radius)] border border-[color:var(--line)] bg-[var(--surface-2)] shadow-[var(--elev-1)]  ">
-              <div class="p-[4px] min-w-[178px] max-w-[260px] overflow-x-hidden" style="min-width: 196px">
+            <q-menu context-menu touch-position class="select-none overflow-x-hidden max-w-[268px] !rounded-[var(--radius)] border border-solid border-[color:var(--line)] bg-[var(--surface-2)] shadow-[var(--elev-1)]">
+              <div class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[196px]">
                 <div
-                  class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis select-none [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                  class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis select-none [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
                   v-close-popup
                   @click="library.togglePin(pl.kind)"
                 >
@@ -489,7 +497,7 @@
                   }}</span>
                 </div>
                 <div
-                  class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis select-none [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                  class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis select-none [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
                   v-close-popup
                   @click="sidebarEditMode ? undefined : router.push(`/playlists/${pl.kind}`)"
                 >
@@ -498,7 +506,7 @@
                 </div>
                 <div class="h-[1px] mx-[6px] my-[4px] bg-[var(--line)]" />
                 <div
-                  class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis select-none [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                  class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis select-none [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
                   v-close-popup
                   @click="library.toggleHidden(pl.kind)"
                 >
@@ -534,7 +542,7 @@
               </span>
               <span class="flex-1">Скрытые</span>
               <span
-                class="flex-none rounded-[calc(var(--radius)*0.5833)] bg-[var(--surface-2)] px-1.5 text-[10px] font-semibold text-[color:var(--fg-dim)]"
+                class="flex-none rounded-[var(--radius-control)] bg-[var(--surface-2)] px-1.5 text-[10px] font-semibold text-[color:var(--fg-dim)]"
                 >{{ library.hiddenPlaylists.length }}</span
               >
             </button>
@@ -542,7 +550,7 @@
             <div
               v-for="pl in showHidden ? library.hiddenPlaylists : []"
               :key="`hidden-${pl.kind}`"
-              class="opacity-60 flex min-w-0 flex-none cursor-pointer items-center gap-2.5 mx-2 my-px rounded-[calc(var(--radius)*0.8333)] px-3 py-[5px] text-[calc(13px*var(--text-scale,1))] transition-[background,opacity] duration-150 hover:bg-[color-mix(in_srgb,var(--fg)_7%,transparent)] hover:opacity-100"
+              class="opacity-60 flex min-w-0 flex-none cursor-pointer items-center gap-2.5 mx-2 my-px rounded-[var(--radius-item)] px-3 py-[5px] text-[calc(13px*var(--text-scale,1))] transition-[background,opacity] duration-150 hover:bg-[color-mix(in_srgb,var(--fg)_7%,transparent)] hover:opacity-100"
               :class="
                 route.path === `/playlists/${pl.kind}`
                   ? 'bg-[color-mix(in_srgb,var(--fg)_8%,transparent)]'
@@ -551,8 +559,7 @@
               @click="sidebarEditMode ? undefined : router.push(`/playlists/${pl.kind}`)"
             >
               <div
-                class="cover flex items-center justify-center flex-none overflow-hidden rounded-[calc(var(--radius)*0.8333)] bg-[var(--surface-2)] [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
-                style="width: 30px; height: 30px; border-radius: 7px"
+                v-if="ui.settings.showPlaylistCovers" class="!rounded-[var(--art-radius)] flex items-center justify-center flex-none overflow-hidden rounded-[var(--radius-item)] bg-[var(--surface-2)] [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block w-[30px] h-[30px]"
               >
                 <img
                   loading="lazy"
@@ -567,12 +574,12 @@
                   class="text-[color:var(--fg-faint)]"
                 />
               </div>
-              <div class="col" style="min-width: 0">
+              <div class="min-w-0 flex-1 min-w-[0]">
                 <div v-copyable class="truncate text-[calc(13px*var(--text-scale,1))]">{{ pl.title }}</div>
               </div>
               <button
                 type="button"
-                class="flex w-[22px] h-[22px] flex-none items-center justify-center rounded-[calc(var(--radius)*0.5)] border-0 p-0 text-[color:var(--fg-faint)] cursor-pointer appearance-none transition-[background,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+                class="flex w-[22px] h-[22px] flex-none items-center justify-center rounded-[calc(var(--radius)*0.5)] border-0 p-0 text-[color:var(--fg-faint)] cursor-pointer appearance-none transition-[background,color] duration-200 ease-out hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
                 title="Вернуть в коллекцию"
                 @click.stop="library.toggleHidden(pl.kind)"
               >
@@ -583,7 +590,7 @@
 
           <div
             v-if="!library.playlists.length"
-            class="text-[color:var(--fg-faint)] text-[calc(12px*var(--text-scale,1))] q-px-lg q-py-sm"
+            class="text-[color:var(--fg-faint)] text-[calc(12px*var(--text-scale,1))] px-6 py-2"
           >
             Пусто
           </div>
@@ -594,15 +601,16 @@
     <q-drawer
       v-if="!panels.hidden && !panels.mini"
       v-model="rightPanel"
+      :overlay="$q.screen.width < 1200"
       side="right"
       :width="300"
       :breakpoint="0"
-      class="rightbar !bg-[var(--bg)] border-l border-[var(--line)]"
+      class="border-0 border-solid !bg-[var(--secondary)] border-l border-[var(--line)]"
       content-class="overflow-x-hidden"
     >
-      <div class="column full-height" style="overflow: hidden">
+      <div class="flex flex-col h-full overflow-hidden">
         <div
-          class="flex-none px-4 pt-3.5 pb-1.5 text-[12px] font-semibold tracking-[-0.01em] text-[color:var(--fg-faint)]"
+          class="flex-none px-4 pt-3.5 pb-1.5 text-[10px] uppercase font-semibold tracking-[0.14em] text-[color:var(--fg-dim)]"
         >
           Сейчас играет
         </div>
@@ -612,8 +620,7 @@
           class="min-w-0 flex-none px-4 pt-0.5 pb-2.5"
         >
           <div
-            class="cover flex items-center justify-center flex-none overflow-hidden rounded-[calc(var(--radius)*0.8333)] bg-[var(--surface-2)] [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
-            style="width: 100%; height: 268px; border-radius: 12px"
+            class="!rounded-[var(--art-radius)] flex items-center justify-center flex-none overflow-hidden rounded-[var(--radius-item)] bg-[var(--surface-2)] [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block w-[min(100%,32vh)] mx-auto aspect-square"
           >
             <img
               loading="lazy"
@@ -623,7 +630,7 @@
             />
             <Icon v-else name="mingcute:music-line" :size="30" class="text-[color:var(--fg-faint)]" />
           </div>
-          <div class="q-mt-md text-[calc(15px*var(--text-scale,1))] font-semibold truncate">
+          <div class="mt-4 text-[calc(15px*var(--text-scale,1))] font-semibold truncate">
             <TrackTitle :track="player.current" />
           </div>
           <div class="text-[color:var(--fg-dim)] text-[calc(13px*var(--text-scale,1))] overflow-hidden [display:-webkit-box] [-webkit-line-clamp:2] [-webkit-box-orient:vertical]">
@@ -638,7 +645,7 @@
         </div>
 
         <div
-          class="flex-none flex items-center gap-2 px-4 pt-3 pb-1.5 text-[12px] font-semibold tracking-[-0.01em] text-[color:var(--fg-faint)]"
+          class="flex-none flex items-center gap-2 px-4 pt-3 pb-1.5 text-[10px] uppercase font-semibold tracking-[0.14em] text-[color:var(--fg-dim)]"
         >
           <span class="flex-1 min-w-0">Очередь</span>
           <SaveQueueButton />
@@ -651,7 +658,7 @@
           <button
             v-if="queueItems.length"
             type="button"
-            class="inline-flex items-center justify-center flex-none w-[22px] h-[22px] p-0 border-0 rounded-[calc(var(--radius)*0.5)] cursor-pointer select-none transition-[background,color,opacity] duration-[140ms] ease-[ease] hover:bg-[var(--hover)]"
+            class="inline-flex items-center justify-center flex-none w-[22px] h-[22px] p-0 border-0 rounded-[calc(var(--radius)*0.5)] cursor-pointer select-none transition-[background,color,opacity] duration-200 ease-out hover:bg-[var(--hover)]"
             :class="followCurrent ? 'text-[color:var(--fg-dim)] opacity-50' : 'text-[color:var(--accent,_#fa2d48)]'"
             title="Пролистать к текущему треку"
             @click="locateCurrent"
@@ -668,7 +675,7 @@
           <div
             v-for="item in queueItems"
             :key="`${item.track.id}-${item.index}`"
-            class="flex min-w-0 max-w-full flex-none cursor-pointer items-center gap-2.5 mx-2 my-px rounded-[calc(var(--radius)*0.8333)] px-2 py-1.5 text-[calc(13px*var(--text-scale,1))] transition-[background,opacity] duration-150 hover:bg-[color-mix(in_srgb,var(--fg)_7%,transparent)]"
+            class="flex min-w-0 max-w-full flex-none cursor-pointer items-center gap-2.5 mx-2 my-px rounded-[var(--radius-item)] px-2 py-1.5 text-[calc(13px*var(--text-scale,1))] transition-[background,opacity] duration-150 hover:bg-[color-mix(in_srgb,var(--fg)_7%,transparent)]"
             :class="{
               'bg-[var(--surface-2)]': item.index === player.index,
               'opacity-50': item.index < player.index,
@@ -677,8 +684,7 @@
             @click="jumpTo(item.index)"
           >
             <div
-              class="cover flex items-center justify-center flex-none overflow-hidden rounded-[calc(var(--radius)*0.8333)] bg-[var(--surface-2)] [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
-              style="width: 30px; height: 30px; border-radius: 7px"
+              class="!rounded-[var(--art-radius)] flex items-center justify-center flex-none overflow-hidden rounded-[var(--radius-item)] bg-[var(--surface-2)] [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block w-[30px] h-[30px]"
             >
               <img
                 loading="lazy"
@@ -719,7 +725,7 @@
             <TrackMenu :context-menu="true" :track="item.track" />
           </div>
 
-          <div v-if="!queueItems.length" class="text-[color:var(--fg-faint)] text-[calc(12px*var(--text-scale,1))] q-px-md q-py-sm">
+          <div v-if="!queueItems.length" class="text-[color:var(--fg-faint)] text-[calc(12px*var(--text-scale,1))] px-4 py-2">
             Очередь пуста
           </div>
         </q-scroll-area>
@@ -728,7 +734,7 @@
 
     <q-page-container
       v-if="!panels.hidden && !panels.mini"
-      style="position: relative"
+      class="relative"
     >
       <div v-if="auth.reconnecting" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-[var(--surface-2)] shadow-lg text-sm" role="status">
         {{ auth.error || "Подключаемся к Яндекс Музыке…" }}
@@ -742,13 +748,13 @@
         <button :disabled="library.recovering" @click="library.rememberChange(library.pendingChanges[0].kind)">Забыть</button>
       </div>
       <router-view v-slot="{ Component, route: current }">
-        <Transition name="page" mode="out-in">
+        <Transition enter-active-class="transition-[opacity,transform] duration-[240ms] ease-out" leave-active-class="transition-opacity duration-150 ease-in" enter-from-class="opacity-0 translate-y-1" leave-to-class="opacity-0" mode="out-in">
           <component :is="Component" :key="current.fullPath + (current.name === 'local' ? '' : auth.profile?.uid ?? 0)" />
         </Transition>
       </router-view>
       <LyricsPanel
         v-if="lyricsVisible"
-        :style="player.lyricsFullscreen ? undefined : lyricsBox"
+        :class="player.lyricsFullscreen ? '' : ['top-[var(--header-space)] bottom-[var(--player-height)] left-[var(--sidebar-width)]', rightPanel && $q.screen.width >= 1200 ? 'right-[300px]' : 'right-0']"
       />
     </q-page-container>
 
@@ -757,7 +763,7 @@
     <q-footer
       v-if="!panels.hidden && !panels.mini"
       :class="ui.settings.playerEditMode ? '!z-[2600]' : ''"
-      style="background: var(--bg); border-top: 1px solid var(--line)"
+      class="border-0 !bg-[var(--player-bg)] !text-[color:var(--fg)] border-t border-solid border-[color:var(--line)]"
     >
       <PlayerBar />
     </q-footer>
@@ -1086,12 +1092,7 @@ watch(
 
 const lyricsVisible = computed(() => player.showLyrics && !!player.current);
 
-const lyricsBox = computed(() => ({
-  top: ui.settings.topbarVisible ? "var(--topbar-height, 46px)" : "0px",
-  bottom: "var(--player-height, 78px)",
-  left: `${ui.settings.sidebarWidth}px`,
-  right: rightPanel.value ? "300px" : "0px",
-}));
+
 
 const nav = computed(() =>
   (ui.settings.sidebarItems || [])

@@ -260,12 +260,14 @@
         </div>
       </SettingsRow>
     </SettingsCard>
+    <AppearanceStudio />
   </SettingsSection>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
+import AppearanceStudio from "@/components/layout/AppearanceStudio.vue";
 import ColorField from "@/components/settings/ColorField.vue";
 import SettingsCard from "@/components/settings/SettingsCard.vue";
 import SettingsRow from "@/components/settings/SettingsRow.vue";

@@ -1,16 +1,10 @@
 <template>
   <div
     v-if="neuro.item && barHidden"
-    class="fixed z-[60] left-[max(14px,var(--neuro-left,14px))] bottom-[84px] flex max-w-[560px] min-w-0 items-center gap-3 rounded-[calc(var(--radius)*1.1667)] border border-[color:var(--line)] bg-[var(--surface)] p-[8px] pr-[10px] shadow-[0_18px_44px_-20px_rgba(0,0,0,0.65)]"
-    :style="{
-      '--neuro-left':
-        typeof ui.settings.sidebarWidth === 'number'
-          ? `${ui.settings.sidebarWidth + 14}px`
-          : '14px',
-    }"
+    class="fixed z-[60] left-[calc(var(--sidebar-width)+14px)] bottom-[calc(var(--player-height)+10px)] flex max-w-[560px] min-w-0 items-center gap-3 rounded-[var(--radius-card)] border border-solid border-[color:var(--line)] bg-[var(--surface)] p-[8px] pr-[10px] shadow-[0_18px_44px_-20px_rgba(0,0,0,0.65)]"
   >
     <div
-      class="relative h-[48px] w-[48px] flex-none overflow-hidden rounded-[calc(var(--radius)*0.8333)] bg-[var(--surface-2)]"
+      class="relative h-[48px] w-[48px] flex-none overflow-hidden rounded-[var(--radius-item)] bg-[var(--surface-2)]"
     >
       <img
         v-if="neuro.stream?.cover_url"
@@ -27,7 +21,7 @@
     </div>
 
     <div class="min-w-0 flex-1">
-      <div class="truncate text-[13px] font-semibold" style="color: var(--fg)">
+      <div class="truncate text-[13px] font-semibold text-[color:var(--fg)]">
         {{ neuro.stream?.title || neuro.item.title }}
       </div>
       <div class="truncate text-[11.5px] text-[color:var(--fg-faint)]">

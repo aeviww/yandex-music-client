@@ -1,6 +1,7 @@
 <template>
   <span
     v-copyable
+    class="transition-colors duration-150 hover:underline-offset-4"
     :class="
       albumId
         ? 'cursor-pointer hover:text-[color:var(--accent)] hover:underline'

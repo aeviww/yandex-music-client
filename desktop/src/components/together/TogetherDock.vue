@@ -2,9 +2,9 @@
   <div
     v-if="together.active && ui.settings.togetherShowDock"
     ref="root"
-    class="fixed z-[2800] overflow-hidden border border-[color:var(--line)] bg-[var(--surface)] select-none"
+    class="fixed z-[2800] overflow-hidden border border-solid border-[color:var(--line)] bg-[var(--surface)] select-none data-[x]:!left-[attr(data-x_px)] data-[y]:!top-[attr(data-y_px)] data-[y]:!bottom-auto"
     :class="{
-      'bottom-[8px] left-[8px] w-auto rounded-[calc(var(--radius)*0.8333)]': panels.mini,
+      'bottom-[8px] left-[8px] w-auto rounded-[var(--radius-item)]': panels.mini,
       'bottom-[96px] left-[16px] rounded-[var(--radius)]': !panels.mini,
       'w-[320px]': open && !panels.mini,
       'w-[268px]': !open && !panels.mini,
@@ -13,7 +13,7 @@
       'shadow-[0_24px_60px_var(--shadow-strong)] opacity-[0.96]': dragging,
       'shadow-[0_18px_40px_var(--shadow-soft)]': !dragging,
     }"
-    :style="style"
+    :data-x="place?.x" :data-y="place?.y"
   >
     <div
       class="flex w-full items-center text-[color:var(--fg)] touch-none hover:bg-[var(--hover)]"
@@ -60,7 +60,7 @@
 
     <div
       v-if="open"
-      class="flex flex-col gap-[10px] px-[12px] pt-[4px] pb-[12px] border-t border-[color:var(--line)]"
+      class="border-0 border-solid flex flex-col gap-[10px] px-[12px] pt-[4px] pb-[12px] border-t border-[color:var(--line)]"
     >
       <div v-if="showCode" class="flex items-center gap-[8px] pt-[8px] text-[12px]">
         <span class="flex-none text-[color:var(--fg-faint)]">{{ codeLabel }}</span>
@@ -129,7 +129,7 @@
 
       <div class="flex gap-[8px]">
         <button
-          class="flex-1 px-[8px] py-[7px] border border-[color:var(--line)] rounded-[calc(var(--radius)*0.7)] bg-[var(--surface-2)] text-[color:var(--fg)] text-[12px] cursor-pointer hover:bg-[var(--hover)]"
+          class="flex-1 px-[8px] py-[7px] border border-solid border-[color:var(--line)] rounded-[calc(var(--radius)*0.7)] bg-[var(--surface-2)] text-[color:var(--fg)] text-[12px] cursor-pointer hover:bg-[var(--hover)]"
           type="button"
           @click="openSettings"
         >
@@ -137,7 +137,7 @@
         </button>
         <button
           type="button"
-          class="flex-1 px-[8px] py-[7px] border border-[color:var(--line)] rounded-[calc(var(--radius)*0.7)] bg-[var(--surface-2)] text-[color:var(--accent)] text-[12px] cursor-pointer hover:bg-[var(--hover)]"
+          class="flex-1 px-[8px] py-[7px] border border-solid border-[color:var(--line)] rounded-[calc(var(--radius)*0.7)] bg-[var(--surface-2)] text-[color:var(--accent)] text-[12px] cursor-pointer hover:bg-[var(--hover)]"
           :disabled="together.busy"
           @click="together.leave()"
         >
@@ -192,16 +192,6 @@ const nowPlaying = computed(() =>
   player.current ? player.current.title : "ничего не играет",
 );
 
-const style = computed(() =>
-  place.value
-    ? {
-        left: `${place.value.x}px`,
-        top: `${place.value.y}px`,
-        right: "auto",
-        bottom: "auto",
-      }
-    : undefined,
-);
 
 onMounted(() => {
   void together.init();
@@ -273,4 +263,3 @@ function openSettings() {
   void router.push({ path: "/settings", query: { section: "together" } });
 }
 </script>
-

@@ -1,16 +1,16 @@
 <template>
-  <div class="flex h-[calc(100vh_-_52px_-_var(--player-height,_78px))] flex-col px-[var(--page-padding)] py-0 !min-h-0 !overflow-hidden">
-    <div class="flex items-end justify-between gap-[16px] min-w-0 pt-[var(--page-top-gap)] px-0 pb-[14px] max-[1024px]:flex-col max-[1024px]:items-start max-[1024px]:gap-[14px]">
+  <div class="flex h-[calc(100dvh_-_var(--header-space)_-_var(--player-height)_-_1px)] flex-col px-[var(--page-padding)] py-0 !min-h-0 !overflow-hidden">
+    <div class="flex items-end justify-between gap-[16px] min-w-0 pt-[var(--page-top-gap)] px-0 pb-[14px] max-[1024px]:gap-4">
       <div>
-        <div class="text-[calc(30px*var(--text-scale,1))] font-semibold tracking-[-0.03em] leading-[1.15]">Поиск по библиотеке</div>
+        <div class="text-[length:var(--page-title)] font-semibold tracking-[-0.045em] leading-[1.12]">Поиск по библиотеке</div>
         <p class="mt-[6px] mx-0 mb-0 text-[color:var(--fg-faint)] text-[calc(13px*var(--text-scale,1))]">
           {{ index.length }} уникальных треков из
           {{ sources.length }} источников
           <span v-if="loading"> - загружаю {{ done }}/{{ total }}…</span>
         </p>
       </div>
-      <router-link to="/local" class="text-[var(--accent)] py-2">Музыка на компьютере</router-link>
-      <button class="inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] py-0 border border-[color:var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none" :disabled="loading" @click="reload(true)">
+      <router-link to="/local" class="!text-[color:var(--accent)] text-[13px] py-2 hover:!underline">Музыка на компьютере</router-link>
+      <button class="inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] py-0 border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none" :disabled="loading" @click="reload(true)">
         Обновить
       </button>
     </div>
@@ -18,13 +18,13 @@
     <div class="flex flex-auto flex-col min-h-0 overflow-hidden">
       <div
         ref="toolsRef"
-        class="flex-none min-h-0 will-change-transform"
-        :style="toolsStyle"
+        class="flex-none min-h-0 will-change-transform translate-y-[calc(attr(data-offset_px)*-1)] mb-[calc(attr(data-offset_px)*-1)]"
+        :data-offset="toolsOffset"
       >
         <div class="flex flex-col gap-[10px] pb-[10px]">
           <input
             v-model="query"
-            class="w-full !h-[38px] flex items-center gap-[8px] px-[12px] py-0 rounded-[calc(var(--radius)*0.8333)] bg-[var(--surface)] border border-transparent transition-[border-color,background] duration-[140ms] focus-within:border-[color:color-mix(in_srgb,var(--fg)_22%,transparent)] focus-within:bg-[var(--surface-2)] [&_input]:flex-1 [&_input]:min-w-0 [&_input]:border-0 [&_input]:bg-transparent [&_input]:outline-none [&_input]:text-[color:var(--fg)] [&_input]:text-[13px] [&_input::placeholder]:text-[color:var(--fg-faint)] [&_select]:w-full [&_select]:border-0 [&_select]:bg-transparent [&_select]:outline-none [&_select]:text-[color:var(--fg)] [&_select]:text-[13px] [&_select]:cursor-pointer"
+            class="w-full !h-11 flex items-center gap-[8px] px-[12px] py-0 rounded-[var(--radius-item)] bg-[var(--surface)] border border-solid border-transparent transition-[border-color,background] duration-[140ms] focus-within:border-[color:color-mix(in_srgb,var(--fg)_22%,transparent)] focus-within:bg-[var(--surface-2)] [&_input]:flex-1 [&_input]:min-w-0 [&_input]:border-0 [&_input]:bg-transparent [&_input]:outline-none [&_input]:text-[color:var(--fg)] [&_input]:text-[13px] [&_input::placeholder]:text-[color:var(--fg-faint)] [&_select]:w-full [&_select]:border-0 [&_select]:bg-transparent [&_select]:outline-none [&_select]:text-[color:var(--fg)] [&_select]:text-[13px] [&_select]:cursor-pointer"
             placeholder="Название, исполнитель или альбом…"
           />
 
@@ -33,9 +33,9 @@
 
             <FilterSelect v-model="artist" :options="artistOptions" />
 
-            <FilterSelect v-model="sort" :options="sortOptions" />
+            <SortMenu v-model="sort" :options="sortOptions" />
 
-            <label class="flex flex-col gap-[2px] min-w-[190px]">
+            <label class="flex flex-col gap-[2px] min-w-[clamp(100px,14vw,190px)]">
               <span class="text-[color:var(--fg-faint)] text-[calc(12px*var(--text-scale,1))]">
                 Длительность: {{ minMinutes }}-{{ maxMinutes }} мин
               </span>
@@ -50,7 +50,7 @@
             </label>
 
             <button
-              class="inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] py-0 border border-[color:var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
+              class="inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] py-0 border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
               :class="
                 onlyLiked
                   ? 'border-[color:var(--accent)] text-[color:var(--fg)]'
@@ -60,14 +60,14 @@
             >
               Только любимые
             </button>
-            <button class="inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] py-0 border border-[color:var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none" @click="resetFilters">Сбросить</button>
+            <button class="inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] py-0 border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none" @click="resetFilters">Сбросить</button>
           </div>
         </div>
 
         <div class="flex items-center gap-[10px] pb-[8px]">
           <span class="text-[color:var(--fg-faint)] text-[calc(12px*var(--text-scale,1))]">Найдено треков: {{ results.length }}</span>
           <button
-            class="inline-flex items-center justify-center gap-[7px] h-[34px] px-[18px] py-0 border-0 rounded-[calc(var(--radius)*0.6667)] bg-[var(--accent)] text-white text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-opacity duration-[120ms] hover:opacity-[0.85] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
+            class="inline-flex items-center justify-center gap-[7px] h-[34px] px-[18px] py-0 border-0 rounded-[var(--radius-control)] bg-[var(--accent)] text-[color:var(--on-accent)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-opacity duration-[120ms] hover:opacity-[0.85] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
             :disabled="!results.length"
             @click="playAll(0)"
           >
@@ -80,11 +80,11 @@
       class="flex-auto min-h-0 overflow-y-auto overscroll-contain pb-[20px]"
       @scroll="onListScroll"
     >
-      <div v-if="loading && !index.length" class="row justify-center q-py-xl">
+      <div v-if="loading && !index.length" class="flex flex-wrap justify-center py-10">
         <q-spinner size="24px" color="grey-6" />
       </div>
 
-      <div v-else-if="!results.length" class="q-pa-md text-[color:var(--fg-faint)] text-[calc(13px*var(--text-scale,1))]">
+      <div v-else-if="!results.length" class="p-4 text-[color:var(--fg-faint)] text-[calc(13px*var(--text-scale,1))]">
         Ничего не нашлось. Попробуй другой запрос или сбрось фильтры.
       </div>
 
@@ -99,11 +99,11 @@
             "
             @dblclick="playAll(i)"
           >
-            <div class="cover w-[36px] h-[36px] rounded-[calc(var(--radius)*0.6667)] flex-none overflow-hidden bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block" @click="playAll(i)">
+            <div class="!rounded-[var(--art-radius)] w-[36px] h-[36px] rounded-[var(--radius-control)] flex-none overflow-hidden bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block" @click="playAll(i)">
               <img v-if="item.cover_url" :src="item.cover_url" loading="lazy" />
               <Icon v-else name="mingcute:music-line" :size="15" class="text-[color:var(--fg-faint)]" />
             </div>
-            <div class="col" style="min-width: 0" @click="playAll(i)">
+            <div class="min-w-0 flex-1 min-w-[0]"  @click="playAll(i)">
               <div class="truncate text-[calc(13px*var(--text-scale,1))]"><TrackTitle :track="item" /></div>
               <div class="text-[color:var(--fg-faint)] text-[calc(11px*var(--text-scale,1))] truncate">
                 <ArtistsLine :artists="item.artists" :limit="2" />
@@ -116,12 +116,12 @@
               @click.stop
             >
               {{ sourceOf(item.id) }}
-              <q-menu class="bg-[var(--surface-2)] border border-[var(--line)] rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)] " anchor="bottom middle" self="top middle">
-                <div class="p-[4px] min-w-[178px] max-w-[260px] overflow-x-hidden" style="min-width: 220px">
+              <q-menu class="bg-[var(--surface-2)] border border-solid border-[var(--line)] rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]" anchor="bottom middle" self="top middle">
+                <div class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[220px]">
                   <div
                     v-for="src in sourceMap.get(item.id)"
                     :key="src"
-                    class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                    class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
                     v-close-popup
                     @click="openSource(src, item.id)"
                   >
@@ -135,7 +135,7 @@
             <span class="text-[color:var(--fg-faint)] text-[calc(12px*var(--text-scale,1))]">
               {{ formatDuration(item.duration_ms || 0) }}
             </span>
-            <div class="flex items-center justify-center text-[color:var(--fg-faint)] cursor-pointer p-0 border-0 appearance-none transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] w-[30px] h-[30px] rounded-[calc(var(--radius)*0.6667)]">
+            <div class="flex items-center justify-center text-[color:var(--fg-faint)] cursor-pointer p-0 border-0 appearance-none transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] w-[30px] h-[30px] rounded-[var(--radius-control)]">
               <Icon name="mingcute:more-2-fill" :size="17" />
               <TrackMenu :track="item" />
             </div>
@@ -149,6 +149,7 @@
 </template>
 
 <script setup lang="ts">
+import SortMenu from "@/components/common/SortMenu.vue";
 import { computed, onMounted, ref } from "vue";
 import { Notify } from "quasar";
 import { useRouter } from "vue-router";
@@ -188,14 +189,6 @@ const duration = ref({ min: 0, max: 20 });
 const toolsRef = ref<HTMLElement | null>(null);
 const toolsOffset = ref(0);
 
-const toolsStyle = computed(() => {
-  const offset = toolsOffset.value;
-  if (!offset) return undefined;
-  return {
-    transform: `translateY(-${offset}px)`,
-    marginBottom: `-${offset}px`,
-  };
-});
 
 function onListScroll(event: Event) {
   const target = event.target as HTMLElement | null;
@@ -238,10 +231,10 @@ const artistOptions = computed(() => [
 ]);
 
 const sortOptions = [
-  { value: "title", label: "По названию" },
-  { value: "artist", label: "По исполнителю" },
-  { value: "shortest", label: "Сначала короткие" },
-  { value: "longest", label: "Сначала длинные" },
+  { id: "title", label: "По названию" },
+  { id: "artist", label: "По исполнителю" },
+  { id: "shortest", label: "Сначала короткие" },
+  { id: "longest", label: "Сначала длинные" },
 ];
 
 const results = computed(() => {
