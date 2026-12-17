@@ -2,56 +2,34 @@
   <q-page class="flex flex-col h-[calc(100dvh_-_var(--header-space)_-_var(--player-height)_-_1px)] !min-h-0 !p-0 !overflow-hidden">
     <div class="flex-auto min-h-0 overscroll-contain overflow-x-hidden overflow-y-auto">
       <div class="mx-auto flex w-full max-w-[1160px] flex-col gap-[var(--space)] px-[var(--page-padding)] pb-10 pt-[var(--page-top-gap)]">
-        <header class="relative isolate flex min-h-[clamp(196px,31vh,288px)] items-center overflow-hidden rounded-[var(--radius-panel)] bg-[var(--surface)]">
-          <div class="pointer-events-none absolute inset-y-0 -right-[6%] w-[75%]">
-            <WaveBackdrop :artwork="coverUrl" :playing="player.waveActive && player.isPlaying" />
-          </div>
-          <div class="relative z-10 flex min-w-0 flex-1 flex-col items-start py-6 pl-[clamp(20px,3vw,42px)]">
-            <div class="mb-3 flex max-w-full items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.13em] text-[color:var(--accent)]">
-              <Icon name="mingcute:wave-line" :size="17" class="shrink-0" />
-              <span class="truncate">{{ player.waveActive ? stationName : "Персональная станция" }}</span>
-            </div>
-            <Transition mode="out-in" enter-active-class="transition duration-300 ease-out" leave-active-class="transition-opacity duration-150" enter-from-class="translate-y-1 opacity-0" leave-to-class="opacity-0">
-              <div :key="player.waveActive ? player.current?.id : 'idle'" class="w-full min-w-0">
-                <h1 class="m-0 line-clamp-2 break-words text-[length:var(--release-title)] font-semibold leading-[1.12] tracking-[-0.04em]">
-                  {{ player.waveActive ? currentTitle : stationName }}
-                </h1>
-                <div class="mt-1.5 truncate text-[calc(13px*var(--text-scale,1))] text-[color:var(--fg-dim)]">
-                  <ArtistsLine v-if="player.waveActive" :artists="player.current?.artists ?? []" :limit="3" />
-                  <span v-else>{{ activeStation?.description || "Музыка по твоему вкусу" }}</span>
-                </div>
+        <header class="relative isolate flex h-[clamp(220px,36vh,370px)] shrink-0 items-center justify-center">
+          <WaveBackdrop :artwork="coverUrl" :playing="player.isPlaying" />
+          <h1 class="relative m-0 min-w-0 max-w-[86%] text-[length:var(--release-title)] font-semibold leading-tight tracking-[-0.035em]">
+            <button type="button" class="group flex max-w-full items-center gap-2.5 border-0 bg-transparent p-2 text-inherit transition-transform duration-300 ease-out hover:scale-[1.035] active:scale-95 disabled:opacity-70" :disabled="player.loading" :aria-label="primaryLabel + ' · ' + stationName" @click="onPrimary">
+              <q-spinner v-if="player.loading" size="1em" />
+              <Icon v-else :name="primaryIcon" :size="32" class="shrink-0" />
+              <span class="truncate">{{ stationName }}</span>
+            </button>
+          </h1>
+          <div v-if="player.waveActive && player.current" class="absolute inset-x-0 bottom-[9%] flex items-center justify-center gap-2">
+            <div class="flex min-w-0 max-w-[52%] items-center gap-2.5">
+              <img v-if="coverUrl" :src="coverUrl" alt="" class="size-8 shrink-0 rounded-[var(--art-radius)] object-cover" />
+              <div class="min-w-0 text-xs leading-4">
+                <div class="truncate font-medium">{{ currentTitle }}</div>
+                <div class="truncate text-[color:var(--fg-dim)]"><ArtistsLine :artists="player.current.artists" :limit="3" /></div>
               </div>
-            </Transition>
-            <div class="mt-5 flex items-center gap-2">
-              <button type="button" class="flex h-9 items-center gap-2 rounded-full border-0 bg-[var(--accent)] px-4 text-[13px] font-semibold text-[color:var(--on-accent)] transition-transform duration-200 hover:scale-[1.03] active:scale-95 disabled:opacity-70" :disabled="player.loading" @click="onPrimary">
-                <q-spinner v-if="player.loading" size="15px" />
-                <Icon v-else :name="primaryIcon" :size="16" />
-                {{ primaryLabel }}
+              <TrackMenu :context-menu="true" :track="player.current" />
+            </div>
+            <div class="flex shrink-0 items-center">
+              <button type="button" class="grid size-8 place-items-center rounded-full border-0 text-[color:var(--fg-dim)] transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)] aria-pressed:text-[color:var(--accent)]" :aria-pressed="liked" :title="liked ? 'Убрать из избранного' : 'Нравится'" @click="player.like()">
+                <Icon :name="liked ? 'mingcute:heart-fill' : 'mingcute:heart-line'" :size="17" />
               </button>
-              <template v-if="player.waveActive">
-                <button type="button" class="grid size-8 place-items-center rounded-full border-0 text-[color:var(--fg-dim)] transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)] aria-pressed:text-[color:var(--accent)]" :aria-pressed="liked" :title="liked ? 'Убрать из избранного' : 'Нравится'" @click="player.like()">
-                  <Icon :name="liked ? 'mingcute:heart-fill' : 'mingcute:heart-line'" :size="17" />
-                </button>
-                <button type="button" class="grid size-8 place-items-center rounded-full border-0 text-[color:var(--fg-dim)] transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)]" title="Не нравится" @click="player.dislike()">
-                  <Icon name="mingcute:heart-crack-line" :size="16" />
-                </button>
-                <button type="button" class="grid size-8 place-items-center rounded-full border-0 text-[color:var(--fg-dim)] transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)]" title="Следующий" @click="player.next(false)">
-                  <Icon name="mingcute:fast-forward-fill" :size="17" />
-                </button>
-              </template>
-            </div>
-          </div>
-          <div class="relative grid w-[40%] shrink-0 place-items-center self-stretch" :class="{ 'max-[1050px]:w-[34%]': player.waveActive }">
-            <div v-if="coverUrl" class="relative aspect-square w-[min(60%,22vh,var(--card-size))]">
-              <div class="absolute inset-0 translate-x-[24%] rounded-full border border-solid border-white/10 bg-[#18181a] p-[9%]">
-                <div class="grid size-full place-items-center rounded-full border border-solid border-white/10">
-                  <div class="size-2/3 rounded-full border border-solid border-white/10" />
-                </div>
-              </div>
-              <Transition enter-active-class="transition duration-300 ease-out" leave-active-class="transition duration-200" enter-from-class="translate-x-2 opacity-0" leave-to-class="-translate-x-2 opacity-0">
-                <img :key="coverUrl" :src="coverUrl" alt="" decoding="async" class="absolute inset-0 size-full -translate-x-[12%] rounded-[var(--art-radius)] object-cover" />
-              </Transition>
-              <TrackMenu v-if="player.waveActive && player.current" :context-menu="true" :track="player.current" />
+              <button type="button" class="grid size-8 place-items-center rounded-full border-0 text-[color:var(--fg-dim)] transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)]" title="Не нравится" @click="player.dislike()">
+                <Icon name="mingcute:heart-crack-line" :size="16" />
+              </button>
+              <button type="button" class="grid size-8 place-items-center rounded-full border-0 text-[color:var(--fg-dim)] transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)]" title="Следующий" @click="player.next(false)">
+                <Icon name="mingcute:fast-forward-fill" :size="17" />
+              </button>
             </div>
           </div>
         </header>

@@ -8,19 +8,6 @@ import { audio, currentMetrics, frequencyData } from "@/lib/audio";
 import { artworkPalette, fallbackPalette, type AmbientPalette } from "@/lib/artworkPalette";
 
 type Rgb = [number, number, number];
-type Band = {
-  base: number;
-  amp: number;
-  amp2: number;
-  thickness: number;
-  freq: number;
-  freq2: number;
-  speed: number;
-  offset: number;
-  color: number;
-  alpha: number;
-};
-
 const props = withDefaults(defineProps<{ artwork?: string | null; playing?: boolean }>(), {
   artwork: null,
   playing: false,
@@ -28,12 +15,11 @@ const props = withDefaults(defineProps<{ artwork?: string | null; playing?: bool
 const emit = defineEmits<{ palette: [value: AmbientPalette] }>();
 
 const canvas = ref<HTMLCanvasElement | null>(null);
-const BANDS: Band[] = [
-  { base: 0.58, amp: 0.048, amp2: 0.018, thickness: 0.075, freq: 1.05, freq2: 2.15, speed: 0.34, offset: 0.0, color: 0, alpha: 0.3 },
-  { base: 0.66, amp: 0.068, amp2: 0.026, thickness: 0.11, freq: 0.82, freq2: 1.62, speed: -0.23, offset: 1.9, color: 1, alpha: 0.23 },
-  { base: 0.5, amp: 0.036, amp2: 0.015, thickness: 0.048, freq: 1.4, freq2: 2.8, speed: 0.46, offset: 3.4, color: 2, alpha: 0.34 },
-  { base: 0.73, amp: 0.052, amp2: 0.02, thickness: 0.145, freq: 0.62, freq2: 1.28, speed: 0.16, offset: 5.0, color: 0, alpha: 0.15 },
-];
+const spectrumColors: Rgb[] = [[82, 72, 255], [240, 52, 164], [255, 133, 52]];
+let pixels: ImageData | undefined;
+let mids = 0;
+let air = 0;
+let impulse = 0;
 
 const hexToRgb = (hex: string): Rgb => {
   const value = hex.replace("#", "");
@@ -43,16 +29,8 @@ const hexToRgb = (hex: string): Rgb => {
     parseInt(value.slice(4, 6), 16) || 0,
   ];
 };
-const lift = (color: Rgb, amount: number): Rgb => [
-  Math.min(255, Math.round(color[0] + amount)),
-  Math.min(255, Math.round(color[1] + amount)),
-  Math.min(255, Math.round(color[2] + amount)),
-];
-const rgba = (color: Rgb, alpha: number) =>
-  `rgba(${color[0]},${color[1]},${color[2]},${Math.max(0, Math.min(1, alpha)).toFixed(3)})`;
-
-let colors: Rgb[] = fallbackPalette.map(hexToRgb);
-let target: Rgb[] = fallbackPalette.map(hexToRgb);
+let colors: Rgb[] = spectrumColors;
+let target: Rgb[] = spectrumColors;
 let paletteRequest = 0;
 let frame = 0;
 let previous = 0;
@@ -76,76 +54,65 @@ watch(
     const request = ++paletteRequest;
     const palette = await artworkPalette(url);
     if (request !== paletteRequest) return;
-    target = palette.map(hexToRgb);
+    target = spectrumColors.map((base, i) => {
+      if (palette.join() === fallbackPalette.join()) return base;
+      const tint = hexToRgb(palette[i]!);
+      return base.map((value, j) => value * 0.62 + tint[j]! * 0.38) as Rgb;
+    });
     emit("palette", palette);
     wake();
   },
   { immediate: true },
 );
 
-function bandPath(ctx: CanvasRenderingContext2D, band: Band, thicknessScale: number, boost: number) {
-  const w = width;
-  const h = height;
-  const steps = 72;
-  const shift = phase * band.speed + band.offset;
-  const amp = (band.amp + energy * 0.022 + kick * 0.014) * h * boost;
-  const amp2 = band.amp2 * h;
-  const thickness = band.thickness * h * thicknessScale * (1 + energy * 0.22 + kick * 0.16);
-  const curve = (x: number) =>
-    h * band.base
-    + Math.sin(x * band.freq * Math.PI * 2 + shift) * amp
-    + Math.sin(x * band.freq2 * Math.PI * 2 - shift * 0.7 + band.offset) * amp2
-    + Math.cos(x * 1.3 * Math.PI * 2 + shift * 0.4) * amp * 0.25;
-  const thicknessAt = (x: number) =>
-    thickness * (0.62 + 0.38 * Math.sin(x * 2.4 * Math.PI * 2 + shift * 1.2));
-
-  ctx.beginPath();
-  for (let step = 0; step <= steps; step++) {
-    const x = step / steps;
-    const y = curve(x);
-    if (step === 0) ctx.moveTo(x * w, y);
-    else ctx.lineTo(x * w, y);
-  }
-  for (let step = steps; step >= 0; step--) {
-    const x = step / steps;
-    ctx.lineTo(x * w, curve(x) + thicknessAt(x));
-  }
-  ctx.closePath();
+function glow(distance: number, spread: number) {
+  const d = distance / spread;
+  return 0.68 / (1 + d * d) + 0.32 / (1 + 16 * d * d);
 }
 
 function paint(ctx: CanvasRenderingContext2D) {
-  const w = width;
-  const h = height;
-  ctx.clearRect(0, 0, w, h);
-  ctx.globalCompositeOperation = "source-over";
-
-  const glow = ctx.createRadialGradient(w * 0.5, h * 0.56, 0, w * 0.5, h * 0.56, Math.max(w, h) * 0.72);
-  glow.addColorStop(0, rgba(lift(colors[0]!, 10), 0.2));
-  glow.addColorStop(0.45, rgba(lift(colors[1]!, 16), 0.08));
-  glow.addColorStop(1, rgba(colors[2]!, 0));
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, w, h);
-
-  ctx.globalCompositeOperation = "lighter";
-  const boost = 1 + energy * 0.32 + kick * 0.42;
-  for (const band of BANDS) {
-    const base = colors[band.color % colors.length]!;
-    const second = colors[(band.color + 1) % colors.length]!;
-    const third = colors[(band.color + 2) % colors.length]!;
-    const gradient = ctx.createLinearGradient(0, 0, w, 0);
-    gradient.addColorStop(0, rgba(base, 0));
-    gradient.addColorStop(0.16, rgba(lift(base, 22), band.alpha));
-    gradient.addColorStop(0.46, rgba(lift(second, 38), band.alpha * 1.2));
-    gradient.addColorStop(0.72, rgba(lift(third, 24), band.alpha * 0.92));
-    gradient.addColorStop(1, rgba(base, 0));
-
-    ctx.fillStyle = gradient;
-    bandPath(ctx, band, 2.2, boost);
-    ctx.fill();
-    bandPath(ctx, band, 0.58, boost);
-    ctx.fill();
+  if (!pixels || pixels.width !== width || pixels.height !== height) {
+    pixels = ctx.createImageData(width, height);
   }
-  ctx.globalCompositeOperation = "source-over";
+  const data = pixels.data;
+  const left = colors[0]!, middle = colors[1]!, right = colors[2]!;
+  const t = phase;
+  const swell = 0.16 + energy * 0.07 + kick * 0.065;
+  for (let x = 0; x < width; x++) {
+    const u = x / (width - 1);
+    const edge = Math.sin(Math.PI * u);
+    const twist = 11 * u + 1.4 * Math.sin(6 * u - t) + t;
+    const flow = 0.47 + 0.06 * Math.sin(9 * u - t * 1.3);
+    const a = flow + swell * Math.cos(twist);
+    const b = flow - swell * Math.sin(twist * 0.84 + 1.2 + mids * 0.6);
+    const c = flow + swell * Math.sin(13 * u - t + Math.cos(twist) * 0.8);
+    const spread = 0.085 + 0.046 * Math.cos(twist - t * 1.6) + energy * 0.036 + kick * 0.03;
+    const mix = Math.min(1, Math.max(0, u + 0.13 * Math.sin(twist * 0.75)));
+    const center = (u - 0.5) * 5;
+    for (let y = 0, i = x * 4; y < height; y++, i += width * 4) {
+      const v = y / (height - 1);
+      const blue = glow(v - a, spread) * (1 - mix);
+      const pink = glow(v - b, 0.18 - spread * 0.58) * (0.62 + mids * 0.28);
+      const gold = glow(v - c, spread * 0.78) * mix;
+      const light = blue + pink + gold + 0.001;
+      const dy = (v - 0.5) * 5;
+      const dim = 1 - 0.8 / (1 + center * center + dy * dy);
+      const fade = Math.min(1, edge * 2.4, v * 6, (1 - v) * 6);
+      const gain = (1.34 + air * 0.4 + kick * 0.22) / light;
+      data[i] = (left[0] * blue + middle[0] * pink + right[0] * gold) * gain;
+      data[i + 1] = (left[1] * blue + middle[1] * pink + right[1] * gold) * gain;
+      data[i + 2] = (left[2] * blue + middle[2] * pink + right[2] * gold) * gain;
+      data[i + 3] = 255 * fade * dim * Math.min(1, light * (1.42 + kick * 0.45));
+    }
+  }
+  ctx.putImageData(pixels, 0, 0);
+}
+
+function average(data: Uint8Array | null, start: number, end: number) {
+  if (!data) return 0;
+  let sum = 0;
+  for (let i = start; i < end; i++) sum += data[i] ?? 0;
+  return sum / ((end - start) * 255);
 }
 
 function render(now: number) {
@@ -153,7 +120,7 @@ function render(now: number) {
   if (!visible || document.hidden) return;
   const ctx = canvas.value?.getContext("2d");
   if (!ctx || !width || !height) return;
-  if (now - previous < 26) {
+  if (now - previous < 15) {
     frame = requestAnimationFrame(render);
     return;
   }
@@ -164,15 +131,11 @@ function render(now: number) {
     motion?.matches || document.documentElement.dataset.motion === "off",
   );
   const running = props.playing && !audio.paused && !reduced;
-  let low = 0;
-  let level = 0;
-  if (running) {
-    const spectrum = frequencyData();
-    if (spectrum) {
-      for (let index = 1; index <= 8; index++) low += (spectrum[index] ?? 0) / (8 * 255);
-      level = Math.min(1, currentMetrics().rms * 4);
-    }
-  }
+  const spectrum = running ? frequencyData() : null;
+  const low = average(spectrum, 1, 9);
+  const level = running ? Math.min(1, currentMetrics().rms * 4) : 0;
+  mids += (average(spectrum, 10, 90) - mids) * (1 - Math.exp(-dt * 6));
+  air += (average(spectrum, 100, 440) - air) * (1 - Math.exp(-dt * 9));
 
   baseline += (low - baseline) * (1 - Math.exp(-dt * 1.7));
   if (
@@ -182,13 +145,14 @@ function render(now: number) {
     && low - lastLow > 0.015
     && now - lastBeat > 240
   ) {
-    kick = Math.max(kick, Math.min(1, (low - baseline) * 3.4 + level * 0.3));
+    impulse = Math.max(impulse, Math.min(1, (low - baseline) * 3.4 + level * 0.3));
     lastBeat = now;
   }
   lastLow = low;
-  kick *= Math.exp(-dt * 2.9);
-  energy += (low - energy) * (1 - Math.exp(-dt * 4));
-  if (!reduced) phase += dt * (0.16 + energy * 0.55 + kick * 0.18);
+  impulse *= Math.exp(-dt * 6);
+  kick += (impulse - kick) * (1 - Math.exp(-dt * 22));
+  energy += (low * 0.65 + level * 0.35 - energy) * (1 - Math.exp(-dt * 5));
+  if (!reduced) phase += dt * (0.29 + energy * 0.86 + kick * 1.6 + mids * 0.5);
 
   let settling = false;
   colors = colors.map((color, index) =>
@@ -221,14 +185,11 @@ onMounted(() => {
   observer = new ResizeObserver((entries) => {
     const box = entries[0]?.contentRect;
     if (!box || !canvas.value) return;
-    // Render below native resolution and let the browser smooth it up: this
-    // produces the soft, wide light of the concept without costly canvas blur.
-    const renderedWidth = Math.round(Math.min(1400, Math.max(480, box.width * 0.62)));
-    width = Math.max(2, renderedWidth);
-    height = Math.max(2, Math.round((box.height / Math.max(1, box.width)) * width));
+    if (!box.width || !box.height) return;
+    width = Math.max(2, Math.round(Math.min(480, box.width * 0.5)));
+    height = Math.max(2, Math.round(Math.min(180, box.height * 0.5)));
     canvas.value.width = width;
     canvas.value.height = height;
-    visible = box.width > 0 && box.height > 0;
     wake();
   });
   observer.observe(canvas.value!);
