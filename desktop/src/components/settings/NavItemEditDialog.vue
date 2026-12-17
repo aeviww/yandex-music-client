@@ -1,5 +1,5 @@
 <template>
-  <q-dialog :model-value="modelValue" @update:model-value="onDialogUpdate">
+  <q-dialog transition-show="fade" transition-hide="fade" :transition-duration="220" :model-value="modelValue" @update:model-value="onDialogUpdate">
     <div
       class="flex w-[480px] max-w-[95vw] flex-col p-[22px] border border-solid border-[color:var(--line)] rounded-[var(--radius,12px)] bg-[var(--surface)] text-[color:var(--fg)] gap-[16px] shadow-[0_24px_50px_-20px_rgba(0,0,0,0.6)]"
       @keydown.esc.stop="close"

@@ -1,5 +1,5 @@
 <template>
-  <q-dialog v-model="open">
+  <q-dialog transition-show="fade" transition-hide="fade" :transition-duration="220" v-model="open">
     <div
       class="flex flex-col w-[min(640px,92vw)] pt-[18px] pr-[6px] pb-[14px] pl-[22px] rounded-[calc(var(--radius)+6px)] bg-[var(--surface)]"
     >

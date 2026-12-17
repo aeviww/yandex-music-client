@@ -3,7 +3,7 @@
     class="fixed inset-0 z-[5000] flex flex-nowrap flex-col overflow-hidden bg-[var(--bg)] text-[var(--fg)] [&_button:not(:disabled)]:cursor-pointer [&.page-enter-active]:!transition-opacity [&.page-enter-active]:!duration-150 [&.page-leave-active]:!transition-opacity [&.page-leave-active]:!duration-150 [&.page-enter-from]:opacity-0 [&.page-enter-from]:!transform-none [&.page-leave-to]:opacity-0 [&.page-leave-to]:!transform-none"
   >
       <header
-        class="relative flex h-[64px] flex-none flex-nowrap items-center gap-4 border-b border-[var(--line)] bg-[var(--bg)] px-5"
+        class="relative flex h-[69px] pt-[5px] flex-none flex-nowrap items-center gap-4 border-b border-[var(--line)] bg-[var(--bg)] px-5"
       >
         <div class="flex flex-none items-center gap-3">
           <span

@@ -1,5 +1,5 @@
 <template>
-  <q-dialog v-model="model">
+  <q-dialog transition-show="fade" transition-hide="fade" :transition-duration="220" v-model="model">
     <div
       class="flex flex-col w-[min(520px,92vw)] max-h-[82vh] overflow-hidden rounded-[var(--radius,12px)] bg-[var(--surface)] outline-none [&_*]:outline-none"
     >

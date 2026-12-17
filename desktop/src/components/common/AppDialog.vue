@@ -1,5 +1,5 @@
 <template>
-  <q-dialog v-model="open" persistent>
+  <q-dialog transition-show="fade" transition-hide="fade" :transition-duration="220" v-model="open" persistent>
     <div
       class="flex w-[400px] max-w-[92vw] flex-col p-[22px] border border-solid border-[color:var(--line)] rounded-[var(--radius)] bg-[var(--surface)] gap-[12px]"
     >

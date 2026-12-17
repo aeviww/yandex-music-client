@@ -135,7 +135,7 @@
                   title="Ещё"
                 >
                   <Icon name="mingcute:more-2-fill" :size="18" />
-                  <q-menu
+                  <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
                     class="bg-[var(--surface-2)] border border-solid border-[var(--line)] rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]"
                     anchor="bottom left"
                     self="top left"
@@ -206,7 +206,7 @@
                   <span class="bg-[var(--surface-2)] text-xs px-1.5 rounded-[var(--radius-control)]">{{ normalizedLinks.length }}</span>
                   <Icon name="mingcute:down-line" :size="12" />
 
-                  <q-menu
+                  <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
                     class="bg-[var(--surface-2)] border border-solid border-[var(--line)] rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]"
                     anchor="bottom left"
                     self="top left"
@@ -425,7 +425,7 @@
                     {{ album.year || "" }}
                   </div>
 
-                  <q-menu
+                  <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
                     context-menu
                     touch-position
                     class="bg-[var(--surface-2)] border border-solid border-[var(--line)] rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]"

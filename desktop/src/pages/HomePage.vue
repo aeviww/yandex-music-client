@@ -184,7 +184,7 @@
                   {{ plural(pl.track_count, "трек", "трека", "треков") }}
                 </div>
 
-                <q-menu
+                <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
                   context-menu
                   touch-position
                   class="!rounded-[var(--radius)] !border !border-[color:var(--line)] !bg-[var(--surface-2)] shadow-[var(--elev-1)] overflow-x-hidden max-w-[268px]"
@@ -478,7 +478,7 @@
                   }}
                 </div>
 
-                <q-menu
+                <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
                   context-menu
                   touch-position
                   class="!rounded-[var(--radius)] !border !border-[color:var(--line)] !bg-[var(--surface-2)] shadow-[var(--elev-1)] overflow-x-hidden max-w-[268px]"
@@ -587,7 +587,7 @@
                   {{ w.description }}
                 </div>
 
-                <q-menu
+                <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
                   context-menu
                   touch-position
                   class="!rounded-[var(--radius)] !border !border-[color:var(--line)] !bg-[var(--surface-2)] shadow-[var(--elev-1)] overflow-x-hidden max-w-[268px]"
@@ -749,7 +749,9 @@
         </div>
       </div>
     </q-scroll-area>
-    <HomeEditor v-if="homeEditMode" />
+    <PanelTransition>
+      <HomeEditor v-if="homeEditMode" />
+    </PanelTransition>
     <NavItemEditDialog
       v-model="sectionDialogOpen"
       title="Секция главной"
@@ -765,6 +767,7 @@
 </template>
 
 <script setup lang="ts">
+import PanelTransition from "@/components/common/PanelTransition.vue";
 import {
   computed,
   nextTick,

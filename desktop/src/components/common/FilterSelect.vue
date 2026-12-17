@@ -19,7 +19,7 @@
         :class="open ? 'rotate-180' : ''"
       />
 
-      <q-menu
+      <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
         anchor="bottom start"
         self="top start"
         :offset="[0, 4]"

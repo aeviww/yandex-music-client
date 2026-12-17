@@ -57,51 +57,53 @@
               @blur="closeFontListSoon"
             />
 
-            <div
-              v-if="fontMenuOpen"
-              class="absolute left-0 right-0 top-[calc(100%+6px)] z-[80] max-h-[230px] overflow-y-auto rounded-[calc(var(--radius)*0.8)] border border-[var(--line)] bg-[var(--surface-2)] p-1 shadow-[var(--elev-1)]"
-            >
-              <button
-                v-for="font in filteredSystemFonts"
-                :key="font"
-                type="button"
-                class="flex w-full items-center justify-between gap-3 rounded-[calc(var(--radius)*0.55)] px-2.5 py-1.5 text-left text-[12.5px] text-[var(--fg)] transition-colors hover:bg-[var(--hover)]"
-                @mousedown.prevent="pickFont(font)"
+            <PanelTransition>
+              <div
+                v-if="fontMenuOpen"
+                class="absolute left-0 right-0 top-[calc(100%+6px)] z-[80] max-h-[230px] overflow-y-auto rounded-[calc(var(--radius)*0.8)] border border-[var(--line)] bg-[var(--surface-2)] p-1 shadow-[var(--elev-1)]"
               >
-                <span
-                  class="truncate"
-                  :style="{ fontFamily: `'${font}', sans-serif` }"
+                <button
+                  v-for="font in filteredSystemFonts"
+                  :key="font"
+                  type="button"
+                  class="flex w-full items-center justify-between gap-3 rounded-[calc(var(--radius)*0.55)] px-2.5 py-1.5 text-left text-[12.5px] text-[var(--fg)] transition-colors hover:bg-[var(--hover)]"
+                  @mousedown.prevent="pickFont(font)"
                 >
-                  {{ font }}
-                </span>
-                <span
-                  v-if="ui.settings.appFontCustom.trim() === font"
-                  class="flex-none text-[10px] text-[var(--accent)]"
-                >
-                  выбран
-                </span>
-              </button>
+                  <span
+                    class="truncate"
+                    :style="{ fontFamily: `'${font}', sans-serif` }"
+                  >
+                    {{ font }}
+                  </span>
+                  <span
+                    v-if="ui.settings.appFontCustom.trim() === font"
+                    class="flex-none text-[10px] text-[var(--accent)]"
+                  >
+                    выбран
+                  </span>
+                </button>
 
-              <div
-                v-if="fontListState === 'loading'"
-                class="px-2.5 py-2 text-[11px] text-[color:var(--fg-faint)]"
-              >
-                Ищу установленные шрифты…
+                <div
+                  v-if="fontListState === 'loading'"
+                  class="px-2.5 py-2 text-[11px] text-[color:var(--fg-faint)]"
+                >
+                  Ищу установленные шрифты…
+                </div>
+                <div
+                  v-else-if="!filteredSystemFonts.length"
+                  class="px-2.5 py-2 text-[11px] text-[color:var(--fg-faint)]"
+                >
+                  Ничего не найдено
+                </div>
+                <div
+                  v-if="fontListState === 'fallback'"
+                  class="px-2.5 py-1.5 text-[10.5px] leading-snug text-[color:var(--fg-faint)]"
+                >
+                  Список установленных шрифтов недоступен — показаны распространённые
+                  системные.
+                </div>
               </div>
-              <div
-                v-else-if="!filteredSystemFonts.length"
-                class="px-2.5 py-2 text-[11px] text-[color:var(--fg-faint)]"
-              >
-                Ничего не найдено
-              </div>
-              <div
-                v-if="fontListState === 'fallback'"
-                class="px-2.5 py-1.5 text-[10.5px] leading-snug text-[color:var(--fg-faint)]"
-              >
-                Список установленных шрифтов недоступен — показаны распространённые
-                системные.
-              </div>
-            </div>
+            </PanelTransition>
           </div>
 
           <div
@@ -265,6 +267,7 @@
 </template>
 
 <script setup lang="ts">
+import PanelTransition from "@/components/common/PanelTransition.vue";
 import { computed, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import AppearanceStudio from "@/components/layout/AppearanceStudio.vue";

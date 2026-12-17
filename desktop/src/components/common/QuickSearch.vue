@@ -1,5 +1,5 @@
 <template>
-  <q-dialog v-model="open" position="top" @show="input?.focus()" @hide="query = ''">
+  <q-dialog transition-show="fade" transition-hide="fade" :transition-duration="220" v-model="open" position="top" @show="input?.focus()" @hide="query = ''">
     <div class="mt-[10vh] w-[600px] max-w-[94vw] rounded-[var(--radius-panel)] border border-solid border-[color:var(--line)] bg-[var(--surface-2)] text-[var(--fg)] shadow-[var(--elev-1)]">
       <div class="border-0 border-solid flex items-center px-5 py-4 gap-3 border-b border-[var(--line)]">
         <Icon name="mingcute:search-2-line" />

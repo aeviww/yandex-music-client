@@ -97,7 +97,7 @@ export function applyInterfaceSettings(settings: InterfaceSettings): void {
     "--elev-2": "0 10px 24px -12px var(--shadow-soft)",
     "--space": `${settings.spacing}px`,
     "--page-top-gap": "calc(var(--space) + 2px)",
-    "--header-space": settings.topbarVisible ? "var(--topbar-height)" : "0px",
+    "--header-space": settings.topbarVisible ? "calc(var(--topbar-height) + 5px)" : "0px",
     "--scroll-size": settings.thinScrollbar ? "5px" : "8px",
     "--spectrum-opacity": String(settings.spectrumOpacity / 100),
     "--mini-height": `${settings.miniHeight}px`,

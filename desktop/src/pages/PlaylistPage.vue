@@ -170,7 +170,7 @@
               title="Ещё"
             >
               <Icon name="mingcute:more-2-fill" :size="18" />
-              <q-menu
+              <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
                 class="select-none bg-[var(--surface-2)] border border-solid border-[var(--line)] !rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]"
                 anchor="bottom left"
                 self="top left"
@@ -323,131 +323,133 @@
     </div>
 
     <div v-else class="flex flex-auto flex-col min-h-0 overflow-hidden">
-      <div v-if="selectedIds.length" class="fixed bottom-[calc(var(--player-height)+16px)] left-1/2 z-[850] flex -translate-x-1/2 flex-wrap items-center gap-3 max-w-[min(760px,calc(100vw-24px))] px-4 py-3 rounded-[var(--radius-panel)] bg-[var(--surface-2)] border border-solid border-[var(--line)] shadow-[var(--elev-2)]">
-        <button
-          class="flex w-[16px] h-[16px] flex-none items-center justify-center border border-solid border-[color:var(--line)] rounded-[calc(var(--radius)*0.4167)] bg-[var(--surface-2)] text-[color:#fff] [transition:background_0.12s_ease,border-color_0.12s_ease]"
-          :class="{
-            '!bg-[var(--accent)] ': allVisibleSelected,
-          }"
-          type="button"
-          title="Выбрать все"
-          @click="toggleSelectAllRows"
-        >
-          <Icon
-            v-if="allVisibleSelected"
-            name="mingcute:check-line"
-            :size="13"
-          />
-        </button>
-
-        <div
-          class="text-[color:var(--fg)] whitespace-nowrap text-[calc(12px*var(--text-scale,1))] font-semibold"
-        >
-          {{ plural(selectedIds.length, "трек", "трека", "треков") }}
-        </div>
-
-        <div class="flex items-center gap-[8px] flex-nowrap ml-auto">
+      <PanelTransition>
+        <div v-if="selectedIds.length" class="fixed bottom-[calc(var(--player-height)+16px)] left-1/2 z-[850] flex -translate-x-1/2 flex-wrap items-center gap-3 max-w-[min(760px,calc(100vw-24px))] px-4 py-3 rounded-[var(--radius-panel)] bg-[var(--surface-2)] border border-solid border-[var(--line)] shadow-[var(--elev-2)]">
           <button
-            class="inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
+            class="flex w-[16px] h-[16px] flex-none items-center justify-center border border-solid border-[color:var(--line)] rounded-[calc(var(--radius)*0.4167)] bg-[var(--surface-2)] text-[color:#fff] [transition:background_0.12s_ease,border-color_0.12s_ease]"
+            :class="{
+              '!bg-[var(--accent)] ': allVisibleSelected,
+            }"
             type="button"
-            :disabled="!selectedIds.length"
-            @click="playRowSelection"
+            title="Выбрать все"
+            @click="toggleSelectAllRows"
           >
-            <Icon name="mingcute:play-fill" :size="14" />
-            <span>Слушать</span>
+            <Icon
+              v-if="allVisibleSelected"
+              name="mingcute:check-line"
+              :size="13"
+            />
           </button>
 
-          <button
-            class="shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
-            type="button"
-            :disabled="!selectedIds.length"
-            @click="enqueueRowSelection"
+          <div
+            class="text-[color:var(--fg)] whitespace-nowrap text-[calc(12px*var(--text-scale,1))] font-semibold"
           >
-            <Icon name="mingcute:add-circle-line" :size="14" />
-            <span>В очередь</span>
-          </button>
+            {{ plural(selectedIds.length, "трек", "трека", "треков") }}
+          </div>
 
-          <button
-            class="shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
-            type="button"
-            :disabled="!selectedIds.length"
-          >
-            <Icon name="mingcute:classify-add-line" :size="14" />
-            <span>В плейлист</span>
-            <q-menu
-              class="select-none bg-[var(--surface-2)] border border-solid border-[var(--line)] !rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]"
-              anchor="bottom start"
-              self="top start"
+          <div class="flex items-center gap-[8px] flex-nowrap ml-auto">
+            <button
+              class="inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
+              type="button"
+              :disabled="!selectedIds.length"
+              @click="playRowSelection"
             >
-              <div
-                class="p-[4px] min-w-[178px] max-w-[260px] overflow-x-hidden select-none"
+              <Icon name="mingcute:play-fill" :size="14" />
+              <span>Слушать</span>
+            </button>
+
+            <button
+              class="shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
+              type="button"
+              :disabled="!selectedIds.length"
+              @click="enqueueRowSelection"
+            >
+              <Icon name="mingcute:add-circle-line" :size="14" />
+              <span>В очередь</span>
+            </button>
+
+            <button
+              class="shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
+              type="button"
+              :disabled="!selectedIds.length"
+            >
+              <Icon name="mingcute:classify-add-line" :size="14" />
+              <span>В плейлист</span>
+              <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
+                class="select-none bg-[var(--surface-2)] border border-solid border-[var(--line)] !rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]"
+                anchor="bottom start"
+                self="top start"
               >
                 <div
-                  v-if="!otherPlaylists.length"
-                  class="flex items-center gap-[8px] h-[26px] px-[7px] rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis opacity-[0.4] pointer-events-none"
-                >
-                  <span>Нет других плейлистов</span>
-                </div>
-                <div
-                  v-for="playlist in otherPlaylists"
-                  :key="playlist.kind"
-                  class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:text-[color:var(--fg-faint)] [&_svg]:flex-none [&_svg]:[transition:color_0.1s_ease] [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
-                  v-close-popup
-                  @click="addRowSelectionTo(playlist.kind)"
+                  class="p-[4px] min-w-[178px] max-w-[260px] overflow-x-hidden select-none"
                 >
                   <div
-                    class="!rounded-[var(--art-radius)] w-[26px] h-[26px] rounded-[calc(var(--radius)*0.5)] flex-none overflow-hidden bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
+                    v-if="!otherPlaylists.length"
+                    class="flex items-center gap-[8px] h-[26px] px-[7px] rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis opacity-[0.4] pointer-events-none"
                   >
-                    <img
-                      v-if="playlist.cover_url"
-                      :src="playlist.cover_url"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                    <Icon
-                      v-else
-                      name="mingcute:playlist-2-line"
-                      :size="14"
-                      class="text-[color:var(--fg-faint)]"
-                    />
+                    <span>Нет других плейлистов</span>
                   </div>
-                  <span class="truncate">{{ playlist.title }}</span>
+                  <div
+                    v-for="playlist in otherPlaylists"
+                    :key="playlist.kind"
+                    class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:text-[color:var(--fg-faint)] [&_svg]:flex-none [&_svg]:[transition:color_0.1s_ease] [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                    v-close-popup
+                    @click="addRowSelectionTo(playlist.kind)"
+                  >
+                    <div
+                      class="!rounded-[var(--art-radius)] w-[26px] h-[26px] rounded-[calc(var(--radius)*0.5)] flex-none overflow-hidden bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
+                    >
+                      <img
+                        v-if="playlist.cover_url"
+                        :src="playlist.cover_url"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      <Icon
+                        v-else
+                        name="mingcute:playlist-2-line"
+                        :size="14"
+                        class="text-[color:var(--fg-faint)]"
+                      />
+                    </div>
+                    <span class="truncate">{{ playlist.title }}</span>
+                  </div>
                 </div>
-              </div>
-            </q-menu>
-          </button>
+              </q-menu>
+            </button>
 
-          <button
-            class="inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
-            type="button"
-            :disabled="!selectedIds.length || downloading"
-            @click="downloadRowSelection"
-          >
-            <Icon name="mingcute:download-2-line" :size="14" />
-            <span>Скачать</span>
-          </button>
+            <button
+              class="inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
+              type="button"
+              :disabled="!selectedIds.length || downloading"
+              @click="downloadRowSelection"
+            >
+              <Icon name="mingcute:download-2-line" :size="14" />
+              <span>Скачать</span>
+            </button>
 
-          <button
-            v-if="canReorder"
-            class="inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none text-[color:var(--accent)]"
-            type="button"
-            :disabled="!selectedIds.length"
-            @click="removeRowSelection"
-          >
-            <Icon name="mingcute:delete-2-line" :size="14" />
-            <span>Удалить</span>
-          </button>
+            <button
+              v-if="canReorder"
+              class="inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none text-[color:var(--accent)]"
+              type="button"
+              :disabled="!selectedIds.length"
+              @click="removeRowSelection"
+            >
+              <Icon name="mingcute:delete-2-line" :size="14" />
+              <span>Удалить</span>
+            </button>
 
-          <button
-            class="flex shrink-0 whitespace-nowrap items-center justify-center text-[color:var(--fg-faint)] cursor-pointer p-0 border-0 appearance-none transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] w-[27px] h-[27px] rounded-[var(--radius-control)]"
-            type="button"
-            title="Снять выделение"
-            @click="clearRowSelection"
-          >
-            <Icon name="mingcute:close-line" :size="15" />
-          </button>
+            <button
+              class="flex shrink-0 whitespace-nowrap items-center justify-center text-[color:var(--fg-faint)] cursor-pointer p-0 border-0 appearance-none transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] w-[27px] h-[27px] rounded-[var(--radius-control)]"
+              type="button"
+              title="Снять выделение"
+              @click="clearRowSelection"
+            >
+              <Icon name="mingcute:close-line" :size="15" />
+            </button>
+          </div>
         </div>
-      </div>
+      </PanelTransition>
 
       <div
         ref="toolsRef"
@@ -583,7 +585,7 @@
       </div>
     </div>
 
-    <q-dialog v-model="pickerOpen">
+    <q-dialog transition-show="fade" transition-hide="fade" :transition-duration="220" v-model="pickerOpen">
       <div
         class="flex w-[620px] max-w-[94vw] flex-col p-[22px] border border-solid border-[color:var(--line)] rounded-[var(--radius)] bg-[var(--surface)] gap-[14px]"
       >
@@ -745,7 +747,7 @@
           >
             <Icon name="mingcute:classify-add-line" :size="15" />
             <span>В плейлист</span>
-            <q-menu
+            <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
               class="select-none bg-[var(--surface-2)] border border-solid border-[var(--line)] !rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]"
               anchor="top right"
               self="bottom right"
@@ -806,6 +808,7 @@
 </template>
 
 <script setup lang="ts">
+import PanelTransition from "@/components/common/PanelTransition.vue";
 import SortMenu from "@/components/common/SortMenu.vue";
 import {
   computed,

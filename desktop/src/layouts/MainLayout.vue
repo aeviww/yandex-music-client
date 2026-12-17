@@ -5,7 +5,7 @@
   >
     <q-header
       v-if="!panels.hidden && !panels.mini && ui.settings.topbarVisible"
-      class="border-0 border-solid !bg-[var(--topbar-bg)] !text-[color:var(--fg)] !fixed !shadow-none transition-[background,border-color] duration-200"
+      class="border-0 border-solid !bg-[var(--topbar-bg)] !text-[color:var(--fg)] !fixed !shadow-none pt-[5px] transition-[background,border-color] duration-200"
       :class="[
         !homeMode ? '!border-b !border-[color:var(--line)]' : '!border-b-0',
         ui.settings.glass && !homeMode ? 'backdrop-blur-[var(--glass-blur,24px)]' : '',
@@ -110,7 +110,7 @@
             accountName
           }}</span>
           <Icon name="mingcute:down-line" :size="13" class="flex-none text-[color:var(--fg-faint)]" />
-          <q-menu
+          <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
             v-model="profileMenuOpen"
             :offset="[0, 6]"
             class="select-none overflow-x-hidden max-w-[268px] !rounded-[var(--radius)] border border-solid border-[color:var(--line)] bg-[var(--surface-2)] shadow-[var(--elev-1)]"
@@ -280,7 +280,7 @@
     <button
       v-if="!panels.hidden && !panels.mini && !ui.settings.topbarVisible"
       type="button"
-      class="fixed right-2 top-2 z-[2500] grid h-[26px] w-[26px] place-items-center rounded-[var(--radius-control)] border border-solid border-[var(--line)] bg-[var(--surface)] text-[color:var(--fg-faint)] opacity-60 cursor-pointer transition-[opacity,color,background] duration-150 hover:opacity-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+      class="fixed right-2 top-[13px] z-[2500] grid h-[26px] w-[26px] place-items-center rounded-[var(--radius-control)] border border-solid border-[var(--line)] bg-[var(--surface)] text-[color:var(--fg-faint)] opacity-60 cursor-pointer transition-[opacity,color,background] duration-150 hover:opacity-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
       title="Показать верхнюю панель"
       @click="ui.set('topbarVisible', true)"
     >
@@ -313,7 +313,7 @@
         />
         <div
           @mousedown="startWindowDrag" @dblclick="toggleWindowMaximize"
-          class="flex items-center gap-1.5 h-[var(--topbar-height)] px-3.5 flex-none text-[18px] font-bold tracking-[-0.045em] whitespace-nowrap"
+          class="flex items-center gap-1.5 h-[calc(var(--topbar-height)+5px)] pt-[5px] px-3.5 flex-none text-[18px] font-bold tracking-[-0.045em] whitespace-nowrap"
           :class="
             topbarEditMode
               ? 'rounded-[var(--radius-control)] outline-dashed outline-1 outline-[color:color-mix(in_srgb,var(--accent)_55%,transparent)] outline-offset-[3px]'
@@ -477,7 +477,7 @@
             />
             <span v-else class="text-[color:var(--fg-faint)] text-[calc(11px*var(--text-scale,1))]">{{ pl.track_count }}</span>
 
-            <q-menu context-menu touch-position class="select-none overflow-x-hidden max-w-[268px] !rounded-[var(--radius)] border border-solid border-[color:var(--line)] bg-[var(--surface-2)] shadow-[var(--elev-1)]">
+            <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180" context-menu touch-position class="select-none overflow-x-hidden max-w-[268px] !rounded-[var(--radius)] border border-solid border-[color:var(--line)] bg-[var(--surface-2)] shadow-[var(--elev-1)]">
               <div class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[196px]">
                 <div
                   class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis select-none [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
@@ -610,7 +610,7 @@
     >
       <div class="flex flex-col h-full overflow-hidden">
         <div
-          class="flex-none px-4 pt-3.5 pb-1.5 text-[10px] uppercase font-semibold tracking-[0.14em] text-[color:var(--fg-dim)]"
+          class="flex-none px-4 pt-[19px] pb-1.5 text-[10px] uppercase font-semibold tracking-[0.14em] text-[color:var(--fg-dim)]"
         >
           Сейчас играет
         </div>
@@ -736,26 +736,32 @@
       v-if="!panels.hidden && !panels.mini"
       class="relative"
     >
-      <div v-if="auth.reconnecting" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-[var(--surface-2)] shadow-lg text-sm" role="status">
-        {{ auth.error || "Подключаемся к Яндекс Музыке…" }}
-        <button v-if="!auth.loading" class="ml-2 underline" @click="auth.fetchProfile()">Повторить</button>
-      </div>
-      <div v-if="auth.profile && library.pendingChanges.length && !library.moving && !library.savingQueue"
-        class="fixed bottom-24 right-4 z-50 p-4 rounded-xl bg-[var(--surface-2)] shadow-lg text-sm max-w-sm">
-        <div class="truncate mb-2">Проверить изменение «{{ library.pendingChanges[0].title }}»?</div>
-        <button class="text-[var(--accent)] mr-4" :disabled="library.recovering"
-          @click="library.recover(library.pendingChanges[0])">Проверить и завершить</button>
-        <button :disabled="library.recovering" @click="library.rememberChange(library.pendingChanges[0].kind)">Забыть</button>
-      </div>
+      <PanelTransition>
+        <div v-if="auth.reconnecting" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-[var(--surface-2)] shadow-lg text-sm" role="status">
+          {{ auth.error || "Подключаемся к Яндекс Музыке…" }}
+          <button v-if="!auth.loading" class="ml-2 underline" @click="auth.fetchProfile()">Повторить</button>
+        </div>
+      </PanelTransition>
+      <PanelTransition>
+        <div v-if="auth.profile && library.pendingChanges.length && !library.moving && !library.savingQueue"
+          class="fixed bottom-24 right-4 z-50 p-4 rounded-xl bg-[var(--surface-2)] shadow-lg text-sm max-w-sm">
+          <div class="truncate mb-2">Проверить изменение «{{ library.pendingChanges[0].title }}»?</div>
+          <button class="text-[var(--accent)] mr-4" :disabled="library.recovering"
+            @click="library.recover(library.pendingChanges[0])">Проверить и завершить</button>
+          <button :disabled="library.recovering" @click="library.rememberChange(library.pendingChanges[0].kind)">Забыть</button>
+        </div>
+      </PanelTransition>
       <router-view v-slot="{ Component, route: current }">
-        <Transition enter-active-class="transition-[opacity,transform] duration-[240ms] ease-out" leave-active-class="transition-opacity duration-150 ease-in" enter-from-class="opacity-0 translate-y-1" leave-to-class="opacity-0" mode="out-in">
+        <Transition enter-active-class="transition-[opacity,transform] duration-[240ms] ease-out" leave-active-class="pointer-events-none transition-[opacity,transform] duration-150 ease-in" enter-from-class="opacity-0 translate-y-1" leave-to-class="opacity-0 -translate-y-0.5" mode="out-in">
           <component :is="Component" :key="current.fullPath + (current.name === 'local' ? '' : auth.profile?.uid ?? 0)" />
         </Transition>
       </router-view>
-      <LyricsPanel
-        v-if="lyricsVisible"
-        :class="player.lyricsFullscreen ? '' : ['top-[var(--header-space)] bottom-[var(--player-height)] left-[var(--sidebar-width)]', rightPanel && $q.screen.width >= 1200 ? 'right-[300px]' : 'right-0']"
-      />
+      <PanelTransition>
+        <LyricsPanel
+          v-if="lyricsVisible"
+          :class="player.lyricsFullscreen ? '' : ['top-[var(--header-space)] bottom-[var(--player-height)] left-[var(--sidebar-width)]', rightPanel && $q.screen.width >= 1200 ? 'right-[300px]' : 'right-0']"
+        />
+      </PanelTransition>
     </q-page-container>
 
     <div v-if="panels.hidden" class="flex items-center justify-center h-screen text-[color:var(--fg-faint)] text-[13px]">Играет в фоновом режиме</div>
@@ -809,13 +815,20 @@
       :can-edit-label="true"
       @save="saveTopbarDialog"
     />
-    <SidebarEditor v-if="sidebarEditMode" />
-    <TopbarEditor v-if="topbarEditMode" />
-    <HomeEditor v-if="homeEditMode" />
+    <PanelTransition>
+      <SidebarEditor v-if="sidebarEditMode" />
+    </PanelTransition>
+    <PanelTransition>
+      <TopbarEditor v-if="topbarEditMode" />
+    </PanelTransition>
+    <PanelTransition>
+      <HomeEditor v-if="homeEditMode" />
+    </PanelTransition>
   </q-layout>
 </template>
 
 <script setup lang="ts">
+import PanelTransition from "@/components/common/PanelTransition.vue";
 import { Notify } from "quasar";
 import SaveQueueButton from "@/components/player/SaveQueueButton.vue";
 import {

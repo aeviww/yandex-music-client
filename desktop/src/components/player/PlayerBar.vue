@@ -18,9 +18,10 @@
         title="Тяни влево или вправо — ширина блока с треком"
         @pointerdown="startResize('meta', $event)"
       />
-
-      <PlayerEditor />
     </template>
+    <PanelTransition>
+      <PlayerEditor v-if="editMode" />
+    </PanelTransition>
     <canvas
       v-if="ui.settings.playerVisualizer"
       ref="vizCanvas"
@@ -284,6 +285,7 @@
 </template>
 
 <script setup lang="ts">
+import PanelTransition from "@/components/common/PanelTransition.vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import ArtistsLine from "@/components/common/ArtistsLine.vue";

@@ -16,7 +16,7 @@
       <span v-if="hidden > 0" class="text-[color:var(--fg-faint)]"
         >&nbsp;ещё {{ hidden }}</span
       >
-      <q-menu
+      <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
         class="select-none bg-[var(--surface-2)] border border-solid border-[var(--line)] rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]"
         anchor="bottom start"
         self="top start"

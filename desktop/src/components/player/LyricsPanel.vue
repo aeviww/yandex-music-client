@@ -1,6 +1,5 @@
 <template>
   <div
-    v-if="player.showLyrics"
     ref="root"
     class="fixed flex flex-col overflow-hidden isolate bg-[color-mix(in_srgb,var(--bg)_65%,black)] text-[color:#fff]"
     :class="
@@ -151,7 +150,9 @@
       </div>
     </div>
 
-    <LyricsSettingsPanel v-if="showSettings" />
+    <PanelTransition>
+      <LyricsSettingsPanel v-if="showSettings" />
+    </PanelTransition>
 
     <div
       v-if="player.lyricsLoading && !lines.length"
@@ -505,19 +506,21 @@
       </div>
     </template>
 
-    <button
-      v-if="hint"
-      ref="hintEl"
-      type="button"
-      class="fixed z-[3200] inline-flex items-center gap-[7px] px-[11px] py-[7px] border border-solid border-[color:var(--line)] rounded-[var(--radius-item)] bg-[var(--surface)] text-[color:var(--fg)] text-[12.5px] cursor-pointer [box-shadow:0_14px_34px_var(--shadow-soft)] hover:bg-[var(--hover)] select-none left-[attr(data-x_px)] top-[attr(data-y_px)]"
-      :data-x="hint.x" :data-y="hint.y"
-      @click.stop="openHint"
-    >
-      <Icon name="mingcute:information-line" :size="14" />
-      <span>Разбор строки</span>
-    </button>
+    <PanelTransition>
+      <button
+        v-if="hint"
+        ref="hintEl"
+        type="button"
+        class="fixed z-[3200] inline-flex items-center gap-[7px] px-[11px] py-[7px] border border-solid border-[color:var(--line)] rounded-[var(--radius-item)] bg-[var(--surface)] text-[color:var(--fg)] text-[12.5px] cursor-pointer [box-shadow:0_14px_34px_var(--shadow-soft)] hover:bg-[var(--hover)] select-none left-[attr(data-x_px)] top-[attr(data-y_px)]"
+        :data-x="hint.x" :data-y="hint.y"
+        @click.stop="openHint"
+      >
+        <Icon name="mingcute:information-line" :size="14" />
+        <span>Разбор строки</span>
+      </button>
+    </PanelTransition>
 
-    <q-dialog v-model="annotationOpen">
+    <q-dialog transition-show="fade" transition-hide="fade" :transition-duration="220" v-model="annotationOpen">
       <div
         class="w-[min(460px,92vw)] pt-[14px] px-[16px] pb-[14px] border border-solid border-[color:var(--line)] rounded-[var(--radius)] bg-[var(--surface)] text-[color:var(--fg)]"
       >
@@ -576,6 +579,7 @@
 </template>
 
 <script setup lang="ts">
+import PanelTransition from "@/components/common/PanelTransition.vue";
 import { lyricTime, seekTime } from "@/lib/lyricsTiming";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import type { QScrollArea } from "quasar";

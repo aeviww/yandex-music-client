@@ -60,7 +60,7 @@
                 {{ plural(pl.track_count, "трек", "трека", "треков") }}
               </div>
 
-              <q-menu context-menu touch-position class="!bg-[var(--surface-2)] !border !border-[color:var(--line)] !rounded-[var(--radius)] shadow-[var(--elev-1)] overflow-x-hidden max-w-[268px]">
+              <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180" context-menu touch-position class="!bg-[var(--surface-2)] !border !border-[color:var(--line)] !rounded-[var(--radius)] shadow-[var(--elev-1)] overflow-x-hidden max-w-[268px]">
                 <div class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[196px]">
                   <div
                     class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
@@ -179,7 +179,7 @@
               </div>
               <div class="text-[color:var(--fg-faint)] text-[calc(11px*var(--text-scale,1))] truncate">{{ al.artists }}</div>
 
-              <q-menu context-menu touch-position class="bg-[var(--surface-2)] border border-solid border-[var(--line)] rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]">
+              <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180" context-menu touch-position class="bg-[var(--surface-2)] border border-solid border-[var(--line)] rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]">
                 <div class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[196px]">
                   <div
                     class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
@@ -228,80 +228,82 @@
             </button>
           </div>
 
-          <div v-if="showHidden" class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,var(--card-size)),1fr))] gap-[var(--space)] mt-2">
-            <div
-              v-for="pl in hiddenOrdered"
-              :key="`hidden-${pl.kind}`"
-              class="flex-none"
-            >
-              <div class="opacity-60 hover:opacity-100 rounded-[var(--radius-card)] p-1 cursor-pointer transition-[background] duration-[160ms] hover:bg-[var(--surface)] w-full min-w-0">
-                <div
-                  class="!rounded-[var(--art-radius)] relative overflow-hidden bg-[var(--surface-2)] flex items-center justify-center flex-none [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block rounded-[var(--radius-item)]"
-                  @click="router.push(`/playlists/${pl.kind}`)"
-                >
-                  <img
-                    v-if="pl.cover_url"
-                    :src="pl.cover_url"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <Icon v-else name="mingcute:playlist-2-line" :size="26" class="text-[color:var(--fg-faint)]" />
-                </div>
-
-                <div class="flex items-center flex-nowrap mt-2">
-                  <div v-copyable class="min-w-0 flex-1 text-[calc(13px*var(--text-scale,1))] font-medium truncate">{{ pl.title }}</div>
-                  <button
-                    type="button"
-                    class="flex items-center justify-center text-[color:var(--fg-faint)] cursor-pointer p-0 border-0 appearance-none transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] w-[22px] h-[22px] flex-none rounded-[calc(var(--radius)*0.5)]"
-                    title="Вернуть в коллекцию"
-                    @click="library.toggleHidden(pl.kind)"
+          <q-slide-transition>
+            <div v-if="showHidden" class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,var(--card-size)),1fr))] gap-[var(--space)] mt-2">
+              <div
+                v-for="pl in hiddenOrdered"
+                :key="`hidden-${pl.kind}`"
+                class="flex-none"
+              >
+                <div class="opacity-60 hover:opacity-100 rounded-[var(--radius-card)] p-1 cursor-pointer transition-[background] duration-[160ms] hover:bg-[var(--surface)] w-full min-w-0">
+                  <div
+                    class="!rounded-[var(--art-radius)] relative overflow-hidden bg-[var(--surface-2)] flex items-center justify-center flex-none [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block rounded-[var(--radius-item)]"
+                    @click="router.push(`/playlists/${pl.kind}`)"
                   >
-                    <Icon name="mingcute:eye-2-line" :size="15" />
-                  </button>
-                </div>
-                <div class="text-[color:var(--fg-faint)] text-[calc(11px*var(--text-scale,1))]">
-                  {{ plural(pl.track_count, "трек", "трека", "треков") }}
-                </div>
+                    <img
+                      v-if="pl.cover_url"
+                      :src="pl.cover_url"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <Icon v-else name="mingcute:playlist-2-line" :size="26" class="text-[color:var(--fg-faint)]" />
+                  </div>
 
-                <q-menu context-menu touch-position class="bg-[var(--surface-2)] border border-solid border-[var(--line)] rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]">
-                  <div class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[196px]">
-                    <div
-                      class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
-                      v-close-popup
+                  <div class="flex items-center flex-nowrap mt-2">
+                    <div v-copyable class="min-w-0 flex-1 text-[calc(13px*var(--text-scale,1))] font-medium truncate">{{ pl.title }}</div>
+                    <button
+                      type="button"
+                      class="flex items-center justify-center text-[color:var(--fg-faint)] cursor-pointer p-0 border-0 appearance-none transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] w-[22px] h-[22px] flex-none rounded-[calc(var(--radius)*0.5)]"
+                      title="Вернуть в коллекцию"
                       @click="library.toggleHidden(pl.kind)"
                     >
-                      <Icon name="mingcute:eye-2-line" :size="17" />
-                      <span>Вернуть в коллекцию</span>
-                    </div>
-                    <div
-                      class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
-                      v-close-popup
-                      @click="router.push(`/playlists/${pl.kind}`)"
-                    >
-                      <Icon name="mingcute:playlist-2-line" :size="17" />
-                      <span>Открыть плейлист</span>
-                    </div>
-                    <div
-                      class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
-                      v-close-popup
-                      @click="playPlaylistWave(pl)"
-                    >
-                      <Icon name="mingcute:wave-line" :size="17" />
-                      <span>Волна по плейлисту</span>
-                    </div>
-                    <div class="h-[1px] mx-[6px] my-[4px] bg-[var(--line)]" />                    <div
-                      class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:#f87171] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:#f87171] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
-                      v-close-popup
-                      @click="removePlaylist(pl)"
-                    >
-                      <Icon name="mingcute:delete-2-line" :size="17" />
-                      <span>Удалить плейлист</span>
-                    </div>
+                      <Icon name="mingcute:eye-2-line" :size="15" />
+                    </button>
                   </div>
-                </q-menu>
+                  <div class="text-[color:var(--fg-faint)] text-[calc(11px*var(--text-scale,1))]">
+                    {{ plural(pl.track_count, "трек", "трека", "треков") }}
+                  </div>
+
+                  <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180" context-menu touch-position class="bg-[var(--surface-2)] border border-solid border-[var(--line)] rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]">
+                    <div class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[196px]">
+                      <div
+                        class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                        v-close-popup
+                        @click="library.toggleHidden(pl.kind)"
+                      >
+                        <Icon name="mingcute:eye-2-line" :size="17" />
+                        <span>Вернуть в коллекцию</span>
+                      </div>
+                      <div
+                        class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                        v-close-popup
+                        @click="router.push(`/playlists/${pl.kind}`)"
+                      >
+                        <Icon name="mingcute:playlist-2-line" :size="17" />
+                        <span>Открыть плейлист</span>
+                      </div>
+                      <div
+                        class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                        v-close-popup
+                        @click="playPlaylistWave(pl)"
+                      >
+                        <Icon name="mingcute:wave-line" :size="17" />
+                        <span>Волна по плейлисту</span>
+                      </div>
+                      <div class="h-[1px] mx-[6px] my-[4px] bg-[var(--line)]" />                    <div
+                        class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:#f87171] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:#f87171] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                        v-close-popup
+                        @click="removePlaylist(pl)"
+                      >
+                        <Icon name="mingcute:delete-2-line" :size="17" />
+                        <span>Удалить плейлист</span>
+                      </div>
+                    </div>
+                  </q-menu>
+                </div>
               </div>
             </div>
-          </div>
+          </q-slide-transition>
         </template>
       </div>
     </q-scroll-area>

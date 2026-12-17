@@ -116,7 +116,7 @@
               @click.stop
             >
               {{ sourceOf(item.id) }}
-              <q-menu class="bg-[var(--surface-2)] border border-solid border-[var(--line)] rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]" anchor="bottom middle" self="top middle">
+              <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180" class="bg-[var(--surface-2)] border border-solid border-[var(--line)] rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]" anchor="bottom middle" self="top middle">
                 <div class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[220px]">
                   <div
                     v-for="src in sourceMap.get(item.id)"

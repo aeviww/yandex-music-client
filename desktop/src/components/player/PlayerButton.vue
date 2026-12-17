@@ -1,6 +1,6 @@
 <template>
   <div v-if="id === 'play'" :class="playClass" @click="onPlayToggle">
-    <Transition name="ic-pop" mode="out-in">
+    <Transition enter-active-class="transition duration-150 ease-out" leave-active-class="transition duration-100 ease-in" enter-from-class="scale-90 opacity-0" leave-to-class="scale-90 opacity-0" mode="out-in">
       <q-spinner
         v-if="neuroWait || player.loading"
         key="load"
@@ -106,7 +106,7 @@
   >
     <Icon name="mingcute:time-line" :size="18" />
     <q-tooltip>Таймер сна: {{ sleep.label }}</q-tooltip>
-    <q-menu :class="menuClass" anchor="top middle" self="bottom middle">
+    <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180" :class="menuClass" anchor="top middle" self="bottom middle">
       <div class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[178px]">
         <div class="pt-[6px] px-[10px] pb-[2px] text-[11px] uppercase tracking-[0.05em] text-[color:var(--fg-faint)]">Таймер сна</div>
         <div
@@ -139,7 +139,7 @@
   >
     <Icon name="mingcute:dashboard-line" :size="18" />
     <q-tooltip>Скорость</q-tooltip>
-    <q-menu :class="menuClass" anchor="top middle" self="bottom middle">
+    <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180" :class="menuClass" anchor="top middle" self="bottom middle">
       <div class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[132px]">
         <div
           v-for="r in rates"
@@ -162,7 +162,7 @@
   <div v-else-if="id === 'quality'" :class="iconBtnClass">
     <Icon name="mingcute:barcode-line" :size="18" />
     <q-tooltip>{{ player.qualityLabel || "Качество" }}</q-tooltip>
-    <q-menu :class="menuClass" anchor="top middle" self="bottom middle">
+    <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180" :class="menuClass" anchor="top middle" self="bottom middle">
       <div class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[172px]">
         <div
           v-for="q in qualities"

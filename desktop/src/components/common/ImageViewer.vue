@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-    <transition name="fade">
+    <transition enter-active-class="transition-opacity duration-200 ease-out" leave-active-class="transition-opacity duration-150 ease-in" enter-from-class="opacity-0" leave-to-class="opacity-0">
       <div
         v-if="open"
         class="fixed inset-0 z-[4000] flex items-center justify-center bg-[rgba(0,0,0,0.82)] backdrop-blur-[8px]"

@@ -17,15 +17,15 @@
     <div v-if="player.lyrics?.synced" class="px-3 py-2 text-[12px]">
       <div class="flex items-center justify-between mb-2">
         <span>Тайминг этой песни</span>
-        <button type="button" class="hover:underline disabled:opacity-50"
+        <button type="button" class="appearance-none rounded-[var(--radius-control)] border-0 px-2 py-1 text-[11px] text-white/70 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent"
           :disabled="!player.lyricsDelay" @click="player.setLyricsDelay(0)">Обнулить</button>
       </div>
-      <div class="flex items-center justify-between rounded-lg bg-white/10">
-        <button type="button" class="px-2 py-2 hover:underline disabled:opacity-40"
+      <div class="grid grid-cols-3 items-center rounded-lg bg-white/10 p-0.5 text-center">
+        <button type="button" class="h-8 appearance-none rounded-md border-0 bg-transparent text-xs font-medium text-white transition-colors enabled:hover:bg-white/10 enabled:active:bg-white/15 disabled:opacity-40"
           :disabled="player.lyricsDelay <= -maxDelay"
           @click="player.setLyricsDelay(player.lyricsDelay - 100)">Раньше</button>
         <output class="tabular-nums">{{ player.lyricsDelay > 0 ? "+" : "" }}{{ (player.lyricsDelay / 1000).toFixed(1) }} с</output>
-        <button type="button" class="px-2 py-2 hover:underline disabled:opacity-40"
+        <button type="button" class="h-8 appearance-none rounded-md border-0 bg-transparent text-xs font-medium text-white transition-colors enabled:hover:bg-white/10 enabled:active:bg-white/15 disabled:opacity-40"
           :disabled="player.lyricsDelay >= maxDelay"
           @click="player.setLyricsDelay(player.lyricsDelay + 100)">Позже</button>
       </div>

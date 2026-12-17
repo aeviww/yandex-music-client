@@ -142,7 +142,9 @@
       </div>
     </SettingsCard>
 
-    <TogetherLog v-if="showLog" class="mt-4" />
+    <q-slide-transition>
+      <TogetherLog v-if="showLog" class="mt-4" />
+    </q-slide-transition>
   </SettingsSection>
 </template>
 

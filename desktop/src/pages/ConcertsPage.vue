@@ -63,7 +63,7 @@
               </span>
 
               <!-- Calendar popup menu -->
-              <q-menu
+              <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
                 anchor="bottom right"
                 self="top right"
                 :offset="[0, 8]"
@@ -206,7 +206,7 @@
             <Icon name="mingcute:down-line" :size="12" class="opacity-60" />
 
             <!-- City search dropdown menu -->
-            <q-menu
+            <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
               anchor="bottom left"
               self="top left"
               :offset="[0, 8]"

@@ -1,6 +1,6 @@
 <template>
   <div
-    class="fixed right-[12px] z-[2600] flex w-[344px] flex-col overflow-hidden rounded-[var(--radius-panel)] border border-solid border-[color:var(--line)] bg-[var(--editor-bg)] shadow-[var(--elev-2)] top-[calc(var(--topbar-height)+12px)] max-h-[calc(100vh-var(--topbar-height)-var(--player-height)-26px)]"
+    class="fixed right-[12px] z-[2600] flex w-[344px] flex-col overflow-hidden rounded-[var(--radius-panel)] border border-solid border-[color:var(--line)] bg-[var(--editor-bg)] shadow-[var(--elev-2)] top-[calc(var(--header-space)+12px)] max-h-[calc(100vh-var(--header-space)-var(--player-height)-26px)]"
     @contextmenu.stop.prevent
     @pointerdown.stop
   >

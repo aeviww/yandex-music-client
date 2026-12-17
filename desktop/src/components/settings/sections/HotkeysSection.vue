@@ -84,7 +84,7 @@
               class="grid h-6 w-6 flex-none place-items-center rounded-[calc(var(--radius)*0.5)] text-[color:var(--fg-dim)] transition hover:bg-[var(--hover)] hover:text-[var(--fg)]"
             >
               <Icon name="mingcute:more-2-fill" :size="14" />
-              <q-menu
+              <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
                 class="!rounded-[var(--radius)] overflow-x-hidden max-w-[268px] border border-[color:var(--line)] bg-[var(--surface-2)] shadow-[var(--elev-1)] "
               >
                 <div

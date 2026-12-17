@@ -1,154 +1,159 @@
 <template>
-  <div
-    v-if="together.active && ui.settings.togetherShowDock"
-    ref="root"
-    class="fixed z-[2800] overflow-hidden border border-solid border-[color:var(--line)] bg-[var(--surface)] select-none data-[x]:!left-[attr(data-x_px)] data-[y]:!top-[attr(data-y_px)] data-[y]:!bottom-auto"
-    :class="{
-      'bottom-[8px] left-[8px] w-auto rounded-[var(--radius-item)]': panels.mini,
-      'bottom-[96px] left-[16px] rounded-[var(--radius)]': !panels.mini,
-      'w-[320px]': open && !panels.mini,
-      'w-[268px]': !open && !panels.mini,
-      'max-w-[224px]': panels.mini && open,
-      'max-w-[172px]': panels.mini && !open,
-      'shadow-[0_24px_60px_var(--shadow-strong)] opacity-[0.96]': dragging,
-      'shadow-[0_18px_40px_var(--shadow-soft)]': !dragging,
-    }"
-    :data-x="place?.x" :data-y="place?.y"
-  >
+  <PanelTransition>
     <div
-      class="flex w-full items-center text-[color:var(--fg)] touch-none hover:bg-[var(--hover)]"
-      :class="[
-        panels.mini
-          ? 'gap-[6px] px-[8px] py-[5px] text-[11px]'
-          : 'gap-[8px] px-[12px] py-[10px] text-[13px]',
-        dragging ? 'cursor-grabbing' : 'cursor-grab',
-      ]"
-      @pointerdown="onDown"
-      @pointermove="onMove"
-      @pointerup="onUp"
-      @pointercancel="onCancel"
+      v-if="together.active && ui.settings.togetherShowDock"
+      ref="root"
+      class="fixed z-[2800] overflow-hidden border border-solid border-[color:var(--line)] bg-[var(--surface)] select-none data-[x]:!left-[attr(data-x_px)] data-[y]:!top-[attr(data-y_px)] data-[y]:!bottom-auto"
+      :class="{
+        'bottom-[8px] left-[8px] w-auto rounded-[var(--radius-item)]': panels.mini,
+        'bottom-[96px] left-[16px] rounded-[var(--radius)]': !panels.mini,
+        'w-[320px]': open && !panels.mini,
+        'w-[268px]': !open && !panels.mini,
+        'max-w-[224px]': panels.mini && open,
+        'max-w-[172px]': panels.mini && !open,
+        'shadow-[0_24px_60px_var(--shadow-strong)] opacity-[0.96]': dragging,
+        'shadow-[0_18px_40px_var(--shadow-soft)]': !dragging,
+      }"
+      :data-x="place?.x" :data-y="place?.y"
     >
-      <Icon
-        :class="panels.mini ? 'hidden' : 'flex-none text-[color:var(--fg-faint)]'"
-        name="mingcute:dots-line"
-        :size="12"
-      />
-
-      <span
-        class="flex-none rounded-full"
+      <div
+        class="flex w-full items-center text-[color:var(--fg)] touch-none hover:bg-[var(--hover)]"
         :class="[
-          panels.mini ? 'w-[6px] h-[6px]' : 'w-[8px] h-[8px]',
-          waiting ? 'bg-[var(--accent)]' : 'bg-[#3ecf6b]',
-        ]"
-      />
-
-      <span class="flex-auto text-left truncate">
-        {{ together.isHost ? "Хостите" : `Слушаете: ${together.hostNick}` }}
-      </span>
-
-      <span
-        class="rounded-full bg-[var(--surface-2)] text-[color:var(--fg-dim)]"
-        :class="
           panels.mini
-            ? 'px-[5px] py-0 text-[10px]'
-            : 'px-[7px] py-[1px] text-[11px]'
-        "
-        >{{ together.peers.length }}</span
+            ? 'gap-[6px] px-[8px] py-[5px] text-[11px]'
+            : 'gap-[8px] px-[12px] py-[10px] text-[13px]',
+          dragging ? 'cursor-grabbing' : 'cursor-grab',
+        ]"
+        @pointerdown="onDown"
+        @pointermove="onMove"
+        @pointerup="onUp"
+        @pointercancel="onCancel"
       >
-      <Icon :name="open ? 'mingcute:minimize-line' : 'mingcute:fullscreen-line'" :size="12" />
-    </div>
+        <Icon
+          :class="panels.mini ? 'hidden' : 'flex-none text-[color:var(--fg-faint)]'"
+          name="mingcute:dots-line"
+          :size="12"
+        />
 
-    <div
-      v-if="open"
-      class="border-0 border-solid flex flex-col gap-[10px] px-[12px] pt-[4px] pb-[12px] border-t border-[color:var(--line)]"
-    >
-      <div v-if="showCode" class="flex items-center gap-[8px] pt-[8px] text-[12px]">
-        <span class="flex-none text-[color:var(--fg-faint)]">{{ codeLabel }}</span>
+        <span
+          class="flex-none rounded-full"
+          :class="[
+            panels.mini ? 'w-[6px] h-[6px]' : 'w-[8px] h-[8px]',
+            waiting ? 'bg-[var(--accent)]' : 'bg-[#3ecf6b]',
+          ]"
+        />
 
-        <code
-          class="flex-auto overflow-hidden text-[color:var(--fg)] truncate cursor-pointer hover:text-[color:var(--accent)]"
-          :title="
-            visible ? 'Нажмите, чтобы скопировать' : 'Наведите, чтобы увидеть'
+        <span class="flex-auto text-left truncate">
+          {{ together.isHost ? "Хостите" : `Слушаете: ${together.hostNick}` }}
+        </span>
+
+        <span
+          class="rounded-full bg-[var(--surface-2)] text-[color:var(--fg-dim)]"
+          :class="
+            panels.mini
+              ? 'px-[5px] py-0 text-[10px]'
+              : 'px-[7px] py-[1px] text-[11px]'
           "
-          @mouseenter="hover = true"
-          @mouseleave="hover = false"
-          @click="copyInvite"
-          >{{ visible ? invite : mask }}</code
+          >{{ together.peers.length }}</span
         >
-
-        <button
-          class="inline-flex p-[3px] border-0 rounded-[calc(var(--radius)*0.5)] text-[color:var(--fg-dim)] cursor-pointer hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
-          type="button"
-          :title="shown ? 'Скрыть' : 'Показать'"
-          @click="shown = !shown"
-        >
-          <Icon :name="shown ? 'mingcute:eye-close-line' : 'mingcute:eye-2-line'" :size="12" />
-        </button>
-
-        <button
-          class="inline-flex p-[3px] border-0 rounded-[calc(var(--radius)*0.5)] text-[color:var(--fg-dim)] cursor-pointer hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
-          type="button"
-          title="Скопировать"
-          @click="copyInvite"
-        >
-          <Icon name="mingcute:copy-2-line" :size="12" />
-        </button>
+        <Icon :name="open ? 'mingcute:minimize-line' : 'mingcute:fullscreen-line'" :size="12" />
       </div>
 
-      <div v-if="together.isRelay" class="flex items-center gap-[8px] pt-[8px] text-[12px]">
-        <span class="flex-none text-[color:var(--fg-faint)]">Пинг</span>
-        <span class="flex-auto overflow-hidden text-[color:var(--fg-dim)] truncate">{{ pingLabel }}</span>
-      </div>
-
-      <div class="flex items-center gap-[8px] pt-[8px] text-[12px]">
-        <span class="flex-none text-[color:var(--fg-faint)]">Сейчас</span>
-        <span class="flex-auto overflow-hidden text-[color:var(--fg-dim)] truncate">{{ nowPlaying }}</span>
-      </div>
-
-      <TogetherPeers
-        :peers="together.peers"
-        :waiting="together.waiting"
-        :manage="together.isHost"
-        :host-id="together.hostId"
-        @handoff="together.handoff"
-      />
-
-      <p
-        v-if="together.waitingNicks.length"
-        class="m-0 text-[color:var(--accent)] text-[12px]"
-      >
-        Ждём загрузку: {{ together.waitingNicks.join(", ") }}
-      </p>
-
-      <p
-        v-else-if="!together.isHost"
-        class="m-0 text-[color:var(--fg-faint)] text-[12px]"
-      >
-        Хостит {{ together.hostNick }}, плеер повторяет за ним
-      </p>
-
-      <div class="flex gap-[8px]">
-        <button
-          class="flex-1 px-[8px] py-[7px] border border-solid border-[color:var(--line)] rounded-[calc(var(--radius)*0.7)] bg-[var(--surface-2)] text-[color:var(--fg)] text-[12px] cursor-pointer hover:bg-[var(--hover)]"
-          type="button"
-          @click="openSettings"
+      <q-slide-transition>
+        <div
+          v-if="open"
+          class="border-0 border-solid flex flex-col gap-[10px] px-[12px] pt-[4px] pb-[12px] border-t border-[color:var(--line)]"
         >
-          Настройки
-        </button>
-        <button
-          type="button"
-          class="flex-1 px-[8px] py-[7px] border border-solid border-[color:var(--line)] rounded-[calc(var(--radius)*0.7)] bg-[var(--surface-2)] text-[color:var(--accent)] text-[12px] cursor-pointer hover:bg-[var(--hover)]"
-          :disabled="together.busy"
-          @click="together.leave()"
-        >
-          {{ together.isHost ? "Закрыть" : "Выйти" }}
-        </button>
-      </div>
+          <div v-if="showCode" class="flex items-center gap-[8px] pt-[8px] text-[12px]">
+            <span class="flex-none text-[color:var(--fg-faint)]">{{ codeLabel }}</span>
+
+            <code
+              class="flex-auto overflow-hidden text-[color:var(--fg)] truncate cursor-pointer hover:text-[color:var(--accent)]"
+              :title="
+                visible ? 'Нажмите, чтобы скопировать' : 'Наведите, чтобы увидеть'
+              "
+              @mouseenter="hover = true"
+              @mouseleave="hover = false"
+              @click="copyInvite"
+              >{{ visible ? invite : mask }}</code
+            >
+
+            <button
+              class="inline-flex p-[3px] border-0 rounded-[calc(var(--radius)*0.5)] text-[color:var(--fg-dim)] cursor-pointer hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+              type="button"
+              :title="shown ? 'Скрыть' : 'Показать'"
+              @click="shown = !shown"
+            >
+              <Icon :name="shown ? 'mingcute:eye-close-line' : 'mingcute:eye-2-line'" :size="12" />
+            </button>
+
+            <button
+              class="inline-flex p-[3px] border-0 rounded-[calc(var(--radius)*0.5)] text-[color:var(--fg-dim)] cursor-pointer hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+              type="button"
+              title="Скопировать"
+              @click="copyInvite"
+            >
+              <Icon name="mingcute:copy-2-line" :size="12" />
+            </button>
+          </div>
+
+          <div v-if="together.isRelay" class="flex items-center gap-[8px] pt-[8px] text-[12px]">
+            <span class="flex-none text-[color:var(--fg-faint)]">Пинг</span>
+            <span class="flex-auto overflow-hidden text-[color:var(--fg-dim)] truncate">{{ pingLabel }}</span>
+          </div>
+
+          <div class="flex items-center gap-[8px] pt-[8px] text-[12px]">
+            <span class="flex-none text-[color:var(--fg-faint)]">Сейчас</span>
+            <span class="flex-auto overflow-hidden text-[color:var(--fg-dim)] truncate">{{ nowPlaying }}</span>
+          </div>
+
+          <TogetherPeers
+            :peers="together.peers"
+            :waiting="together.waiting"
+            :manage="together.isHost"
+            :host-id="together.hostId"
+            @handoff="together.handoff"
+          />
+
+          <p
+            v-if="together.waitingNicks.length"
+            class="m-0 text-[color:var(--accent)] text-[12px]"
+          >
+            Ждём загрузку: {{ together.waitingNicks.join(", ") }}
+          </p>
+
+          <p
+            v-else-if="!together.isHost"
+            class="m-0 text-[color:var(--fg-faint)] text-[12px]"
+          >
+            Хостит {{ together.hostNick }}, плеер повторяет за ним
+          </p>
+
+          <div class="flex gap-[8px]">
+            <button
+              class="flex-1 px-[8px] py-[7px] border border-solid border-[color:var(--line)] rounded-[calc(var(--radius)*0.7)] bg-[var(--surface-2)] text-[color:var(--fg)] text-[12px] cursor-pointer hover:bg-[var(--hover)]"
+              type="button"
+              @click="openSettings"
+            >
+              Настройки
+            </button>
+            <button
+              type="button"
+              class="flex-1 px-[8px] py-[7px] border border-solid border-[color:var(--line)] rounded-[calc(var(--radius)*0.7)] bg-[var(--surface-2)] text-[color:var(--accent)] text-[12px] cursor-pointer hover:bg-[var(--hover)]"
+              :disabled="together.busy"
+              @click="together.leave()"
+            >
+              {{ together.isHost ? "Закрыть" : "Выйти" }}
+            </button>
+          </div>
+        </div>
+      </q-slide-transition>
     </div>
-  </div>
+  </PanelTransition>
 </template>
 
 <script setup lang="ts">
+import PanelTransition from "@/components/common/PanelTransition.vue";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import TogetherPeers from "@/components/together/TogetherPeers.vue";

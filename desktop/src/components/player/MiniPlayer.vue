@@ -71,7 +71,7 @@
           :aria-label="player.isPlaying ? 'Пауза' : 'Играть'"
           @click.stop="player.toggle()"
         >
-          <Transition name="ic-pop" mode="out-in">
+          <Transition enter-active-class="transition duration-150 ease-out" leave-active-class="transition duration-100 ease-in" enter-from-class="scale-90 opacity-0" leave-to-class="scale-90 opacity-0" mode="out-in">
             <q-spinner
               v-if="player.loading"
               key="load"
@@ -190,7 +190,7 @@
           @mouseenter="onVolEnter"
           @mouseleave="onVolLeave"
         >
-          <Transition name="mini-vol-pop">
+          <Transition enter-active-class="transition duration-200 ease-out" leave-active-class="transition duration-150 ease-in" enter-from-class="translate-y-1 opacity-0" leave-to-class="translate-y-1 opacity-0">
             <div
               v-if="volumeOpen"
               class="absolute bottom-[calc(100%_+_6px)] left-[50%] z-[30] flex max-h-[calc(var(--mini-h,_100vh)_-_96px)] flex-col items-center justify-center w-[26px] px-0 py-[7px] border border-solid border-[color:var(--line)] rounded-[var(--radius-item)] bg-[var(--surface-2)] -translate-x-1/2 shadow-[var(--elev-1)]"

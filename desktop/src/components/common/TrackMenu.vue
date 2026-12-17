@@ -1,5 +1,5 @@
 <template>
-  <q-menu
+  <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
     class="select-none overflow-x-hidden max-w-[268px] bg-[var(--surface-2)] rounded-[var(--radius)]"
     max-height="min(76vh, 640px)"
     :context-menu="contextMenu"
@@ -97,7 +97,7 @@
         <Icon name="mingcute:classify-add-line" :size="18" />
         <span class="min-w-0 flex-1">Добавить в плейлист</span>
         <Icon name="mingcute:right-line" :size="15" />
-        <q-menu
+        <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
           anchor="top end"
           self="top start"
           class="select-none overflow-x-hidden max-w-[268px] bg-[var(--surface-2)] rounded-[var(--radius)]"
@@ -199,7 +199,7 @@
         <Icon name="mingcute:mic-line" :size="18" />
         <span class="min-w-0 flex-1">Перейти к исполнителям</span>
         <Icon name="mingcute:right-line" :size="15" />
-        <q-menu
+        <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
           anchor="top end"
           self="top start"
           class="select-none overflow-x-hidden max-w-[268px] bg-[var(--surface-2)] rounded-[var(--radius)]"
@@ -270,7 +270,7 @@
     </div>
   </q-menu>
 
-  <q-dialog v-model="replaceOpen">
+  <q-dialog transition-show="fade" transition-hide="fade" :transition-duration="220" v-model="replaceOpen">
     <div
       class="bg-[var(--surface)] border border-solid border-[color:var(--line)] rounded-[var(--radius)] pt-[22px] px-[24px] pb-[26px] w-[430px] max-w-[92vw]"
     >
@@ -342,7 +342,7 @@
     </div>
   </q-dialog>
 
-  <q-dialog v-model="info">
+  <q-dialog transition-show="fade" transition-hide="fade" :transition-duration="220" v-model="info">
     <div
       class="bg-[var(--surface)] border border-solid border-[color:var(--line)] rounded-[var(--radius)] pt-[22px] px-[24px] pb-[26px] w-[430px] max-w-[92vw]"
     >
