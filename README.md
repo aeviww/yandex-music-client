@@ -1,24 +1,36 @@
 <div align="center">
 
-<img src="assets/icon.png" width="120" alt="mashiro" />
+<img src="assets/icon.png" width="120" alt="иконка mashiro" />
 
 # mashiro
 
 неофициальный десктопный клиент яндекс музыки на vue и tauri.
 
+<img src="assets/screenshot.png" width="900" alt="главный скриншот mashiro" />
+
 </div>
 
 > **v2 в разработке**
 >
-> переписывание приложения займёт немало времени, так что конкретных сроков пока нет.
->
-> если хотите просто пользоваться приложением, лучше скачайте стабильный релиз из ветки `main`.
+> приложение переписывается, точных сроков пока нет.
+> если хочется просто пользоваться клиентом, скачайте [стабильный релиз из ветки `main`](https://github.com/aeviww/yandex-music-client/releases).
+
+## скриншоты
+
+<div align="center">
+  <img src="assets/screenshots/screenshot_01.png" width="48%" alt="скриншот mashiro 1" />
+  <img src="assets/screenshots/screenshot_02.png" width="48%" alt="скриншот mashiro 2" />
+  <img src="assets/screenshots/screenshot_03.png" width="48%" alt="скриншот mashiro 3" />
+  <img src="assets/screenshots/screenshot_04.png" width="48%" alt="скриншот mashiro 4" />
+  <img src="assets/screenshots/screenshot_05.png" width="48%" alt="скриншот mashiro 5" />
+  <img src="assets/screenshots/screenshot_06.png" width="48%" alt="скриншот mashiro 6" />
+</div>
 
 ## запуск и сборка
 
 ### режим разработки
 
-после клонирования репозитория переключись на ветку v2:
+после клонирования репозитория переключитесь на ветку `v2`:
 
 ```bash
 git switch v2
@@ -35,20 +47,16 @@ npm run tauri:dev
 npm run tauri:build
 ```
 
-готовые пакеты появятся в:
-
-```text
-desktop/src-tauri/target/release/bundle/
-```
+готовые пакеты появятся в `desktop/src-tauri/target/release/bundle/`.
 
 ## поделиться mp3
 
-В контекстном меню трека есть пункт **«Поделиться MP3»**. Он загружает трек на сервер публикации и копирует ссылку на страницу с плеером и скачиванием.
+в контекстном меню трека выберите **«Поделиться MP3»**. клиент загрузит трек на сервер публикации и скопирует ссылку на страницу, где его можно послушать или скачать.
 
-По умолчанию используется `https://share.aevi.lol`; адрес и токен можно поменять в **Настройки → Публикация треков**.
+по умолчанию используется `https://share.aevi.lol`. адрес сервера и токен можно поменять в **Настройки → Публикация треков**.
 
-Сервер лежит в `share-server/`, запускается одной командой или через Docker. Подробности — в [`share-server/README.md`](share-server/README.md).
+сервер находится в `share-server/`. его можно запустить одной командой или через Docker. инструкции есть в [`share-server/README.md`](share-server/README.md).
 
 ## лицензия
 
-GPL-3.0.
+[GPL-3.0](LICENSE).
