@@ -35,7 +35,7 @@
         </nav>
         <section v-if="active === 'history'">
           <div v-if="!history.length" class="py-10 text-[color:var(--fg-dim)]">За этот период прослушиваний нет</div>
-          <LazyItems :items="history" v-slot="{ item, index }">
+          <LazyItems :key="days" :items="history" preserve-count :item-key="row => row.key" v-slot="{ item, index }">
             <h3 v-if="!index || history[index - 1].date !== item.date" class="mb-3 mt-6 text-sm font-medium leading-tight text-[color:var(--fg-dim)]">{{ item.date }}</h3>
             <button type="button" class="group flex h-[var(--track-height)] w-full cursor-pointer items-center gap-4 rounded-[var(--radius-item)] border-0 bg-transparent px-3 text-left transition-colors hover:bg-[var(--surface)]" @click="replay(item.id)">
               <time class="text-xs tabular-nums text-[color:var(--fg-dim)]">{{ item.time }}</time>
@@ -45,7 +45,7 @@
               </span>
               <span class="min-w-0 flex-1 truncate font-medium">{{ item.title }}</span>
               <span class="w-1/3 truncate text-[color:var(--fg-dim)]">{{ item.artist }}</span>
-              <span class="text-xs tabular-nums text-[color:var(--fg-faint)]">{{ formatDuration(item.seconds * 1000) }}</span>
+              <span class="text-xs tabular-nums text-[color:var(--fg-faint)]">{{ formatDuration(item.event.seconds * 1000) }}</span>
             </button>
           </LazyItems>
         </section>
@@ -303,13 +303,27 @@ const tabs = [{ id: "summary", label: "Обзор" }, { id: "history", label: "�
 const active = computed(() => route.query.view === "history" ? "history" : "summary");
 const day = new Intl.DateTimeFormat("ru-RU", { dateStyle: "long" });
 const clock = new Intl.DateTimeFormat("ru-RU", { timeStyle: "short" });
-const history = computed(() => {
+const eligibleEvents = computed<typeof stats.events>((previous) => {
   const start = new Date();
   start.setHours(0,0,0,0);
   start.setDate(start.getDate() - days.value + 1);
-  return stats.events.filter(e => e.at >= start.getTime() && e.seconds >= 20).reverse()
-    .map(e => ({ ...e, date: day.format(e.at), time: clock.format(e.at) }));
+  const events = stats.events.filter(e => e.at >= start.getTime() && e.seconds >= 20).reverse();
+  if (previous?.length === events.length && events.every((event, i) => previous[i] === event)) {
+    return previous;
+  }
+  return events;
 });
+
+const history = computed(() => eligibleEvents.value.map(event => ({
+  event,
+  id: event.id,
+  key: `${event.at}-${event.id}`,
+  title: event.title,
+  artist: event.artist,
+  cover: event.cover,
+  date: day.format(event.at),
+  time: clock.format(event.at),
+})));
 
 async function replay(id: string) {
   try {

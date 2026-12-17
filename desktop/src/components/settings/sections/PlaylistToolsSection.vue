@@ -34,7 +34,7 @@
               <option value="csv">Таблица (.csv)</option>
             </select>
 
-            <button :class="BUTTON_ACCENT" :disabled="busy" @click="runExport">
+            <button type="button" class="!h-9 appearance-none border-0 enabled:cursor-pointer" :class="BUTTON_ACCENT" :disabled="busy" @click="runExport">
               {{ busy ? "Работаю…" : "Экспортировать" }}
             </button>
           </div>

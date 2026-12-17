@@ -70,7 +70,6 @@ export const defaultSidebarItems: NavItemId[] = [
   "wave",
   "liked",
   "playlists",
-  "concerts",
   "library",
   "stats",
 ];
@@ -80,7 +79,6 @@ export const defaultHomeSections: HomeSectionId[] = [
   "waves",
   "picks",
   "releases",
-  "concerts",
   "neuro",
   "recent",
 ];
@@ -252,7 +250,7 @@ export const defaultInterfaceSettings: InterfaceSettings = {
   showTrackInfo: true,
   radius: 9,
   density: "comfortable",
-  sidebarWidth: 218,
+  sidebarWidth: 230,
   searchWidth: 480,
   pagePadding: 32,
   cardSize: 142,

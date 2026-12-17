@@ -414,7 +414,7 @@ function resetFilters() {
 }
 
 const stations = computed(() => {
-  const wheel = items.value.filter((item) => item?.kind === "wave");
+  const wheel = items.value.filter((item) => item?.kind === "wave" && !/встряхнуть/i.test(item.name ?? ""));
   const list = wheel.length ? wheel : FALLBACK_STATIONS;
   const base = list.some((item) => stationIdOf(item) === DEFAULT_STATION)
     ? list
@@ -424,6 +424,7 @@ const stations = computed(() => {
   if (
     currentSt &&
     currentSt !== DEFAULT_STATION &&
+    !/встряхнуть/i.test(player.stationName ?? "") &&
     !base.some((item) => stationIdOf(item) === currentSt)
   ) {
     const contextualChip: WheelItem = {

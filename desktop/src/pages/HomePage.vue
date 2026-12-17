@@ -3,7 +3,7 @@
     class="h-[calc(100dvh_-_var(--header-space)_-_var(--player-height)_-_1px)] !min-h-0 !overflow-hidden"
   >
     <q-scroll-area class="h-full w-full overscroll-contain">
-      <div class="min-w-0 pb-[56px]">
+      <div class="min-w-0">
         <div
           class="mx-auto w-full max-w-[1240px] px-[var(--page-padding,40px)]"
         >
@@ -721,7 +721,7 @@
           </div>
 
           <footer
-            class="border-0 border-solid mt-9 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[var(--line)] pb-7 pt-4 text-[11.5px] leading-relaxed text-[color:var(--fg-faint)]"
+            class="border-0 border-solid mt-9 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[var(--line)] py-4 text-[11.5px] leading-relaxed text-[color:var(--fg-faint)]"
           >
             <span
               class="font-semibold text-[color:var(--fg-dim)]"
@@ -1088,17 +1088,25 @@ async function removePlaylist(pl: Playlist) {
   }
 }
 
+watch(
+  () => orderedHomeSections.value.includes("concerts"),
+  (visible) => {
+    if (!visible) return;
+    concerts.value = readCache<ConcertBrief[]>("home.concerts") ?? [];
+    void swr<ConcertBrief[]>("home.concerts", () => api.concertsFeed(), {
+      onData: (data) => {
+        concerts.value = data;
+      },
+    });
+  },
+  { immediate: true },
+);
+
 onMounted(() => {
   void loadVersion();
   playlists.value = readCache<Playlist[]>("home.playlists") ?? [];
   wheel.value = readCache<WheelItem[]>("home.wheel") ?? [];
   releases.value = readCache<AlbumBrief[]>("home.newReleases.v2") ?? [];
-  concerts.value = readCache<ConcertBrief[]>("home.concerts") ?? [];
-  void swr<ConcertBrief[]>("home.concerts", () => api.concertsFeed(), {
-    onData: (data) => {
-      concerts.value = data;
-    },
-  });
   loading.value = !playlists.value.length && !wheel.value.length;
 
   void swr<Playlist[]>("home.playlists", () => api.playlists(), {

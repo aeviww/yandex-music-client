@@ -1,5 +1,5 @@
 <template>
-  <template v-for="(item, i) in visible" :key="`${item.id}-${i}`">
+  <template v-for="(item, i) in visible" :key="itemKey?.(item) ?? `${item.id}-${i}`">
     <slot :item="item" :index="i" />
   </template>
   <div ref="sentinel" class="w-full h-[1px]" />
@@ -9,7 +9,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 const props = withDefaults(
-  defineProps<{ items: T[]; initial?: number; step?: number }>(),
+  defineProps<{ items: T[]; initial?: number; step?: number; preserveCount?: boolean; itemKey?: (item: T) => string }>(),
   { initial: 24, step: 24 },
 );
 
@@ -27,7 +27,7 @@ function more() {
 watch(
   () => props.items,
   () => {
-    count.value = props.initial;
+    if (!props.preserveCount) count.value = props.initial;
   },
 );
 

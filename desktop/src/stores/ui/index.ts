@@ -207,14 +207,6 @@ function load(): InterfaceSettings {
     }
 
     if (!localStorage.getItem("mashiro.migrated.concerts_panels")) {
-      if (!merged.sidebarItems.includes("concerts")) {
-        const statsIdx = merged.sidebarItems.indexOf("stats");
-        if (statsIdx !== -1) {
-          merged.sidebarItems.splice(statsIdx, 0, "concerts");
-        } else {
-          merged.sidebarItems.push("concerts");
-        }
-      }
       if (!merged.topbarLinks.includes("concerts")) {
         const settingsIdx = merged.topbarLinks.indexOf("settings");
         if (settingsIdx !== -1) {
@@ -223,15 +215,18 @@ function load(): InterfaceSettings {
           merged.topbarLinks.push("concerts");
         }
       }
-      if (!merged.homeSections.includes("concerts")) {
-        const neuroIdx = merged.homeSections.indexOf("neuro");
-        if (neuroIdx !== -1) {
-          merged.homeSections.splice(neuroIdx, 0, "concerts");
-        } else {
-          merged.homeSections.push("concerts");
-        }
-      }
       localStorage.setItem("mashiro.migrated.concerts_panels", "1");
+    }
+    if (!localStorage.getItem("mashiro.migrated.compact_navigation.v1")) {
+      if (saved.sidebarWidth === 218) merged.sidebarWidth = defaultInterfaceSettings.sidebarWidth;
+      if (merged.sidebarItems.join() === "home,search,wave,liked,playlists,concerts,library,stats") {
+        merged.sidebarItems = [...defaultSidebarItems];
+      }
+      if (merged.homeSections.join() === "playlists,waves,picks,releases,concerts,neuro,recent") {
+        merged.homeSections = [...defaultHomeSections];
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+      localStorage.setItem("mashiro.migrated.compact_navigation.v1", "1");
     }
     if (
       typeof merged.appFont !== "string" ||

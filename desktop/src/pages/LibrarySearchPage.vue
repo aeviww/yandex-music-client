@@ -4,9 +4,8 @@
       <div>
         <div class="text-[length:var(--page-title)] font-semibold tracking-[-0.045em] leading-[1.12]">Поиск по библиотеке</div>
         <p class="mt-[6px] mx-0 mb-0 text-[color:var(--fg-faint)] text-[calc(13px*var(--text-scale,1))]">
-          {{ index.length }} уникальных треков из
-          {{ sources.length }} источников
-          <span v-if="loading"> - загружаю {{ done }}/{{ total }}…</span>
+          <span v-if="loading" role="status">Загружаю библиотеку… <span v-if="total">{{ done }} из {{ total }}</span></span>
+          <span v-else>{{ index.length }} уникальных треков из {{ sources.length }} источников</span>
         </p>
       </div>
       <router-link to="/local" class="!text-[color:var(--accent)] text-[13px] py-2 hover:!underline">Музыка на компьютере</router-link>
@@ -150,7 +149,7 @@
 
 <script setup lang="ts">
 import SortMenu from "@/components/common/SortMenu.vue";
-import { computed, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
 import { Notify } from "quasar";
 import { useRouter } from "vue-router";
 import ArtistsLine from "@/components/common/ArtistsLine.vue";
@@ -169,13 +168,16 @@ interface Entry {
   track: Track;
   sources: string[];
   search: string;
+  artist: string;
 }
 
 const library = useLibraryStore();
 const player = usePlayerStore();
 const router = useRouter();
 
-const index = ref<Entry[]>([]);
+const index = shallowRef<Entry[]>([]);
+const collator = new Intl.Collator("ru");
+let disposed = false;
 const loading = ref(false);
 const done = ref(0);
 const total = ref(0);
@@ -204,7 +206,7 @@ const maxMinutes = computed(() =>
 
 const sources = computed(() =>
   [...new Set(index.value.flatMap((entry) => entry.sources))].sort((a, b) =>
-    a.localeCompare(b, "ru"),
+    collator.compare(a, b),
   ),
 );
 
@@ -216,7 +218,7 @@ const artists = computed(() =>
       ),
     ),
   ]
-    .sort((a, b) => a.localeCompare(b, "ru"))
+    .sort((a, b) => collator.compare(a, b))
     .slice(0, 400),
 );
 
@@ -256,15 +258,12 @@ const results = computed(() => {
     return words.every((w) => entry.search.includes(w));
   });
 
-  const sorted = [...rows];
+  const sorted = rows;
   if (sort.value === "title")
-    sorted.sort((a, b) => a.track.title.localeCompare(b.track.title, "ru"));
+    sorted.sort((a, b) => collator.compare(a.track.title, b.track.title));
   else if (sort.value === "artist")
     sorted.sort((a, b) =>
-      artistNames(a.track.artists).localeCompare(
-        artistNames(b.track.artists),
-        "ru",
-      ),
+      collator.compare(a.artist, b.artist),
     );
   else if (sort.value === "shortest")
     sorted.sort(
@@ -327,10 +326,12 @@ function playAll(startIndex: number) {
 }
 
 function toEntry(track: Track, source: string): Entry {
+  const artist = artistNames(track.artists);
   return {
     track,
+    artist,
     sources: [source],
-    search: `${track.title} ${artistNames(track.artists)} ${
+    search: `${track.title} ${artist} ${
       track.album_title ?? ""
     }`.toLowerCase(),
   };
@@ -351,14 +352,13 @@ function mergeEntries(target: Map<string, Entry>, rows: Entry[]): void {
 
 async function loadSource(
   kind: number | "liked",
-  title: string,
   force: boolean,
-): Promise<Entry[]> {
+): Promise<Track[]> {
   const key = kind === "liked" ? "liked.tracks" : `playlist.${kind}`;
   if (!force) {
     const cached = readCache<Track[]>(key);
     if (cached && Array.isArray(cached) && cached.length)
-      return cached.map((track) => toEntry(track, title));
+      return cached;
   }
   try {
     const tracks =
@@ -366,7 +366,7 @@ async function loadSource(
         ? await api.likedTracks()
         : await api.playlistTracks(kind);
     writeCache(key, tracks);
-    return tracks.map((track) => toEntry(track, title));
+    return tracks;
   } catch {
     return [];
   }
@@ -377,33 +377,57 @@ async function reload(force = false) {
   loading.value = true;
   done.value = 0;
 
-  if (!library.playlists.length) await library.init();
+  total.value = 0;
+  try {
+    await nextPaint();
+    if (disposed) return;
+    if (!library.playlists.length) await library.init();
 
-  const jobs: Array<{ kind: number | "liked"; title: string }> = [
-    { kind: "liked", title: "Мне нравится" },
-    ...library.playlists.map((pl) => ({ kind: pl.kind, title: pl.title })),
-  ];
-  total.value = jobs.length;
+    const jobs: Array<{ kind: number | "liked"; title: string }> = [
+      { kind: "liked", title: "Мне нравится" },
+      ...library.playlists.map((pl) => ({ kind: pl.kind, title: pl.title })),
+    ];
+    total.value = jobs.length;
+    const collected = new Map<string, Entry>();
+    let cursor = 0;
+    let deadline = performance.now() + 8;
 
-  const collected = new Map<string, Entry>();
-  const queue = [...jobs];
-
-  async function worker() {
-    for (;;) {
-      const job = queue.shift();
-      if (!job) return;
-      const rows = await loadSource(job.kind, job.title, force);
-      mergeEntries(collected, rows);
-      done.value += 1;
-      index.value = [...collected.values()];
+    async function worker() {
+      while (!disposed) {
+        const job = jobs[cursor++];
+        if (!job) return;
+        const tracks = await loadSource(job.kind, force);
+        if (disposed) return;
+        for (let i = 0; i < tracks.length; i += 250) {
+          mergeEntries(collected, tracks.slice(i, i + 250).map(track => toEntry(track, job.title)));
+          if (performance.now() >= deadline) {
+            await nextPaint();
+            if (disposed) return;
+            deadline = performance.now() + 8;
+          }
+        }
+        done.value++;
+      }
     }
+
+    await Promise.all([worker(), worker(), worker()]);
+    if (disposed) return;
+    index.value = [...collected.values()];
+    if (force) Notify.create({ message: "Библиотека обновлена" });
+  } catch {
+    if (!disposed) Notify.create({ message: "Не удалось загрузить библиотеку" });
+  } finally {
+    loading.value = false;
   }
-
-  await Promise.all([worker(), worker(), worker()]);
-
-  loading.value = false;
-  if (force) Notify.create({ message: "Библиотека обновлена" });
 }
+
+function nextPaint() {
+  return new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+}
+
+onBeforeUnmount(() => {
+  disposed = true;
+});
 
 onMounted(() => {
   void reload(false);
