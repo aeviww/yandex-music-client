@@ -7,7 +7,7 @@
 неофициальный десктопный клиент яндекс музыки на vue и tauri.
 
 <img src="assets/screenshot.png" width="900" alt="главный скриншот mashiro" />
-
+<br>
 </div>
 
 > **v2 в разработке**
