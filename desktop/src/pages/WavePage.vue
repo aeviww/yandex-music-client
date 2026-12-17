@@ -448,9 +448,9 @@ const errorText = computed(() => player.waveError || loadError.value);
 const activeStation = computed(() => stations.value.find(isActiveStation));
 const stationName = computed(() => activeStation.value?.name || "Моя волна");
 const currentTitle = computed(() => player.current?.title ?? "");
-const coverUrl = computed(() => player.waveActive
-  ? player.current?.cover_url_large || player.current?.cover_url || activeStation.value?.cover_url
-  : activeStation.value?.cover_url);
+const coverUrl = computed(() =>
+  player.current?.cover_url || player.current?.cover_url_large || activeStation.value?.cover_url,
+);
 
 const previous = ref(false);
 const showPrevious = computed(() => previous.value && player.index > 0);

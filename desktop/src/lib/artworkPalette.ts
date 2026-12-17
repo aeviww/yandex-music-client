@@ -26,12 +26,12 @@ export async function artworkPalette(url: string | null | undefined): Promise<Am
     for (let i = 0; i < pixels.length; i += 4) {
       const r = pixels[i]!, g = pixels[i + 1]!, b = pixels[i + 2]!;
       const max = Math.max(r, g, b), min = Math.min(r, g, b);
-      if (max < 30 || min > 235 || pixels[i + 3]! < 128) continue;
+      if (pixels[i + 3]! < 128) continue;
       const key = (r >> 5) * 64 + (g >> 5) * 8 + (b >> 5);
       const bin = buckets.get(key) ?? { rgb: [0, 0, 0], count: 0, weight: 0 };
       bin.rgb[0]! += r; bin.rgb[1]! += g; bin.rgb[2]! += b;
       bin.count++;
-      bin.weight += 0.35 + (max - min) / 255;
+      bin.weight += (max < 30 || min > 235 ? 0.025 : 0.35) + (max - min) / 255;
       buckets.set(key, bin);
     }
     const colors = [...buckets.values()].sort((a, b) => b.weight - a.weight)
@@ -41,7 +41,7 @@ export async function artworkPalette(url: string | null | undefined): Promise<Am
     const distance = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]!));
     const secondary = colors.find(c => distance(c, dominant) > 105) ?? dominant.map(v => Math.round(v * 0.65 + 65));
     const third = colors.find(c => distance(c, dominant) > 85 && distance(c, secondary) > 85)
-      ?? dominant.map((v, i) => Math.round(v * 0.6 + (255 - dominant[(i + 1) % 3]!) * 0.4));
+      ?? dominant.map(v => Math.round(v * 0.72));
     const hex = (rgb: number[]) => "#" + rgb.map(v => v.toString(16).padStart(2, "0")).join("");
     const palette: AmbientPalette = [hex(dominant), hex(secondary), hex(third)];
     if (cache.size >= 80) cache.delete(cache.keys().next().value!);

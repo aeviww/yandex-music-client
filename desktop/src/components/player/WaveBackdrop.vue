@@ -54,11 +54,7 @@ watch(
     const request = ++paletteRequest;
     const palette = await artworkPalette(url);
     if (request !== paletteRequest) return;
-    target = spectrumColors.map((base, i) => {
-      if (palette.join() === fallbackPalette.join()) return base;
-      const tint = hexToRgb(palette[i]!);
-      return base.map((value, j) => value * 0.62 + tint[j]! * 0.38) as Rgb;
-    });
+    target = palette.join() === fallbackPalette.join() ? spectrumColors : palette.map(hexToRgb);
     emit("palette", palette);
     wake();
   },
