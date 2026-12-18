@@ -20,7 +20,7 @@ export const useLocalMusic = defineStore("localMusic", {
         this.folders = result.folders;
         this.tracks = result.tracks.map(t => ({ ...t, cover_url: null, album_id: null }));
         this.ready = true;
-        if (result.skipped) this.message = "Недоступных файлов или папок — " + result.skipped;
+        if (result.skipped) this.message = "Не удалось открыть файлов и папок: " + result.skipped;
       } catch (e) {
         this.message = e instanceof Error ? e.message : "Не удалось прочитать папки";
       } finally {

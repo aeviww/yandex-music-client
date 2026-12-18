@@ -16,7 +16,7 @@
     <div v-if="local.busy || local.message" role="status">{{ local.busy ? 'Читаю медиатеку…' : local.message }}</div>
     <div class="flex items-center gap-4">
       <input v-model="query" placeholder="Трек, исполнитель или альбом" class="flex-1 rounded-[var(--radius)] border border-solid border-[color:var(--line)] focus:border-[color:var(--accent)] bg-[var(--surface)] px-4 py-2" />
-      <span class="text-[var(--fg-faint)]">Треков — {{ tracks.length }}</span>
+      <span class="text-[var(--fg-faint)]">Треков: {{ tracks.length }}</span>
       <button v-if="tracks.length" :class="BUTTON" @click="player.playQueue(tracks)">Слушать</button>
     </div>
     <q-virtual-scroll class="flex-1 min-h-0 overflow-auto" :items="tracks" :virtual-scroll-item-size="ui.trackHeight">

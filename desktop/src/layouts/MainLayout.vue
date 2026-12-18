@@ -307,7 +307,7 @@
         <div
           v-if="sidebarEditMode"
           class="absolute top-0 right-0 z-[22] h-full w-[6px] cursor-ew-resize bg-[color-mix(in_srgb,var(--accent)_55%,transparent)]"
-          title="Тяни влево или вправо — ширина боковой панели"
+          title="Изменить ширину боковой панели"
           @pointerdown.stop="startChromeResize($event)"
           @contextmenu.prevent
         />

@@ -2,7 +2,7 @@
   <SettingsSection
     id="settings-genius"
     title="Genius"
-    description="Разборы строчек, авторы и продюсеры с genius.com. Нужен бесплатный Client Access Token — порядок действий ниже. Чем берётся сам текст, настраивается в разделе «Текст песни»."
+    description="Для разборов и сведений об авторах нужен токен Genius."
     icon="mingcute:music-line"
   >
     <SettingsCard>

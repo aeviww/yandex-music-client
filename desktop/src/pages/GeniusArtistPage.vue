@@ -261,7 +261,7 @@
           </template>
 
           <p v-else class="text-[color:var(--fg-dim)] text-[calc(13px*var(--text-scale,1))] mt-6">
-            Genius не отдал список треков — у продюсеров он часто пустой.
+            В Genius нет списка треков.
           </p>
 
           <ImageViewer

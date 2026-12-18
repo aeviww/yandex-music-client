@@ -273,7 +273,7 @@
           v-else-if="song.quotes_source !== 'api'"
           class="text-[color:var(--fg-dim)] text-[11px]"
         >
-          Разборы собраны в обход API-токена — источник:
+          Источник разборов
           {{ song.quotes_source }}.
         </p>
         <div
@@ -527,7 +527,7 @@ const infoRows = computed(() => {
   if (album?.name) {
     rows.push({
       label: "Альбом",
-      value: album.artist ? `${album.name} — ${album.artist}` : album.name,
+      value: album.artist ? `${album.name} - ${album.artist}` : album.name,
     });
     if (album.release_date) {
       rows.push({ label: "Релиз альбома", value: album.release_date });

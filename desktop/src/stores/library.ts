@@ -370,7 +370,7 @@ export const useLibraryStore = defineStore("library", {
       try {
         const title = await askText({
           title: "Сохранить очередь",
-          message: `Новый приватный плейлист. Треков Яндекс Музыки без повторов — ${tracks.length}.`,
+          message: `В приватный плейлист добавлено треков: ${tracks.length}.`,
           placeholder: "Название плейлиста",
           value: "Очередь · " + new Date().toLocaleDateString("ru-RU"),
         });
@@ -391,7 +391,7 @@ export const useLibraryStore = defineStore("library", {
         const playlist = this.playlists.find((item) => item.kind === created.kind);
         if (playlist) playlist.track_count = tracks.length;
         this.membership[created.kind] = tracks.map(([id]) => id);
-        Notify.create({ message: `Сохранено в «${created.title}» — ${tracks.length}` });
+        Notify.create({ message: `Сохранено в «${created.title}» - ${tracks.length}` });
       } catch (e) {
         notifyError(e, "Не удалось создать плейлист");
       } finally {

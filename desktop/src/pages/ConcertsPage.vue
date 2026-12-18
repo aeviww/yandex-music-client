@@ -614,7 +614,7 @@ const customDateRangeText = computed(() => {
   if (r.from === r.to) {
     return formatDisplayDate(r.from);
   }
-  return `${formatDisplayDate(r.from)} — ${formatDisplayDate(r.to!)}`;
+  return `${formatDisplayDate(r.from)} - ${formatDisplayDate(r.to!)}`;
 });
 
 const activeDateLabel = computed(() => {

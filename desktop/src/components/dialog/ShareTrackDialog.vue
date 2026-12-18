@@ -35,8 +35,7 @@
 
       <template v-if="shareDialog.link">
         <div class="text-[color:var(--fg-dim)] text-[13px] leading-[1.5]">
-          Ссылка готова. Отправь её кому угодно — откроется страница с плеером и
-          скачиванием.
+          По ссылке можно послушать и скачать трек.
         </div>
 
         <div

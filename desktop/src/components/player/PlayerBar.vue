@@ -10,12 +10,12 @@
     <template v-if="editMode">
       <div
         class="absolute z-[14] top-0 left-0 w-full h-[5px] cursor-ns-resize bg-[color-mix(in_srgb,var(--accent)_55%,transparent)]"
-        title="Тяни вверх или вниз — высота плеера"
+        title="Изменить высоту плеера"
         @pointerdown="startResize('height', $event)"
       />
       <div
         class="absolute z-[14] top-[20%] left-[var(--player-meta-width,260px)] w-[5px] h-[60%] rounded-[calc(var(--radius)*0.25)] cursor-ew-resize bg-[color-mix(in_srgb,var(--accent)_55%,transparent)]"
-        title="Тяни влево или вправо — ширина блока с треком"
+        title="Изменить ширину блока с треком"
         @pointerdown="startResize('meta', $event)"
       />
     </template>

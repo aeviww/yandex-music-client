@@ -99,8 +99,7 @@
                   v-if="fontListState === 'fallback'"
                   class="px-2.5 py-1.5 text-[10.5px] leading-snug text-[color:var(--fg-faint)]"
                 >
-                  Список установленных шрифтов недоступен — показаны распространённые
-                  системные.
+                  Доступны только стандартные шрифты.
                 </div>
               </div>
             </PanelTransition>
@@ -111,7 +110,7 @@
             :style="{ fontFamily: fontPreview, fontSize: previewSize }"
           >
             Съешь ещё этих мягких французских булок, да выпей чаю
-            <span class="text-[color:var(--fg-dim)]"> — Aa Bb 0123</span>
+            <span class="text-[color:var(--fg-dim)]"> - Aa Bb 0123</span>
           </div>
         </div>
       </SettingsRow>
@@ -307,27 +306,27 @@ const fonts: Array<{ value: AppFont; label: string; title: string }> = [
   {
     value: "onest",
     label: "Onest",
-    title: "Onest — геометрический гротеск, близкий к шрифту Spotify",
+    title: "Onest - геометрический гротеск, близкий к шрифту Spotify",
   },
   {
     value: "golos",
     label: "Golos Text",
-    title: "Golos Text — нейтральный шрифт с отличной кириллицей",
+    title: "Golos Text - нейтральный шрифт с отличной кириллицей",
   },
   {
     value: "manrope",
     label: "Manrope",
-    title: "Manrope — современный геометрический гротеск",
+    title: "Manrope - современный геометрический гротеск",
   },
   {
     value: "minecraft",
     label: "Minecraft",
-    title: "Pixelify Sans — пиксельный шрифт в духе Minecraft",
+    title: "Pixelify Sans - пиксельный шрифт в духе Minecraft",
   },
   {
     value: "jetbrains",
     label: "JetBrains Mono",
-    title: "JetBrains Mono — моноширинный шрифт с поддержкой кириллицы",
+    title: "JetBrains Mono - моноширинный шрифт с поддержкой кириллицы",
   },
   {
     value: "system",

@@ -160,7 +160,7 @@
           </div>
 
           <p v-if="!person.songs.length" class="text-[color:var(--fg-dim)] text-[calc(13px*var(--text-scale,1))]">
-            Genius не отдал список треков — у продюсеров он часто пустой.
+            В Genius нет списка треков.
           </p>
 
           <p v-else-if="!shown.length" class="text-[color:var(--fg-dim)] text-[calc(13px*var(--text-scale,1))]">

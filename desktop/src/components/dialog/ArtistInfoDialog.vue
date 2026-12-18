@@ -188,7 +188,7 @@ const facts = computed(() => {
     return {
       key: def.key,
       label: def.label,
-      value: stat.value === null ? "—" : count(stat.value),
+      value: stat.value === null ? "-" : count(stat.value),
       delta:
         diff === 0 ? "" : `${diff > 0 ? "+" : "−"}${count(Math.abs(diff))}`,
       dir: diff > 0 ? "up" : "down",
