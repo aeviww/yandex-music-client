@@ -275,7 +275,7 @@
 
         <q-scroll-area
           ref="scroller"
-          class="h-full min-h-0 min-w-0 overscroll-contain [&_.q-scrollarea__container]:overscroll-contain"
+          class="[container-type:size] [&_.q-scrollarea__container]:[overflow-anchor:none] h-full min-h-0 min-w-0 overscroll-contain [&_.q-scrollarea__container]:overscroll-contain"
           :class="
             [synced && '[mask-image:linear-gradient(to_bottom,transparent,black_12%,black_86%,transparent)]', artworkVisible
               ? 'max-[980px]:w-[min(760px,100%)] max-[980px]:mx-auto'
@@ -283,6 +283,7 @@
           "
         >
           <div
+            ref="lyricsBody"
             class="min-h-full pr-[12px] pl-0"
             :class="[
               s.align === 'center'
@@ -290,24 +291,26 @@
                 : s.align === 'right'
                   ? 'text-right'
                   : '',
-              karaoke ? 'flex flex-col justify-center py-8' : !synced ? 'pt-[24px] pb-[72px]' : 'pt-[42vh] pb-[50vh]',
+              !synced ? 'pt-[24px] pb-[72px]' : !karaoke && 'py-[50cqh]',
             ]"
           >
             <TransitionGroup
               v-if="synced"
               tag="div"
               class="relative"
+              :class="karaoke && `grid h-[100cqh] grid-cols-1 grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start before:block before:content-['']`"
               :key="karaoke ? 'karaoke' : 'reader'"
               :css="karaoke && s.motion"
               :move-class="lineMove"
               :enter-active-class="lineMove"
               :enter-from-class="lineEnter"
-              leave-active-class="absolute inset-x-0 top-0 transition-all duration-200 ease-out motion-reduce:transition-none"
+              leave-active-class="absolute row-start-2 inset-x-0 top-0 transition-all duration-200 ease-out motion-reduce:transition-none"
               :leave-to-class="fadeLines ? 'opacity-0' : 'opacity-0 motion-safe:-translate-y-8'"
             >
               <div
                 v-if="introDots"
                 key="intro"
+                ref="introLine"
                 class="w-full px-0 py-[7px] text-[color:#fff] text-[length:var(--lyrics-size)] leading-[var(--lyrics-line-height,1.15)]"
               >
                 <LyricsDots :progress="dotProgress" :motion="s.motion" />
@@ -567,6 +570,8 @@ const markMode = computed(() =>
 
 const showSettings = ref(false);
 const scroller = ref<QScrollArea | null>(null);
+const lyricsBody = ref<HTMLElement | null>(null);
+const introLine = ref<HTMLElement | null>(null);
 const lineRefs = ref<Array<HTMLElement | null>>([]);
 
 const ARTWORK_MIN_WIDTH = 900;
@@ -1022,23 +1027,39 @@ function onStageWheel(event: WheelEvent) {
   target.scrollTop = Math.min(max, Math.max(0, target.scrollTop + step));
 }
 
+function centerLine(animate = false) {
+  const viewport = scroller.value?.getScrollTarget() as HTMLElement | undefined;
+  if (!viewport || !synced.value) return;
+  if (karaoke.value) {
+    viewport.scrollTop = 0;
+    return;
+  }
+  const i = player.activeLine;
+  const line = i < 0 ? introLine.value ?? lineRefs.value[0] : lineRefs.value[i];
+  if (!line || !viewport.clientHeight) return;
+  const bounds = line.getBoundingClientRect();
+  const offset = bounds.top + bounds.height / 2
+    - viewport.getBoundingClientRect().top - viewport.clientHeight / 2;
+  const smooth = animate && s.value.motion && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  viewport.scrollTo({ top: viewport.scrollTop + offset, behavior: smooth ? "smooth" : "instant" });
+}
+
 watch(
   [() => player.activeLine, scroller, lines, karaoke],
-  ([i], previous) => {
-    if (karaoke.value) {
-      scroller.value?.setScrollPosition("vertical", 0, 0);
-      return;
-    }
-    if (!synced.value || i < 0) return;
-    const el = lineRefs.value[i];
-    const area = scroller.value;
-    if (!el || !area) return;
-    const target = Math.max(0, el.offsetTop + el.offsetHeight / 2 - area.$el.clientHeight * 0.46);
-    const smooth = previous?.[1] === area && s.value.motion && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-    area.setScrollPosition("vertical", target, smooth ? 440 : 0);
+  ([i, area, list, mode], previous) => {
+    centerLine(previous?.[1] === area && previous[2] === list && previous[3] === mode && previous[0] !== i);
   },
-  { flush: "post", immediate: true },
+  { flush: "post" },
 );
+
+watch([scroller, lyricsBody, karaoke], ([area, body, mode], _, onCleanup) => {
+  const viewport = area?.getScrollTarget();
+  if (!viewport || !body || mode || typeof ResizeObserver === "undefined") return;
+  const observer = new ResizeObserver(() => centerLine());
+  observer.observe(viewport);
+  observer.observe(body);
+  onCleanup(() => observer.disconnect());
+}, { flush: "post" });
 
 watch(
   () => route.fullPath,
