@@ -54,39 +54,37 @@ export async function safePlay(token?: number): Promise<void> {
   }
 }
 
-let fadeTimer: number | null = null;
+let activeFade: { timer: number; resolve: (completed: boolean) => void } | null = null;
 
-function stopFade(): void {
-  if (fadeTimer !== null) {
-    clearInterval(fadeTimer);
-    fadeTimer = null;
-  }
+function stopFade(completed = false): void {
+  if (!activeFade) return;
+  clearInterval(activeFade.timer);
+  activeFade.resolve(completed);
+  activeFade = null;
 }
 
-function ramp(from: number, to: number, ms: number): Promise<void> {
+function ramp(from: number, to: number, ms: number): Promise<boolean> {
   stopFade();
   if (ms <= 0) {
     audio.volume = Math.max(0, Math.min(1, to));
-    return Promise.resolve();
+    return Promise.resolve(true);
   }
   return new Promise((resolve) => {
     const step = 25;
     const started = Date.now();
     audio.volume = Math.max(0, Math.min(1, from));
-    fadeTimer = window.setInterval(() => {
+    const timer = window.setInterval(() => {
       const t = Math.min(1, (Date.now() - started) / ms);
       audio.volume = Math.max(0, Math.min(1, from + (to - from) * t));
-      if (t >= 1) {
-        stopFade();
-        resolve();
-      }
+      if (t >= 1) stopFade(true);
     }, step);
+    activeFade = { timer, resolve };
   });
 }
 
-export async function fadeOut(ms: number): Promise<void> {
-  if (ms <= 0 || audio.paused) return;
-  await ramp(audio.volume, 0, ms);
+export async function fadeOut(ms: number): Promise<boolean> {
+  if (ms <= 0 || audio.paused) return true;
+  return ramp(audio.volume, 0, ms);
 }
 
 export async function fadeIn(target: number, ms: number): Promise<void> {

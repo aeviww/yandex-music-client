@@ -1196,8 +1196,10 @@ export const usePlayerStore = defineStore("player", {
       stallSince = 0;
       recoverStep = 0;
       try {
-        if (fadeMs > 0 && !previewWasFaded)
+        if (fadeMs > 0 && !previewWasFaded) {
           await fadeOut(Math.min(fadeMs, 1200));
+          if (!isCurrentToken(token)) return;
+        }
 
         let source: string | null = null;
         this.playingLocal = false;

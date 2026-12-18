@@ -77,13 +77,13 @@ export const useSleepStore = defineStore("sleep", {
       const player = usePlayerStore();
       this.cancel(true);
       try {
-        await fadeOut(6000);
+        if (!(await fadeOut(6000))) return;
         audio.pause();
         player.isPlaying = false;
-      } finally {
         cancelFade(player.muted ? 0 : player.volume);
-        this.firing = false;
         Notify.create({ message: "Спокойной ночи - музыка выключена" });
+      } finally {
+        this.firing = false;
       }
     },
   },
