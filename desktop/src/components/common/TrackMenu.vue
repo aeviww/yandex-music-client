@@ -2,6 +2,7 @@
   <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
     class="select-none overflow-x-hidden max-w-[268px] bg-[var(--surface-2)] rounded-[var(--radius)]"
     max-height="min(76vh, 640px)"
+    @before-show="prepareMenu"
     :context-menu="contextMenu"
     :touch-position="contextMenu"
     :anchor="contextMenu ? undefined : 'bottom right'"
@@ -270,7 +271,7 @@
     </div>
   </q-menu>
 
-  <q-dialog transition-show="fade" transition-hide="fade" :transition-duration="220" v-model="replaceOpen">
+  <q-dialog v-if="replaceOpenMounted" transition-show="fade" transition-hide="fade" :transition-duration="220" v-model="replaceOpen" @hide="replaceOpenMounted = false">
     <div
       class="bg-[var(--surface)] border border-solid border-[color:var(--line)] rounded-[var(--radius)] pt-[22px] px-[24px] pb-[26px] w-[430px] max-w-[92vw]"
     >
@@ -342,7 +343,7 @@
     </div>
   </q-dialog>
 
-  <q-dialog transition-show="fade" transition-hide="fade" :transition-duration="220" v-model="info">
+  <q-dialog v-if="infoMounted" transition-show="fade" transition-hide="fade" :transition-duration="220" v-model="info" @hide="closeInfo">
     <div
       class="bg-[var(--surface)] border border-solid border-[color:var(--line)] rounded-[var(--radius)] pt-[22px] px-[24px] pb-[26px] w-[430px] max-w-[92vw]"
     >
@@ -392,7 +393,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, ref } from "vue";
 import { Notify } from "quasar";
 import { useRouter } from "vue-router";
 import { api } from "@/api/client";
@@ -431,6 +432,7 @@ const contextMenu = computed(() => props.contextMenu);
 const router = useRouter();
 const library = useLibraryStore();
 const player = usePlayerStore();
+const infoMounted = ref(false);
 const info = ref(false);
 const loading = ref(false);
 const error = ref("");
@@ -501,7 +503,13 @@ async function playSimilar() {
   }
 }
 
+function closeInfo() {
+  infoMounted.value = false;
+  details.value = null;
+}
+
 async function openInfo() {
+  infoMounted.value = true;
   info.value = true;
   error.value = "";
   loading.value = true;
@@ -521,6 +529,7 @@ const track = computed(() => props.track);
 const playlistKind = computed(() => props.playlistKind);
 const isLiked = computed(() => library.liked(props.track.id));
 
+const replaceOpenMounted = ref(false);
 const replaceOpen = ref(false);
 const replaceSource = ref("");
 const replaceLabel = ref("");
@@ -559,6 +568,7 @@ function openReplace() {
   const saved = getOverride(props.track.id);
   replaceSource.value = saved?.source ?? "";
   replaceLabel.value = saved?.label ?? "без цензуры";
+  replaceOpenMounted.value = true;
   replaceOpen.value = true;
 }
 
@@ -664,12 +674,12 @@ function goArtist(id?: string) {
   if (id) void router.push(`/artist/${id}`);
 }
 
-onMounted(() => {
+function prepareMenu() {
   if (!library.playlists.length) void library.init();
   if (ui.settings.censorBypass) {
     void ensureCensorList().then(() => {
       censorTick.value += 1;
     });
   }
-});
+}
 </script>

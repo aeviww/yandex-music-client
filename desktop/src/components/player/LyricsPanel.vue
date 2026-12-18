@@ -998,7 +998,7 @@ function tick() {
     const first = list[0]?.time_ms ?? 0;
     dotsFill.value = first > 0 ? gapProgress(now, first) : 0;
   }
-  raf = requestAnimationFrame(tick);
+  raf = player.isPlaying ? requestAnimationFrame(tick) : 0;
 }
 
 function stopTick() {
@@ -1010,8 +1010,8 @@ function stopTick() {
 }
 
 watch(
-  tickOn,
-  (on) => {
+  [tickOn, () => player.isPlaying, () => player.isPlaying ? null : player.progress, () => player.lyricsDelay, () => player.activeLine],
+  ([on]) => {
     if (on && !raf) raf = requestAnimationFrame(tick);
     if (!on) stopTick();
   },

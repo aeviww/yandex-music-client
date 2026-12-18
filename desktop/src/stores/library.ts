@@ -204,8 +204,10 @@ export const useLibraryStore = defineStore("library", {
       ]);
       this.likedIds = ids;
       this.dislikedIds = disliked.map((id) => String(id));
-      if (playlists) this.playlists = playlists;
-      else if (!this.playlists.length) {
+      if (playlists) {
+        this.playlists = playlists;
+        writeCache("home.playlists", playlists);
+      } else if (!this.playlists.length) {
         this.playlists = readCache<Playlist[]>("home.playlists") ?? [];
       }
       const uid = Number(useAuthStore().profile?.uid);

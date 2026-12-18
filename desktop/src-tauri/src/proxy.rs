@@ -10,6 +10,7 @@ pub const SCHEME: &str = "ymstream";
 const FIRST_CHUNK: usize = 256 * 1024;
 const CHUNK: usize = 1024 * 1024;
 const CHUNK_LIMIT: usize = 48;
+const CACHE_BYTES: usize = 16 * 1024 * 1024;
 const WARM_BYTES: usize = 1536 * 1024;
 const META_TTL_SECS: u64 = 600;
 
@@ -64,19 +65,20 @@ fn cached_chunk(url: &str, start: usize) -> Option<Vec<u8>> {
 }
 
 fn remember_chunk(url: &str, start: usize, body: &[u8]) {
-    if body.is_empty() {
+    if body.is_empty() || body.len() > CACHE_BYTES {
         return;
     }
     if let Ok(mut store) = chunks().lock() {
         store.retain(|item| !(item.start == start && item.url == url));
+        let mut bytes = store.iter().map(|item| item.body.len()).sum::<usize>();
+        while store.len() >= CHUNK_LIMIT || bytes + body.len() > CACHE_BYTES {
+            bytes -= store.remove(0).body.len();
+        }
         store.push(Chunk {
             url: url.to_string(),
             start,
             body: body.to_vec(),
         });
-        while store.len() > CHUNK_LIMIT {
-            store.remove(0);
-        }
     }
 }
 
@@ -325,7 +327,9 @@ async fn meta(target: &str) -> Option<(usize, String)> {
 
 async fn readahead(target: String, start: usize) {
     let key = format!("{target}#{start}");
-    if cached_chunk(&target, start).is_some() {
+    if chunks().lock().is_ok_and(|store| {
+        store.iter().any(|item| item.start == start && item.url == target)
+    }) {
         return;
     }
     if let Ok(mut set) = inflight().lock() {

@@ -167,7 +167,9 @@ function render(now: number) {
   }
 
   paint(ctx);
-  if (!reduced || settling) frame = requestAnimationFrame(render);
+  if (settling || (!reduced && (props.playing || energy > 0.003 || kick > 0.003))) {
+    frame = requestAnimationFrame(render);
+  }
 }
 
 function wake() {
@@ -177,8 +179,15 @@ function wake() {
   }
 }
 
+watch(() => props.playing, wake);
+
 function visibility() {
-  wake();
+  if (document.hidden) {
+    cancelAnimationFrame(frame);
+    frame = 0;
+  } else {
+    wake();
+  }
 }
 
 onMounted(() => {
