@@ -1,3 +1,4 @@
+import { clearTranslationCache } from "@/lib/translate";
 import { lyricTime, readDelay, saveDelay, maxDelay } from "@/lib/lyricsTiming";
 import { watch } from "vue";
 import { defineStore } from "pinia";
@@ -152,6 +153,8 @@ interface PlayerState {
   lyricsTranslation: string[] | null;
   lyricsTranslateKey: string | null;
   lyricsTranslateLoading: boolean;
+  lyricsTranslateError: string | null;
+  translationRequest: number;
   showLyrics: boolean;
   lyricsFullscreen: boolean;
   lyricsResumeNext: boolean;
@@ -172,6 +175,7 @@ let lastMediaSync = 0;
 let mediaBound = false;
 let normBound = false;
 let translateBound = false;
+let translationController: AbortController | null = null;
 let quietSince = 0;
 let skipGuard = 0;
 
@@ -269,6 +273,8 @@ export const usePlayerStore = defineStore("player", {
       lyricsTranslation: null,
       lyricsTranslateKey: null,
       lyricsTranslateLoading: false,
+      lyricsTranslateError: null,
+      translationRequest: 0,
       showLyrics: false,
       lyricsFullscreen: false,
       lyricsResumeNext: false,
@@ -677,6 +683,10 @@ export const usePlayerStore = defineStore("player", {
       prefetched.clear();
       void api.clearStreamCache().catch(() => undefined);
       releaseMemoryCache();
+      this.clearTranslation();
+      clearTranslationCache();
+      this.lyricsRequest++;
+      this.lyricsLoading = false;
       this.lyrics = null;
       this.lyricsOrigin = null;
       this.showLyrics = false;
@@ -1164,6 +1174,7 @@ export const usePlayerStore = defineStore("player", {
       this.lyricsError = null;
       this.lyricsOrigin = null;
       this.lyricsPick = null;
+      this.clearTranslation();
       const token = nextSourceToken();
       const ui = useUiStore().settings;
       const rapid = Date.now() - lastLoadAt < 900;
@@ -1498,8 +1509,7 @@ export const usePlayerStore = defineStore("player", {
       const stale = () => this.current?.id !== track.id || this.lyricsRequest !== request;
       this.lyricsLoading = true;
       this.lyricsError = null;
-      this.lyricsTranslation = null;
-      this.lyricsTranslateKey = null;
+      this.clearTranslation();
 
       const key = pick !== "auto" ? `lyrics.${track.id}.${pick}` : `lyrics.${track.id}`;
       const cached = force ? null : readCache<Lyrics>(key);
@@ -1514,6 +1524,10 @@ export const usePlayerStore = defineStore("player", {
         const found = await loadTrackLyrics(track, pick, force);
         if (stale()) return;
         if (found) {
+          if (hasText(cached) && (cached.lines.length !== found.lyrics.lines.length ||
+            cached.lines.some((line, i) => line.text !== found.lyrics.lines[i]?.text))) {
+            this.clearTranslation();
+          }
           this.lyrics = found.lyrics;
           this.lyricsOrigin = found.origin;
           this.lyricsError = null;
@@ -1546,39 +1560,45 @@ export const usePlayerStore = defineStore("player", {
       void this.loadTranslation();
     },
 
+    clearTranslation() {
+      translationController?.abort();
+      translationController = null;
+      this.translationRequest++;
+      this.lyricsTranslation = null;
+      this.lyricsTranslateKey = null;
+      this.lyricsTranslateError = null;
+      this.lyricsTranslateLoading = false;
+    },
+
     async loadTranslation(force = false) {
       const ui = useUiStore().settings;
-      const track = this.current;
       const lyrics = this.lyrics;
-      if (!ui.lyricsTranslate || !track || !lyrics?.lines?.length) {
-        this.lyricsTranslation = null;
-        this.lyricsTranslateKey = null;
+      if (!ui.lyricsTranslate || !this.current || !lyrics?.lines?.length) {
+        this.clearTranslation();
         return;
       }
       const target = (ui.lyricsTranslateTarget || "ru").toLowerCase();
-      const key = `${track.id}:${target}`;
-      if (!force && key === this.lyricsTranslateKey && this.lyricsTranslation) {
-        return;
-      }
+      const key = [this.current.id, this.lyricsRequest, target].join(":");
+      if (key === this.lyricsTranslateKey && (this.lyricsTranslateLoading || (!force && this.lyricsTranslation))) return;
+
+      this.clearTranslation();
+      const request = this.translationRequest;
+      translationController = new AbortController();
+      this.lyricsTranslateKey = key;
       this.lyricsTranslateLoading = true;
       try {
-        const source = lyrics.lines.map((l) => l.text ?? "");
-        const out = await api.translateLines(target, source);
-        if (this.current?.id !== track.id || this.lyrics !== lyrics) return;
-        if (out.length === source.length) {
-          this.lyricsTranslation = out;
-          this.lyricsTranslateKey = key;
-        } else {
-          this.lyricsTranslation = null;
-          this.lyricsTranslateKey = null;
-        }
-      } catch {
-        if (this.current?.id === track.id && this.lyrics === lyrics) {
-          this.lyricsTranslation = null;
-          this.lyricsTranslateKey = null;
-        }
+        const source = lyrics.lines.map(line => line.text ?? "");
+        const out = await api.translateLines(target, source, translationController.signal);
+        if (request !== this.translationRequest) return;
+        if (out.length !== source.length) throw new Error("Incomplete translation");
+        this.lyricsTranslation = out;
+      } catch (error) {
+        if (request !== this.translationRequest) return;
+        this.lyricsTranslateError = String(error).includes("429")
+          ? "Слишком много запросов. Попробуй позже."
+          : "Не удалось перевести текст";
       } finally {
-        if (this.current?.id === track.id) this.lyricsTranslateLoading = false;
+        if (request === this.translationRequest) this.lyricsTranslateLoading = false;
       }
     },
 

@@ -306,6 +306,11 @@
       </button>
 
       <template v-if="s.lyricsTranslate">
+        <div v-if="player.lyricsTranslateLoading" role="status" class="mb-3 text-xs text-white/60">Переводим…</div>
+        <div v-else-if="player.lyricsTranslateError" role="status" class="mb-3 flex items-center justify-between gap-2 text-xs text-white/70">
+          {{ player.lyricsTranslateError }}
+          <button type="button" class="cursor-pointer border-0 bg-transparent p-1 text-xs text-white hover:underline" @click="player.loadTranslation(true)">Повторить</button>
+        </div>
         <div class="mb-[5px] text-[color:rgba(255,255,255,0.56)] text-[11.5px]">Как показывать</div>
         <div class="grid grid-flow-col [grid-auto-columns:1fr] gap-[3px] mb-[11px] p-[3px] rounded-[calc(var(--radius)*0.75)] bg-[rgba(255,255,255,0.06)]">
           <button
