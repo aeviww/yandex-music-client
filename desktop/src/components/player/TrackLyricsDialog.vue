@@ -18,13 +18,13 @@
             type="button"
             class="px-[10px] py-[3px] border-0 rounded-full bg-transparent text-[11px] cursor-pointer"
             :class="
-              source === 'yandex'
+              source === 'text'
                 ? 'bg-[var(--line)] text-[color:var(--fg)]'
                 : 'text-[color:var(--fg-dim)]'
             "
-            @click="source = 'yandex'"
+            @click="source = 'text'"
           >
-            Яндекс
+            Текст
           </button>
           <button
             type="button"
@@ -118,10 +118,9 @@
 </template>
 
 <script setup lang="ts">
-import { lyricsMode } from "@/lib/lyricsSource";
+import { lyricsMode, loadTrackLyrics } from "@/lib/lyricsSource";
 import { computed, ref, watch } from "vue";
 import GeniusPanel from "@/components/player/GeniusPanel.vue";
-import { api } from "@/api/client";
 import type { Lyrics } from "@/api/types";
 import { readCache, writeCache } from "@/lib/cache";
 import { trackLyricsDialog } from "@/lib/dialogs";
@@ -131,7 +130,7 @@ import { useGeniusStore } from "@/stores/genius";
 const loading = ref(false);
 const error = ref("");
 const lyrics = ref<Lyrics | null>(null);
-const source = ref<"yandex" | "genius">("yandex");
+const source = ref<"text" | "genius">("text");
 
 const genius = useGeniusStore();
 
@@ -168,7 +167,10 @@ function toBlocks(value: Lyrics | null): string[][] {
 const blocks = computed(() => toBlocks(lyrics.value));
 
 async function load(id: string, force = false) {
-  const key = `lyrics.${id}`;
+  const song = track.value;
+  if (!song) return;
+  const mode = lyricsMode() === "genius" ? "auto" : lyricsMode();
+  const key = "lyrics." + id + (mode === "auto" ? "" : "." + mode);
   const cached = force ? null : readCache<Lyrics>(key);
   const cachedOk = !!cached && toBlocks(cached).length > 0;
 
@@ -177,9 +179,9 @@ async function load(id: string, force = false) {
   error.value = "";
 
   try {
-    const fresh = await api.lyrics(id);
+    const fresh = (await loadTrackLyrics(song, mode, force))?.lyrics;
     if (trackLyricsDialog.track?.id !== id) return;
-    if (toBlocks(fresh).length) {
+    if (fresh && toBlocks(fresh).length) {
       lyrics.value = fresh;
       writeCache(key, fresh);
     } else if (!cachedOk) {
@@ -215,7 +217,7 @@ watch(
   ([isOpen, id]) => {
     if (!isOpen || !id) return;
     source.value =
-      genius.ready && lyricsMode() === "genius" ? "genius" : "yandex";
+      genius.ready && lyricsMode() === "genius" ? "genius" : "text";
     void load(String(id));
   },
   { immediate: true },

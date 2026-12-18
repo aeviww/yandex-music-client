@@ -27,7 +27,7 @@
     />
 
     <div
-      class="relative z-[3] grid items-center flex-none gap-[14px] h-[60px] px-[var(--space)] [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)]"
+      class="relative z-[3] grid items-center flex-none gap-[14px] h-[60px] px-[var(--space)] [grid-template-columns:minmax(0,1fr)_auto]"
       @mousedown="onHeadDrag"
     >
       <div class="flex items-center min-w-0 gap-[10px]">
@@ -63,21 +63,6 @@
             {{ artistLabel }}
           </div>
         </div>
-      </div>
-
-      <div
-        class="flex items-center gap-[2px] p-[3px] border border-solid border-[color:rgba(255,255,255,0.08)] rounded-full bg-[rgba(255,255,255,0.06)] justify-self-center backdrop-blur-[18px]"
-      >
-        <button
-          v-for="opt in sources"
-          :key="opt.id"
-          type="button"
-          :class="sourceBtnClass(pick === opt.id)"
-          :disabled="!player.current"
-          @click="choose(opt.id)"
-        >
-          {{ opt.label }}
-        </button>
       </div>
 
       <div class="flex items-center justify-end gap-[2px]">
@@ -159,54 +144,11 @@
       class="flex items-center justify-center flex-auto flex-col gap-[8px] p-[24px] text-[color:rgba(255,255,255,0.62)] text-center relative z-[1]"
     >
       <q-spinner size="24px" color="primary" />
-      <div class="max-w-[380px] text-[color:rgba(255,255,255,0.46)] text-[12.5px] leading-[1.5]">
-        Ищем текст в {{ searchingIn }}…
-      </div>
-    </div>
-
-    <div
-      v-else-if="!lines.length"
-      class="flex items-center justify-center flex-auto flex-col gap-[8px] p-[24px] text-[color:rgba(255,255,255,0.62)] text-center relative z-[1]"
-    >
-      <Icon name="maki:karaoke" :size="26" />
-      <div class="text-[color:rgba(255,255,255,0.92)] text-[17px] font-[620] tracking-[-0.01em]">
-        {{ player.lyricsError || "Текста для этого трека нет" }}
-      </div>
-      <div class="max-w-[380px] text-[color:rgba(255,255,255,0.46)] text-[12.5px] leading-[1.5]">
-        Можно поискать в другом источнике: LRCLIB даёт строки с таймингами,
-        Яндекс - официальный текст с таймингами или без, Genius - полный текст с
-        авторами.
-      </div>
-      <div class="flex flex-wrap justify-center gap-[6px] mt-[8px]">
-        <button
-          type="button"
-          class="px-[13px] py-[6px] border border-solid border-[color:rgba(255,255,255,0.12)] rounded-[calc(var(--radius)*1.5)] bg-[rgba(255,255,255,0.06)] text-[color:rgba(255,255,255,0.82)] text-[11.5px] cursor-pointer transition-[background,color] duration-[150ms] ease-[ease] hover:bg-[rgba(255,255,255,0.13)] hover:text-[color:#fff] select-none"
-          @click="choose('lrclib', true)"
-        >
-          Искать в LRCLIB
-        </button>
-        <button
-          type="button"
-          class="px-[13px] py-[6px] border border-solid border-[color:rgba(255,255,255,0.12)] rounded-[calc(var(--radius)*1.5)] bg-[rgba(255,255,255,0.06)] text-[color:rgba(255,255,255,0.82)] text-[11.5px] cursor-pointer transition-[background,color] duration-[150ms] ease-[ease] hover:bg-[rgba(255,255,255,0.13)] hover:text-[color:#fff] select-none"
-          @click="choose('yandex', true)"
-        >
-          Искать в Яндексе
-        </button>
-        <button
-          type="button"
-          class="px-[13px] py-[6px] border border-solid border-[color:rgba(255,255,255,0.12)] rounded-[calc(var(--radius)*1.5)] bg-[rgba(255,255,255,0.06)] text-[color:rgba(255,255,255,0.82)] text-[11.5px] cursor-pointer transition-[background,color] duration-[150ms] ease-[ease] hover:bg-[rgba(255,255,255,0.13)] hover:text-[color:#fff] select-none"
-          @click="choose('genius', true)"
-        >
-          Искать в Genius
-        </button>
-        <button
-          type="button"
-          class="px-[13px] py-[6px] border border-solid border-[color:rgba(255,255,255,0.12)] rounded-[calc(var(--radius)*1.5)] bg-[rgba(255,255,255,0.06)] text-[color:rgba(255,255,255,0.82)] text-[11.5px] cursor-pointer transition-[background,color] duration-[150ms] ease-[ease] hover:bg-[rgba(255,255,255,0.13)] hover:text-[color:#fff] select-none"
-          @click="choose('auto', true)"
-        >
-          Автоматически
-        </button>
-      </div>
+      <button
+        type="button"
+        class="mt-2 cursor-pointer rounded-lg border-0 bg-white/10 px-4 py-2 text-sm text-white transition-colors hover:bg-white/20"
+        @click="player.setLyricsSource('auto', true)"
+      >Поискать ещё раз</button>
     </div>
 
     <template v-else>
@@ -348,25 +290,31 @@
                 : s.align === 'right'
                   ? 'text-right'
                   : '',
-              !synced ? 'pt-[24px] pb-[72px]' : 'pt-[42vh] pb-[50vh]',
+              karaoke ? 'flex flex-col justify-center py-8' : !synced ? 'pt-[24px] pb-[72px]' : 'pt-[42vh] pb-[50vh]',
             ]"
           >
-            <template v-if="synced">
+            <TransitionGroup
+              v-if="synced"
+              tag="div"
+              class="relative"
+              :key="karaoke ? 'karaoke' : 'reader'"
+              :css="karaoke && s.motion"
+              :move-class="lineMove"
+              :enter-active-class="lineMove"
+              :enter-from-class="lineEnter"
+              leave-active-class="absolute inset-x-0 top-0 transition-all duration-200 ease-out motion-reduce:transition-none"
+              :leave-to-class="fadeLines ? 'opacity-0' : 'opacity-0 motion-safe:-translate-y-8'"
+            >
               <div
                 v-if="introDots"
+                key="intro"
                 class="w-full px-0 py-[7px] text-[color:#fff] text-[length:var(--lyrics-size)] leading-[var(--lyrics-line-height,1.15)]"
               >
-                <span :class="dotsClass(true, dotsOut)">
-                  <i
-                    v-for="n in 3"
-                    :key="n"
-                     :data-level="dotLevel(n - 1)"
-                  />
-                </span>
+                <LyricsDots :progress="dotProgress" :motion="s.motion" />
               </div>
               <button
-                v-for="(line, i) in lines"
-                :key="i"
+                v-for="{ line, i } in visibleLines"
+                :key="karaoke && fadeLines ? i + '-' + player.activeLine : i"
                 :ref="(el) => setLineRef(el, i)"
                 :class="lineClass(i)"
                 @click="seekTo(line.time_ms)"
@@ -378,20 +326,12 @@
                     :text="(translateReplace && lineTranslation(i)) || line.text"
                     :progress="lineProgress"
                   /><template v-else-if="line.text">{{ (translateReplace && lineTranslation(i)) || line.text }}</template
-                  ><span
+                  ><LyricsDots
                     v-else-if="dotsAllowed(i)"
-                    :class="
-                      dotsClass(
-                        i === player.activeLine,
-                        i === player.activeLine && dotsOut,
-                        synced && i < player.activeLine,
-                      )
-                    "
-                    ><i
-                      v-for="n in 3"
-                      :key="n"
-                      :data-level="lineDotLevel(i, n - 1)"
-                  /></span> </span
+                    :progress="i === player.activeLine ? dotProgress : undefined"
+                    :motion="s.motion"
+                    :class="{ 'opacity-0': i < player.activeLine }"
+                  /></span
                 ><span
                   v-if="lineAnnotations[i]"
                   :class="noteClass()"
@@ -406,7 +346,7 @@
                   >{{ lineTranslation(i) }}</span
                 >
               </button>
-            </template>
+            </TransitionGroup>
             <div
               v-else
               class="max-w-[700px] text-[color:rgba(255,255,255,0.88)] text-[clamp(16px,var(--lyrics-size)*0.56,26px)] font-[number:var(--lyrics-weight,480)] tracking-[-0.012em] leading-[calc(var(--lyrics-line-height,1.18)*1.32)] select-text [font-family:var(--lyrics-font,inherit)]"
@@ -469,7 +409,7 @@
         class="relative z-[2] flex items-center flex-none flex-wrap gap-y-[6px] gap-x-[16px] pt-[8px] px-[clamp(36px,6vw,104px)] pb-[14px] text-[color:rgba(255,255,255,0.34)] text-[11.5px] leading-[1.5] [&_b]:text-[color:rgba(255,255,255,0.56)] [&_b]:font-[560]"
       >
         <span v-if="originTag && ui.settings.lyricsShowOrigin"
-          >Источник: <b>{{ originTag }}</b></span
+          ><b>{{ originTag }}</b></span
         >
 
         <template v-if="creditsVisible">
@@ -576,6 +516,8 @@ import { lyricTime, seekTime } from "@/lib/lyricsTiming";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import type { QScrollArea } from "quasar";
 import { useRoute, useRouter } from "vue-router";
+import { karaokeWindow } from "@/lib/karaoke";
+import LyricsDots from "./LyricsDots.vue";
 import KaraokeText from "./KaraokeText.vue";
 import LyricsSettingsPanel from "@/components/player/LyricsSettingsPanel.vue";
 import TrackMenu from "@/components/common/TrackMenu.vue";
@@ -593,7 +535,6 @@ import { useUiStore } from "@/stores/ui/index";
 
 type Credit = { id: number; name: string; role: string; image: string };
 
-type SourcePick = "auto" | "lrclib" | "genius" | "yandex";
 
 const player = usePlayerStore();
 const router = useRouter();
@@ -817,24 +758,6 @@ function partLabel(text: string): string {
   return isPart(value) ? value.slice(1, -1).trim() : text;
 }
 
-const sources: Array<{ id: SourcePick; label: string }> = [
-  { id: "auto", label: "Авто" },
-  { id: "lrclib", label: "LRCLIB" },
-  { id: "yandex", label: "Яндекс" },
-  { id: "genius", label: "Genius" },
-];
-
-const pick = computed<SourcePick>(
-  () => (player.lyricsPick as SourcePick | null) ?? "auto",
-);
-
-const searchingIn = computed(() => {
-  if (pick.value === "lrclib") return "LRCLIB";
-  if (pick.value === "yandex") return "Яндексе";
-  if (pick.value === "genius") return "Genius";
-  return "LRCLIB, Яндексе и Genius";
-});
-
 const originTag = computed(() => {
   const origin = player.lyricsOrigin;
   if (!origin || !lines.value.length) return "";
@@ -852,12 +775,6 @@ const footVisible = computed(
     creditsVisible.value ||
     (ui.settings.lyricsShowOrigin && Boolean(originTag.value)),
 );
-
-async function choose(id: SourcePick, force = false) {
-  await player.setLyricsSource(id === "auto" ? null : id, force);
-}
-
-
 
 const vizCanvas = ref<HTMLCanvasElement | null>(null);
 const ambientOn = computed(
@@ -901,26 +818,30 @@ const karaoke = computed(
 );
 
 const lineProgress = () => fill.value;
+const visibleLines = computed(() => karaoke.value
+  ? karaokeWindow(lines.value, player.activeLine)
+  : lines.value.map((line, i) => ({ line, i })));
+const fadeLines = computed(() => ui.settings.lyricsLineEffect === "fade");
+const lineMove = computed(() => {
+  if (!karaoke.value || !s.value.motion) return "transition-none";
+  if (fadeLines.value) return "transition-opacity duration-300 motion-reduce:transition-none";
+  return ui.settings.lyricsLineEffect === "spring"
+    ? "transition-[transform,opacity,color] duration-[560ms] ease-[cubic-bezier(0.22,1.4,0.36,1)] motion-reduce:transition-none"
+    : "transition-[transform,opacity,color] duration-[420ms] ease-out motion-reduce:transition-none";
+});
+const lineEnter = computed(() => fadeLines.value ? "opacity-0" : "opacity-0 motion-safe:translate-y-10");
 
 const DOTS_MIN_GAP = 4000;
 const DOTS_LEAD = 700;
-const DOTS_TAIL = 450;
+const DOTS_TAIL = 780;
 
 const dotsFill = ref(0);
-const dotsOut = computed(() => dotsFill.value >= 100);
+const dotProgress = () => dotsFill.value;
 
 function gapProgress(elapsed: number, total: number): number {
   const usable = total - DOTS_LEAD - DOTS_TAIL;
   if (usable <= 0) return 0;
-  return Math.min(100, Math.max(0, ((elapsed - DOTS_LEAD) / usable) * 100));
-}
-
-function dotLevel(n: number): number {
-  return Math.min(1, Math.max(0, (dotsFill.value / 100) * 3 - n));
-}
-
-function lineDotLevel(i: number, n: number): number {
-  return i === player.activeLine ? dotLevel(n) : 0;
+  return Math.max(0, ((elapsed - DOTS_LEAD) / usable) * 100);
 }
 
 function dotsAllowed(i: number): boolean {
@@ -930,7 +851,9 @@ function dotsAllowed(i: number): boolean {
 }
 
 const tickOn = computed(() =>
-  player.showLyrics && synced.value && (karaoke.value || !lines.value[player.activeLine]?.text),
+  player.showLyrics && synced.value && (karaoke.value || (player.activeLine < 0
+    ? introDots.value
+    : !lines.value[player.activeLine]?.text && dotsAllowed(player.activeLine))),
 );
 
 const introDots = computed(
@@ -1011,15 +934,6 @@ function iconBtnClass(active = false) {
     : `${ICON_BTN_BASE} text-[color:var(--fg-faint)] hover:text-[color:var(--fg)]`;
 }
 
-const SRC_BTN_BASE =
-  "relative px-[13px] py-[5px] border-0 rounded-[calc(var(--radius)*1.5)] text-[11.5px] font-[560] tracking-[0.01em] whitespace-nowrap cursor-pointer transition-[background,color] duration-[160ms] ease-[ease] disabled:cursor-default disabled:opacity-[0.34] select-none";
-
-function sourceBtnClass(active: boolean) {
-  return active
-    ? `${SRC_BTN_BASE} on bg-[rgba(255,255,255,0.92)] text-[color:#101014] hover:text-[color:#101014]`
-    : `${SRC_BTN_BASE} bg-transparent text-[color:rgba(255,255,255,0.6)] hover:text-[color:#fff]`;
-}
-
 const LA_BTN_BASE =
   "grid w-[38px] h-[38px] rounded-[calc(var(--radius)*1.5)] bg-[rgba(255,255,255,0.16)] cursor-pointer place-items-center border-0 backdrop-blur-[8px] transition-[background,transform] duration-[160ms] ease-[ease] enabled:hover:bg-[rgba(255,255,255,0.28)] enabled:hover:[transform:scale(1.06)] disabled:opacity-[0.35] disabled:cursor-default select-none";
 
@@ -1033,32 +947,10 @@ const LA_BTN_MAIN_CLASS =
   "grid w-[52px] h-[52px] rounded-[calc(var(--radius)*2.5)] bg-[#fff] text-[color:#111] cursor-pointer place-items-center border-0 backdrop-blur-[8px] transition-[background,transform] duration-[160ms] ease-[ease] enabled:hover:bg-[#fff] enabled:hover:[transform:scale(1.06)] disabled:opacity-[0.35] disabled:cursor-default select-none";
 
 const LINE_BASE =
-  "group/line block w-full m-0 px-0 py-[0.29em] border-0 focus-visible:outline-white/50 motion-reduce:transition-none [overflow-wrap:anywhere] bg-transparent cursor-pointer text-[length:var(--lyrics-size)] font-[number:var(--lyrics-weight,700)] tracking-[-0.03em] leading-[var(--lyrics-line-height,1.15)] [font-family:var(--lyrics-font,inherit)] [transition:color_0.42s_ease,filter_0.42s_ease,opacity_0.42s_ease,transform_0.52s_cubic-bezier(0.2,0.8,0.2,1)]";
+  "group/line block w-full m-0 px-0 py-[0.29em] border-0 focus-visible:outline-white/50 motion-reduce:transition-none [overflow-wrap:anywhere] bg-transparent cursor-pointer text-[length:var(--lyrics-size)] font-[number:var(--lyrics-weight,700)] tracking-[-0.03em] leading-[var(--lyrics-line-height,1.15)] [font-family:var(--lyrics-font,inherit)]";
 
 const NOTE_BASE =
   "inline-flex items-center justify-center w-[0.72em] h-[0.72em] ml-[0.18em] mr-[-0.9em] rounded-full text-current cursor-pointer [vertical-align:0.14em] transition-[opacity,background] duration-[180ms] ease-[ease] hover:bg-[rgba(255,255,255,0.14)]";
-
-const DOTS_BASE =
-  "inline-flex items-center gap-[0.3em] h-[1em] align-middle [--dots-delay:0.35s] transition-opacity duration-[400ms] ease-[ease] [&_i]:w-[0.34em] [&_i]:h-[0.34em] [&_i]:rounded-full [&_i]:bg-[#fff] [&_i]:opacity-[calc(0.28_+_0.72_*_var(--f))] [&_i]:[transform:scale(calc(0.8_+_0.2_*_var(--f)))] [&_i]:[--f:attr(data-level_number,0)] [&_i]:transition-[opacity,transform] [&_i]:duration-[120ms] [&_i]:ease-linear";
-
-function dotsOrigin() {
-  return s.value.align === "center"
-    ? "[transform-origin:center_center]"
-    : s.value.align === "right"
-      ? "[transform-origin:right_center]"
-      : "[transform-origin:left_center]";
-}
-
-function dotsClass(live: boolean, out: boolean, hidden = false) {
-  return [
-    DOTS_BASE,
-    dotsOrigin(),
-    out ? "opacity-0 scale-75" : live ? "motion-safe:animate-pulse" : "",
-    hidden ? "opacity-0" : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-}
 
 function noteClass() {
   if (markMode.value === "off") return `${NOTE_BASE} hidden`;
@@ -1093,10 +985,18 @@ function lineClass(i: number) {
   const on = distance === 0;
   const align = s.value.align === "center" ? "text-center origin-center"
     : s.value.align === "right" ? "text-right origin-right" : "text-left origin-left";
+  if (karaoke.value) {
+    return [
+      LINE_BASE,
+      align,
+      on ? "text-white" : "text-[color:rgba(255,255,255,calc(var(--lyrics-inactive,0.32)_+_0.12))] hover:text-white",
+      on && s.value.glow && "[text-shadow:0_3px_22px_rgba(255,255,255,0.24)]",
+    ];
+  }
   return [
     LINE_BASE,
     align,
-    !s.value.motion && "!transition-none",
+    s.value.motion && "motion-safe:transition-[color,filter,opacity,transform] duration-[420ms] ease-out",
     on && s.value.motion && "motion-safe:scale-[1.015]",
     on && s.value.glow && "[text-shadow:0_3px_22px_rgba(255,255,255,0.24)]",
     on ? (s.value.highlight === "accent" ? "text-[color:var(--accent)]" : "text-white")
@@ -1123,8 +1023,12 @@ function onStageWheel(event: WheelEvent) {
 }
 
 watch(
-  [() => player.activeLine, scroller, lines],
+  [() => player.activeLine, scroller, lines, karaoke],
   ([i], previous) => {
+    if (karaoke.value) {
+      scroller.value?.setScrollPosition("vertical", 0, 0);
+      return;
+    }
     if (!synced.value || i < 0) return;
     const el = lineRefs.value[i];
     const area = scroller.value;

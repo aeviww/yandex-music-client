@@ -21,7 +21,7 @@ export const trackHeights: Record<Density, number> = {
 export type CoverStyle = "square" | "soft" | "rounded";
 export type AutoWaveSource = "playlist" | "personal";
 
-export type LyricsSource = "auto" | "lrclib" | "genius" | "yandex";
+export type LyricsSource = "auto" | "lrclib" | "genius" | "yandex" | "netease" | "ovh";
 
 export type LyricsFont = "sans" | "serif" | "mono" | "custom";
 export type AppFont =
@@ -186,6 +186,7 @@ export interface InterfaceSettings {
   lyricsBackdrop: LyricsBackdrop;
   lyricsHighlight: LyricsHighlight;
   lyricsKaraokeWord: boolean;
+  lyricsLineEffect: "spring" | "slide" | "fade";
   lyricsWordEffect: "fill" | "drop" | "wave";
   lyricsGlow: boolean;
   lyricsShowArtwork: boolean;
@@ -328,6 +329,7 @@ export const defaultInterfaceSettings: InterfaceSettings = {
   lyricsBackdrop: "cover",
   lyricsHighlight: "white",
   lyricsKaraokeWord: true,
+  lyricsLineEffect: "spring",
   lyricsWordEffect: "drop",
   lyricsGlow: false,
   lyricsShowArtwork: true,

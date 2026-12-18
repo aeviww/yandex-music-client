@@ -133,6 +133,7 @@ pub fn run() {
             genius::genius_artist,
             genius::genius_clear_cache,
             lrclib::lrclib_lookup,
+            lrclib::extra_lyrics,
             lrclib::lrclib_clear_cache,
             translate::translate_lines,
             translate::translate_clear_cache,

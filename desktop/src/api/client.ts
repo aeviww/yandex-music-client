@@ -330,5 +330,12 @@ export const api = {
     force?: boolean;
   }) => call<LrcLyrics | null>("lrclib_lookup", args),
 
+  extraLyrics: (args: {
+    source: "netease" | "ovh";
+    title: string;
+    artist: string;
+    duration: number | null;
+  }) => call<LrcLyrics | null>("extra_lyrics", args),
+
   lrclibClearCache: () => call<void>("lrclib_clear_cache"),
 };

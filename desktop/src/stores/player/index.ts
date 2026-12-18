@@ -147,6 +147,7 @@ interface PlayerState {
   lyricsError: string | null;
   lyricDelays: Record<string, number>;
   lyricsOrigin: LyricsOrigin | null;
+  lyricsRequest: number;
   lyricsPick: LyricsSource | null;
   lyricsTranslation: string[] | null;
   lyricsTranslateKey: string | null;
@@ -263,6 +264,7 @@ export const usePlayerStore = defineStore("player", {
       lyricsError: null,
       lyricDelays: {},
       lyricsOrigin: null,
+      lyricsRequest: 0,
       lyricsPick: null,
       lyricsTranslation: null,
       lyricsTranslateKey: null,
@@ -1491,13 +1493,15 @@ export const usePlayerStore = defineStore("player", {
         return;
       }
 
-      const pick = mode ?? this.lyricsPick ?? undefined;
+      const pick = mode ?? this.lyricsPick ?? useUiStore().settings.lyricsSource;
+      const request = ++this.lyricsRequest;
+      const stale = () => this.current?.id !== track.id || this.lyricsRequest !== request;
       this.lyricsLoading = true;
       this.lyricsError = null;
       this.lyricsTranslation = null;
       this.lyricsTranslateKey = null;
 
-      const key = pick ? `lyrics.${track.id}.${pick}` : `lyrics.${track.id}`;
+      const key = pick !== "auto" ? `lyrics.${track.id}.${pick}` : `lyrics.${track.id}`;
       const cached = force ? null : readCache<Lyrics>(key);
       if (hasText(cached)) {
         this.lyrics = cached;
@@ -1508,7 +1512,7 @@ export const usePlayerStore = defineStore("player", {
 
       try {
         const found = await loadTrackLyrics(track, pick, force);
-        if (this.current?.id !== track.id) return;
+        if (stale()) return;
         if (found) {
           this.lyrics = found.lyrics;
           this.lyricsOrigin = found.origin;
@@ -1520,14 +1524,14 @@ export const usePlayerStore = defineStore("player", {
           this.lyricsError = "Текста для этого трека нет";
         }
       } catch {
-        if (this.current?.id !== track.id) return;
+        if (stale()) return;
         if (!hasText(this.lyrics)) {
           this.lyrics = null;
           this.lyricsOrigin = null;
           this.lyricsError = "Не удалось загрузить текст";
         }
       } finally {
-        if (this.current?.id === track.id) this.lyricsLoading = false;
+        if (!stale()) this.lyricsLoading = false;
       }
 
       if (this.lyricsFullscreen && !this.lyrics?.lines?.length) {

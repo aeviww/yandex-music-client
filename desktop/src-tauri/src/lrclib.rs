@@ -366,3 +366,105 @@ pub fn lrclib_clear_cache() {
         cache.clear();
     }
 }
+
+async fn provider_json(url: String) -> Result<Value, String> {
+    let response = http()?.get(url).send().await.map_err(|e| e.to_string())?;
+    if response.status().as_u16() == 404 {
+        return Ok(Value::Null);
+    }
+    response
+        .error_for_status()
+        .map_err(|e| e.to_string())?
+        .json()
+        .await
+        .map_err(|e| e.to_string())
+}
+
+fn netease_id(data: &Value, title: &str, artist: &str, duration: Option<f64>) -> Option<i64> {
+    let title = norm(title);
+    let artist = norm(artist);
+    data.pointer("/result/songs")?
+        .as_array()?
+        .iter()
+        .find_map(|song| {
+            let matches = song["artists"]
+                .as_array()?
+                .iter()
+                .any(|a| a["name"].as_str().is_some_and(|name| norm(name) == artist));
+            if !matches || norm(song["name"].as_str()?) != title {
+                return None;
+            }
+            if let Some(seconds) = duration {
+                if (song["duration"].as_f64()? / 1000.0 - seconds).abs() > 5.0 {
+                    return None;
+                }
+            }
+            song["id"].as_i64()
+        })
+}
+
+#[tauri::command]
+pub async fn extra_lyrics(
+    source: String,
+    title: String,
+    artist: String,
+    duration: Option<f64>,
+) -> Result<Option<LrcLyrics>, String> {
+    if artist.trim().is_empty() || title.trim().is_empty() {
+        return Ok(None);
+    }
+    let lookup = async {
+        let mut item =
+            serde_json::json!({"trackName": title, "artistName": artist, "duration": duration});
+        match source.as_str() {
+            "netease" => {
+                let query = encode(&format!("{artist} {title}"));
+                let data = provider_json(format!(
+                    "https://music.163.com/api/search/get?s={query}&type=1&limit=10&offset=0"
+                ))
+                .await?;
+                let Some(id) = netease_id(&data, &title, &artist, duration) else {
+                    return Ok(None);
+                };
+                let song =
+                    provider_json(format!("https://music.163.com/api/song/lyric?id={id}&lv=1"))
+                        .await?;
+                item["id"] = id.into();
+                item["syncedLyrics"] = song["lrc"]["lyric"].clone();
+            }
+            "ovh" => {
+                let data = provider_json(format!(
+                    "https://api.lyrics.ovh/v1/{}/{}",
+                    encode(&artist),
+                    encode(&title)
+                ))
+                .await?;
+                item["plainLyrics"] = data["lyrics"].clone();
+            }
+            _ => return Err("Неизвестный источник".to_string()),
+        }
+        Ok(build(&item).map(|mut lyrics| {
+            lyrics.source = source;
+            lyrics
+        }))
+    };
+    tokio::time::timeout(Duration::from_secs(5), lookup)
+        .await
+        .map_err(|_| "Источник не ответил".to_string())?
+}
+
+#[cfg(test)]
+mod provider_tests {
+    use super::*;
+
+    #[test]
+    fn netease_checks_artist_title_and_duration() {
+        let data = serde_json::json!({"result":{"songs":[
+            {"id":1,"name":"Test","artists":[{"name":"Other"}],"duration":180000},
+            {"id":2,"name":"Test","artists":[{"name":"Band"}],"duration":240000},
+            {"id":3,"name":"Test","artists":[{"name":"Band"}],"duration":181000}
+        ]}});
+        assert_eq!(netease_id(&data, "test", "band", Some(180.0)), Some(3));
+        assert_eq!(netease_id(&data, "wrong", "band", None), None);
+    }
+}

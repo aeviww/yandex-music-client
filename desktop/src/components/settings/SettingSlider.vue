@@ -9,6 +9,7 @@
         {{ label }}
       </div>
       <p
+        v-if="description"
         class="mb-0 mt-1 text-[calc(11.5px*var(--text-scale,1))] leading-[1.45] text-[color:var(--fg-dim)]"
       >
         {{ description }}
@@ -40,7 +41,7 @@ import { computed } from "vue";
 
 const props = defineProps<{
   label: string;
-  description: string;
+  description?: string;
   modelValue: number;
   min: number;
   max: number;

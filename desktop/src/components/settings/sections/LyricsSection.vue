@@ -2,7 +2,6 @@
   <SettingsSection
     id="settings-lyrics"
     title="Текст песни"
-    description="Всё то же есть в самой панели текста - кнопка с шестерёнкой справа сверху."
     icon="mingcute:subtitle-line"
   >
     <div class="space-y-4">
@@ -10,7 +9,6 @@
         <SettingsRow
           column
           label="Источник текста"
-          description="«Авто» - сначала LRCLIB (там чаще есть синхронный текст), потом Яндекс, затем Genius. В самой панели источник переключается для одного трека."
         >
           <SettingsChoice
             :model-value="ui.settings.lyricsSource"
@@ -30,8 +28,7 @@
         </div>
 
         <SettingsRow
-          label="Гарнитура"
-          description="Каким шрифтом набран текст песни."
+          label="Шрифт"
         >
           <SettingsChoice
             :model-value="ui.settings.lyricsFont"
@@ -43,7 +40,6 @@
         <SettingsRow
           v-if="ui.settings.lyricsFont === 'custom'"
           label="Свой шрифт"
-          description="Имя шрифта, установленного в системе. Можно перечислить несколько через запятую - возьмётся первый доступный."
         >
           <input
             :class="INPUT"
@@ -56,7 +52,6 @@
 
         <SettingsRow
           label="Выравнивание"
-          description="Положение строк в области текста."
         >
           <SettingsChoice
             :model-value="ui.settings.lyricsAlign"
@@ -67,7 +62,6 @@
 
         <SettingsRow
           label="Активная строка"
-          description="Для караоке нужен синхронизированный текст."
         >
           <SettingsChoice
             :model-value="ui.settings.lyricsHighlight"
@@ -76,11 +70,10 @@
           />
         </SettingsRow>
 
-        <KaraokeOptions />
+        <KaraokeOptions class="px-5" />
 
         <SettingSlider
           label="Размер строк"
-          description="Размер текста песни."
           :model-value="ui.settings.lyricsFontSize"
           :min="18"
           :max="72"
@@ -90,8 +83,7 @@
         />
 
         <SettingSlider
-          label="Интерлиньяж"
-          description="Расстояние между строками."
+          label="Между строками"
           :model-value="ui.settings.lyricsLineHeight"
           :min="1"
           :max="1.8"
@@ -102,7 +94,6 @@
 
         <SettingSlider
           label="Жирность"
-          description="Насыщенность шрифта активной строки."
           :model-value="ui.settings.lyricsWeight"
           :min="400"
           :max="900"
@@ -113,7 +104,6 @@
 
         <SettingSlider
           label="Яркость остальных строк"
-          description="Насколько видны строки вокруг активной."
           :model-value="ui.settings.lyricsInactive"
           :min="8"
           :max="70"
@@ -124,7 +114,6 @@
 
         <SettingSlider
           label="Размытие строк"
-          description="Размытие строк вокруг активной."
           :model-value="ui.settings.lyricsLineBlur"
           :min="0"
           :max="8"
@@ -145,7 +134,6 @@
 
         <SettingsRow
           label="Фон панели"
-          description="Что показывать за текстом."
         >
           <SettingsChoice
             :model-value="ui.settings.lyricsBackdrop"
@@ -156,7 +144,6 @@
 
         <SettingSlider
           label="Размытие фона"
-          description="Размытие обложки за текстом."
           :model-value="ui.settings.lyricsBackgroundBlur"
           :min="0"
           :max="90"
@@ -167,7 +154,6 @@
 
         <SettingSlider
           label="Яркость фона"
-          description="Насколько виден фон."
           :model-value="ui.settings.lyricsBackgroundOpacity"
           :min="0"
           :max="100"
@@ -179,42 +165,36 @@
         <SettingToggle
           :model-value="ui.settings.lyricsShowArtwork"
           label="Большая обложка"
-          description="Показывать обложку рядом с текстом."
           @update:model-value="ui.set('lyricsShowArtwork', $event)"
         />
 
         <SettingToggle
           :model-value="ui.settings.lyricsGlow"
           label="Свечение активной строки"
-          description="Мягкий свет вокруг текущей строки."
           @update:model-value="ui.set('lyricsGlow', $event)"
         />
 
         <SettingToggle
           :model-value="ui.settings.lyricsMotion"
           label="Анимация строк"
-          description="Плавно прокручивать и увеличивать активную строку."
           @update:model-value="ui.set('lyricsMotion', $event)"
         />
 
         <SettingToggle
           :model-value="ui.settings.lyricsVisualizer"
           label="Визуализатор на весь экран"
-          description="Спектр звука фоном в полноэкранном режиме текста - ambient «обложка + текст + визуализатор»."
           @update:model-value="ui.set('lyricsVisualizer', $event)"
         />
 
         <SettingToggle
           :model-value="ui.settings.lyricsShowCredits"
           label="Участники записи"
-          description="Показывать продюсеров и авторов с Genius в подвале панели текста."
           @update:model-value="ui.set('lyricsShowCredits', $event)"
         />
 
         <SettingToggle
           :model-value="ui.settings.lyricsShowOrigin"
           label="Подпись «Источник»"
-          description="Строка с названием сервиса, откуда загружен текст. Если выключить её и участников записи, подвал исчезнет."
           @update:model-value="ui.set('lyricsShowOrigin', $event)"
         />
       </SettingsCard>
@@ -231,14 +211,12 @@
         <SettingToggle
           :model-value="ui.settings.lyricsTranslate"
           label="Переводить текст"
-          description="Показывать перевод строк песни. Берётся автоматически, работает и для синхронного текста."
           @update:model-value="ui.set('lyricsTranslate', $event)"
         />
 
         <SettingsRow
           v-if="ui.settings.lyricsTranslate"
           label="Как показывать"
-          description="«Под строкой» - оригинал и перевод вместе; «Вместо» - только перевод."
         >
           <SettingsChoice
             :model-value="ui.settings.lyricsTranslateMode"
@@ -250,7 +228,6 @@
         <SettingsRow
           v-if="ui.settings.lyricsTranslate"
           label="Язык перевода"
-          description="На какой язык переводить текст песни."
         >
           <SettingsChoice
             :model-value="ui.settings.lyricsTranslateTarget"
@@ -272,14 +249,12 @@
         <SettingToggle
           :model-value="ui.settings.lyricsAnnotations"
           label="Разборы строк"
-          description="Отмечать строки, у которых на Genius есть аннотация. Работает и с синхронным текстом из LRCLIB."
           @update:model-value="ui.set('lyricsAnnotations', $event)"
         />
 
         <SettingsRow
           v-if="ui.settings.lyricsAnnotations"
           label="Как отмечать"
-          description="Левый клик по строке перематывает трек, правый - показывает значок разбора, по нему откроется аннотация."
         >
           <SettingsChoice
             :model-value="ui.settings.lyricsAnnotationMark"
@@ -290,7 +265,6 @@
 
         <SettingsRow
           label="Сбросить вид текста"
-          description="Шрифт, фон, эффекты и источник вернутся к исходным."
         >
           <button :class="BUTTON" type="button" @click="ui.resetLyrics()">
             Сбросить
@@ -302,6 +276,7 @@
 </template>
 
 <script setup lang="ts">
+import { lyricsSources as sources } from "@/lib/lyricsSource";
 import KaraokeOptions from "@/components/player/KaraokeOptions.vue";
 import SettingSlider from "@/components/settings/SettingSlider.vue";
 import SettingToggle from "@/components/settings/SettingToggle.vue";
@@ -316,19 +291,11 @@ import type {
   LyricsBackdrop,
   LyricsFont,
   LyricsHighlight,
-  LyricsSource,
   LyricsTranslateMode,
 } from "@/stores/ui/defaults";
 import { useUiStore } from "@/stores/ui/index";
 
 const ui = useUiStore();
-
-const sources: Array<{ value: LyricsSource; label: string }> = [
-  { value: "auto", label: "Авто" },
-  { value: "lrclib", label: "LRCLIB" },
-  { value: "genius", label: "Genius" },
-  { value: "yandex", label: "Яндекс" },
-];
 
 const fonts: Array<{ value: LyricsFont; label: string }> = [
   { value: "sans", label: "Гротеск" },

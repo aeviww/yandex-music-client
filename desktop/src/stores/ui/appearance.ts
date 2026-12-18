@@ -25,7 +25,7 @@ const keys = [...colors.map(c => c[0]), ...ranges.map(r => r[0]), ...toggles.map
   "topbarHeight", "topbarShowLogo", "topbarLogoSize", "topbarLogoText", "searchWidth",
   "lyricsFont", "lyricsFontSize", "lyricsWeight", "lyricsFontCustom", "lyricsLineHeight",
   "lyricsBackgroundBlur", "lyricsBackgroundOpacity", "lyricsLineBlur", "lyricsGlow",
-  "lyricsInactive", "lyricsBackdrop", "lyricsHighlight", "lyricsWordEffect", "lyricsKaraokeWord", "lyricsAlign", "lyricsMotion",
+  "lyricsInactive", "lyricsBackdrop", "lyricsHighlight", "lyricsLineEffect", "lyricsWordEffect", "lyricsKaraokeWord", "lyricsAlign", "lyricsMotion",
   "spectrumAccent", "spectrumStyle", "spectrumOpacity", "theme","density","playerButtons","playerOrder","playerIconSize","playerProgressWidth","playerProgressThickness","playerMetaWidth","playerSidePadding","coverStyle","glass","glassBlur","appFont","appFontCustom","textScale","thinScrollbar"] as const;
 export type Appearance = Pick<InterfaceSettings, typeof keys[number]>;
 export type Preset = { name: string; values: Appearance };

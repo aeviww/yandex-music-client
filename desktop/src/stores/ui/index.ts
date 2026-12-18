@@ -615,6 +615,7 @@ export const useUiStore = defineStore("ui", {
       this.settings.lyricsBackdrop = d.lyricsBackdrop;
       this.settings.lyricsHighlight = d.lyricsHighlight;
       this.settings.lyricsKaraokeWord = d.lyricsKaraokeWord;
+      this.settings.lyricsLineEffect = d.lyricsLineEffect;
       this.settings.lyricsWordEffect = d.lyricsWordEffect;
       this.settings.lyricsGlow = d.lyricsGlow;
       this.settings.lyricsShowArtwork = d.lyricsShowArtwork;
