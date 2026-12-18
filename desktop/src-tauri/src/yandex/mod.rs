@@ -3,6 +3,7 @@ mod catalog;
 mod dto;
 mod library;
 mod lrc;
+mod lyrics;
 mod playback;
 mod radio;
 mod raw;

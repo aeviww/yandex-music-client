@@ -2,7 +2,7 @@ mod commands;
 mod files;
 mod genius;
 mod hotkeys;
-mod lrclib;
+mod lyrics;
 mod mini;
 mod oauth;
 mod presence;
@@ -131,9 +131,9 @@ pub fn run() {
             genius::genius_lookup,
             genius::genius_artist,
             genius::genius_clear_cache,
-            lrclib::lrclib_lookup,
-            lrclib::extra_lyrics,
-            lrclib::lrclib_clear_cache,
+            commands::lrclib_lookup,
+            commands::extra_lyrics,
+            commands::lrclib_clear_cache,
             presence::validate_discord_app,
             presence::update_discord_presence,
             presence::clear_discord_presence,
