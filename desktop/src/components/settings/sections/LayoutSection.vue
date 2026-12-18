@@ -17,7 +17,7 @@
         <SettingsRow label="Кнопки настройки" description="Выбери, где показывать карандаш. Даже со скрытыми кнопками всё можно изменить в настройках." />
         <SettingToggle label="На главной" :model-value="ui.settings.showHomeEditButton" @update:model-value="ui.set('showHomeEditButton', $event)" />
         <SettingToggle label="В боковой панели" :model-value="ui.settings.showSidebarEditButton" @update:model-value="ui.set('showSidebarEditButton', $event)" />
-        <SettingToggle label="В плеере" :model-value="ui.settings.showPlayerEditButton" @update:model-value="ui.set('showPlayerEditButton', $event)" />
+        <SettingToggle label="В плеере" :model-value="ui.playerZone('edit') !== 'off'" @update:model-value="ui.setPlayerZone('edit', $event ? 'right' : 'off')" />
       </SettingsCard>
       <SettingsCard v-if="panel === 'sidebar'">
         <SettingsRow

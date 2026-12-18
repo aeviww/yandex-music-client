@@ -1,6 +1,6 @@
 <template>
   <div
-    class="absolute z-[8] top-[58px] right-[16px] w-[306px] max-h-[min(74vh,_620px)] overflow-x-hidden overflow-y-auto pt-[4px] px-[4px] pb-[10px] border border-solid border-[color:rgba(255,255,255,0.1)] rounded-[var(--radius-card)] bg-[rgba(18,18,22,0.86)] shadow-[0_26px_70px_rgba(0,0,0,0.55)] [backdrop-filter:blur(28px)_saturate(1.3)] text-[color:#fff] transition-opacity duration-150"
+    class="absolute z-[8] top-[58px] right-[16px] w-[306px] max-h-[min(74vh,_620px)] overflow-x-hidden overflow-y-auto pt-[4px] px-[4px] pb-[10px] border border-solid border-[color:rgba(255,255,255,0.1)] rounded-[var(--radius-card)] bg-[#19191c] text-[color:#fff] transition-opacity duration-150"
     @click.stop
   >
     <div class="flex items-center justify-between gap-[8px] pt-[10px] pr-[10px] pb-[8px] pl-[12px]">
@@ -178,17 +178,7 @@
           {{ item.label }}
         </button>
       </div>
-      <div v-if="s.lyricsHighlight === 'karaoke'" class="mt-[2px] text-[color:rgba(255,255,255,0.34)] text-[10.5px] leading-[1.45]">
-        Строка заливается по ходу песни — работает с синхронным текстом.
-      </div>
-      <button
-        type="button"
-        :class="switchClass(karaokeOn)"
-        @click="setKaraoke(!karaokeOn)"
-      >
-        <span>Караоке-режим</span>
-        <span class="relative w-[28px] h-[16px] flex-none rounded-full bg-[rgba(255,255,255,0.18)] transition-[background] duration-[160ms] ease-[ease] [&>i]:absolute [&>i]:top-[3px] [&>i]:left-[3px] [&>i]:w-[10px] [&>i]:h-[10px] [&>i]:rounded-full [&>i]:bg-[rgba(255,255,255,0.8)] [&>i]:[transition:transform_0.16s_cubic-bezier(0.22,0.65,0.28,1)]"><i /></span>
-      </button>
+      <KaraokeOptions />
 
       <label class="block mb-[11px] mt-[10px]">
         <span class="flex items-baseline justify-between gap-[8px] mb-[3px] text-[color:rgba(255,255,255,0.56)] text-[11.5px] [&_b]:text-[color:rgba(255,255,255,0.9)] [&_b]:tabular-nums [&_b]:font-[560]">
@@ -426,6 +416,7 @@
 </template>
 
 <script setup lang="ts">
+import KaraokeOptions from "@/components/player/KaraokeOptions.vue";
 import { computed, ref, watch } from "vue";
 import type {
   LyricsAlign,
@@ -474,17 +465,6 @@ function fontBtnClass(active: boolean) {
     : `${FONT_BTN_BASE} text-[color:var(--fg-dim)] hover:bg-[rgba(255,255,255,0.06)] hover:text-[color:var(--fg)]`;
 }
 
-const karaokeOn = computed(
-  () => s.value.lyricsHighlight === "karaoke" && s.value.lyricsKaraokeWord,
-);
-
-function setKaraoke(on: boolean) {
-  ui.set("lyricsKaraokeWord", on);
-  if (on) ui.set("lyricsHighlight", "karaoke");
-  else if (s.value.lyricsHighlight === "karaoke") {
-    ui.set("lyricsHighlight", "white");
-  }
-}
 
 type NumericKey =
   | "lyricsFontSize"

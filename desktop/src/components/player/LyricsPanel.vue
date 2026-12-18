@@ -27,7 +27,7 @@
     />
 
     <div
-      class="relative z-[3] grid items-center flex-none gap-[14px] h-[70px] border-0 border-b border-solid border-white/10 px-[var(--space)] [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)]"
+      class="relative z-[3] grid items-center flex-none gap-[14px] h-[60px] px-[var(--space)] [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)]"
       @mousedown="onHeadDrag"
     >
       <div class="flex items-center min-w-0 gap-[10px]">
@@ -224,7 +224,7 @@
           class="flex justify-center flex-col min-w-0 min-h-0 overflow-hidden max-[980px]:hidden"
         >
           <div
-            class="group/artwork relative w-[min(100%,400px)] rounded-[var(--radius-card)] cursor-pointer aspect-square transition-transform duration-[800ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] [&_img]:relative [&_img]:z-[1] [&_img]:w-full [&_img]:h-full [&_img]:rounded-[inherit] [&_img]:object-cover"
+            class="group/artwork relative w-[min(100%,400px,46vh)] rounded-[var(--radius-card)] cursor-pointer aspect-square transition-transform duration-[800ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] [&_img]:relative [&_img]:z-[1] [&_img]:w-full [&_img]:h-full [&_img]:rounded-[inherit] [&_img]:object-cover"
             :class="
               player.isPlaying && s.motion
                 ? '[transform:scale(1)]'
@@ -319,7 +319,7 @@
               </button>
             </div>
           </div>
-          <div class="w-[min(100%,400px)] mt-[18px]">
+          <div class="w-[min(100%,400px,46vh)] mt-[18px]">
             <div
               class="overflow-hidden text-[color:rgba(255,255,255,0.94)] text-[15px] font-[620] tracking-[-0.01em] text-ellipsis whitespace-nowrap"
             >
@@ -335,9 +335,9 @@
           ref="scroller"
           class="h-full min-h-0 min-w-0 overscroll-contain [&_.q-scrollarea__container]:overscroll-contain"
           :class="
-            artworkVisible
+            [synced && '[mask-image:linear-gradient(to_bottom,transparent,black_12%,black_86%,transparent)]', artworkVisible
               ? 'max-[980px]:w-[min(760px,100%)] max-[980px]:mx-auto'
-              : 'w-[min(860px,92%)] max-[980px]:w-[min(860px,92%)] max-[980px]:mx-auto'
+              : 'w-[min(860px,92%)] max-[980px]:mx-auto']
           "
         >
           <div
@@ -348,7 +348,7 @@
                 : s.align === 'right'
                   ? 'text-right'
                   : '',
-              !synced ? 'pt-[24px] pb-[72px]' : 'pt-[34vh] pb-[44vh]',
+              !synced ? 'pt-[24px] pb-[72px]' : 'pt-[42vh] pb-[50vh]',
             ]"
           >
             <template v-if="synced">
@@ -369,23 +369,15 @@
                 :key="i"
                 :ref="(el) => setLineRef(el, i)"
                 :class="lineClass(i)"
-                class="[--lp:calc(attr(data-fill_number)*1%)]" :data-fill="i === player.activeLine ? fill : 0"
                 @click="seekTo(line.time_ms)"
                 @contextmenu.stop.prevent="onLineMenu($event, i)"
               >
                 <span :class="annotationTextClass(i, i === player.activeLine)"
-                  ><template v-if="translateReplace && lineTranslation(i)">{{
-                    lineTranslation(i)
-                  }}</template
-                  ><template v-else-if="karaokeWordActive(i)"
-                    ><span
-                      v-for="(w, wi) in activeWords"
-                      :key="wi"
-                      class="whitespace-pre-wrap text-transparent [box-decoration-break:clone] [-webkit-box-decoration-break:clone] [background-image:linear-gradient(90deg,#fff_0%,#fff_var(--wp,0%),rgba(255,255,255,calc(var(--lyrics-inactive,0.32)_+_0.18))_var(--wp,0%),rgba(255,255,255,calc(var(--lyrics-inactive,0.32)_+_0.18))_100%)] [background-clip:text] [-webkit-background-clip:text] [--wp:calc(attr(data-fill_number)*1%)]"
-                      :data-fill="wordFill(wi)"
-                      >{{ w }}</span
-                    ></template
-                  ><template v-else-if="line.text">{{ line.text }}</template
+                  ><KaraokeText
+                    v-if="karaoke && i === player.activeLine && line.text"
+                    :text="(translateReplace && lineTranslation(i)) || line.text"
+                    :progress="lineProgress"
+                  /><template v-else-if="line.text">{{ (translateReplace && lineTranslation(i)) || line.text }}</template
                   ><span
                     v-else-if="dotsAllowed(i)"
                     :class="
@@ -584,6 +576,7 @@ import { lyricTime, seekTime } from "@/lib/lyricsTiming";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import type { QScrollArea } from "quasar";
 import { useRoute, useRouter } from "vue-router";
+import KaraokeText from "./KaraokeText.vue";
 import LyricsSettingsPanel from "@/components/player/LyricsSettingsPanel.vue";
 import TrackMenu from "@/components/common/TrackMenu.vue";
 import { api } from "@/api/client";
@@ -622,7 +615,7 @@ const s = computed(() => ({
   highlight: ui.settings.lyricsHighlight,
   glow: ui.settings.lyricsGlow,
   showArtwork: ui.settings.lyricsShowArtwork,
-  motion: ui.settings.lyricsMotion,
+  motion: ui.settings.lyricsMotion && ui.settings.animations,
   annotations: ui.settings.lyricsAnnotations,
   annotationMark: ui.settings.lyricsAnnotationMark,
 }));
@@ -907,9 +900,7 @@ const karaoke = computed(
   () => s.value.highlight === "karaoke" && synced.value && player.showLyrics,
 );
 
-const wordKaraoke = computed(
-  () => karaoke.value && ui.settings.lyricsKaraokeWord,
-);
+const lineProgress = () => fill.value;
 
 const DOTS_MIN_GAP = 4000;
 const DOTS_LEAD = 700;
@@ -938,7 +929,9 @@ function dotsAllowed(i: number): boolean {
   return !!next && next.time_ms - list[i].time_ms >= DOTS_MIN_GAP;
 }
 
-const tickOn = computed(() => player.showLyrics && synced.value);
+const tickOn = computed(() =>
+  player.showLyrics && synced.value && (karaoke.value || !lines.value[player.activeLine]?.text),
+);
 
 const introDots = computed(
   () =>
@@ -946,39 +939,6 @@ const introDots = computed(
     player.activeLine < 0 &&
     (lines.value[0]?.time_ms ?? 0) >= DOTS_MIN_GAP,
 );
-
-const activeWords = computed<string[]>(() => {
-  if (!wordKaraoke.value) return [];
-  const line = lines.value[player.activeLine];
-  return (line?.text || "").match(/\S+\s*/gu) ?? [];
-});
-
-const wordBounds = computed<Array<[number, number]>>(() => {
-  const words = activeWords.value;
-  const total = words.reduce((sum, w) => sum + w.length, 0) || 1;
-  let acc = 0;
-  return words.map((w) => {
-    const start = acc / total;
-    acc += w.length;
-    return [start, acc / total] as [number, number];
-  });
-});
-
-function wordFill(index: number): number {
-  const bounds = wordBounds.value[index];
-  if (!bounds) return 0;
-  const [start, end] = bounds;
-  const p = fill.value / 100;
-  if (p <= start) return 0;
-  if (p >= end) return 100;
-  return ((p - start) / (end - start || 1)) * 100;
-}
-
-function karaokeWordActive(i: number): boolean {
-  return (
-    wordKaraoke.value && i === player.activeLine && activeWords.value.length > 0
-  );
-}
 
 let raf = 0;
 
@@ -990,8 +950,8 @@ function tick() {
   if (line) {
     const start = line.time_ms;
     const end = list[index + 1]?.time_ms ?? start + 4200;
-    const span = Math.max(320, end - start);
-    fill.value = Math.min(100, Math.max(0, ((now - start) / span) * 100));
+    const span = Math.max(1, end - start);
+    fill.value = Math.min(1, Math.max(0, (now - start) / span));
     dotsFill.value = line.text ? 0 : gapProgress(now - start, end - start);
   } else {
     fill.value = 0;
@@ -1002,8 +962,7 @@ function tick() {
 }
 
 function stopTick() {
-  if (!raf) return;
-  cancelAnimationFrame(raf);
+  if (raf) cancelAnimationFrame(raf);
   raf = 0;
   fill.value = 0;
   dotsFill.value = 0;
@@ -1012,8 +971,8 @@ function stopTick() {
 watch(
   [tickOn, () => player.isPlaying, () => player.isPlaying ? null : player.progress, () => player.lyricsDelay, () => player.activeLine],
   ([on]) => {
-    if (on && !raf) raf = requestAnimationFrame(tick);
-    if (!on) stopTick();
+    stopTick();
+    if (on) tick();
   },
   { immediate: true },
 );
@@ -1074,7 +1033,7 @@ const LA_BTN_MAIN_CLASS =
   "grid w-[52px] h-[52px] rounded-[calc(var(--radius)*2.5)] bg-[#fff] text-[color:#111] cursor-pointer place-items-center border-0 backdrop-blur-[8px] transition-[background,transform] duration-[160ms] ease-[ease] enabled:hover:bg-[#fff] enabled:hover:[transform:scale(1.06)] disabled:opacity-[0.35] disabled:cursor-default select-none";
 
 const LINE_BASE =
-  "group/line block w-full m-0 px-0 py-[7px] border-0 [outline:0] [overflow-wrap:anywhere] bg-transparent cursor-pointer text-[length:var(--lyrics-size)] font-[number:var(--lyrics-weight,700)] tracking-[-0.03em] leading-[var(--lyrics-line-height,1.15)] [font-family:var(--lyrics-font,inherit)] [transition:color_0.42s_ease,filter_0.42s_ease,opacity_0.42s_ease,transform_0.52s_cubic-bezier(0.2,0.8,0.2,1)]";
+  "group/line block w-full m-0 px-0 py-[0.29em] border-0 focus-visible:outline-white/50 motion-reduce:transition-none [overflow-wrap:anywhere] bg-transparent cursor-pointer text-[length:var(--lyrics-size)] font-[number:var(--lyrics-weight,700)] tracking-[-0.03em] leading-[var(--lyrics-line-height,1.15)] [font-family:var(--lyrics-font,inherit)] [transition:color_0.42s_ease,filter_0.42s_ease,opacity_0.42s_ease,transform_0.52s_cubic-bezier(0.2,0.8,0.2,1)]";
 
 const NOTE_BASE =
   "inline-flex items-center justify-center w-[0.72em] h-[0.72em] ml-[0.18em] mr-[-0.9em] rounded-full text-current cursor-pointer [vertical-align:0.14em] transition-[opacity,background] duration-[180ms] ease-[ease] hover:bg-[rgba(255,255,255,0.14)]";
@@ -1130,97 +1089,22 @@ function annotationTextClass(i: number, active: boolean) {
 
 function lineClass(i: number) {
   const active = player.activeLine;
-  const isOn = i === active;
-  const isPast = synced.value && i < active;
-  const isNear = synced.value && Math.abs(i - active) === 1;
-  const isFar = synced.value && active >= 0 && Math.abs(i - active) > 1;
-  const align =
-    s.value.align === "center"
-      ? "text-center [transform-origin:center_center]"
-      : s.value.align === "right"
-        ? "text-right [transform-origin:right_center]"
-        : "text-left [transform-origin:left_center]";
-  const hoverBase = "hover:opacity-100 hover:[filter:none]";
-
-  if (isOn) {
-    const glow = s.value.glow
-      ? s.value.highlight === "accent"
-        ? "[text-shadow:0_6px_34px_color-mix(in_srgb,var(--accent)_45%,transparent)]"
-        : "[text-shadow:0_6px_34px_rgba(255,255,255,0.16)]"
-      : "";
-    const motion =
-      s.value.motion && synced.value ? "scale-[1.015] transition-transform duration-300" : "";
-    const onBase = "opacity-100 [filter:none] [transform:scale(1.02)]";
-
-    if (s.value.highlight === "karaoke") {
-      const karaokeClass = karaokeWordActive(i)
-        ? "text-[color:#fff]"
-        : "text-transparent [background-image:linear-gradient(90deg,#fff_0%,#fff_var(--lp,0%),rgba(255,255,255,calc(var(--lyrics-inactive,0.32)_+_0.18))_var(--lp,0%),rgba(255,255,255,calc(var(--lyrics-inactive,0.32)_+_0.18))_100%)] [background-clip:text] [-webkit-background-clip:text]";
-      return [
-        LINE_BASE,
-        align,
-        onBase,
-        karaokeClass,
-        hoverBase,
-        glow,
-        motion,
-      ]
-        .filter(Boolean)
-        .join(" ");
-    }
-
-    const accent = s.value.highlight === "accent";
-    return [
-      LINE_BASE,
-      align,
-      onBase,
-      accent
-        ? "text-[color:var(--accent)]"
-        : "text-[color:#fff] hover:text-[color:rgba(255,255,255,0.86)]",
-      hoverBase,
-      glow,
-      motion,
-    ]
-      .filter(Boolean)
-      .join(" ");
-  }
-
-  const hoverColor = "hover:text-[color:rgba(255,255,255,0.86)]";
-  if (isFar) {
-    return [
-      LINE_BASE,
-      align,
-      "opacity-[0.74] [filter:blur(var(--lyrics-line-blur))]",
-      "text-[color:rgba(255,255,255,var(--lyrics-inactive,0.32))]",
-      hoverBase,
-      hoverColor,
-    ].join(" ");
-  }
-  if (isNear) {
-    return [
-      LINE_BASE,
-      align,
-      "text-[color:rgba(255,255,255,calc(var(--lyrics-inactive,0.32)_+_0.14))] [filter:blur(calc(var(--lyrics-line-blur)_*_0.45))]",
-      hoverBase,
-      hoverColor,
-    ].join(" ");
-  }
-  if (isPast) {
-    return [
-      LINE_BASE,
-      align,
-      "text-[color:rgba(255,255,255,calc(var(--lyrics-inactive,0.32)_*_0.62))]",
-      hoverBase,
-      hoverColor,
-    ].join(" ");
-  }
+  const distance = synced.value && active >= 0 ? Math.abs(i - active) : Infinity;
+  const on = distance === 0;
+  const align = s.value.align === "center" ? "text-center origin-center"
+    : s.value.align === "right" ? "text-right origin-right" : "text-left origin-left";
   return [
     LINE_BASE,
     align,
-    "text-[color:rgba(255,255,255,var(--lyrics-inactive,0.32))]",
-    hoverBase,
-    hoverColor,
-  ].join(" ");
+    !s.value.motion && "!transition-none",
+    on && s.value.motion && "motion-safe:scale-[1.015]",
+    on && s.value.glow && "[text-shadow:0_3px_22px_rgba(255,255,255,0.24)]",
+    on ? (s.value.highlight === "accent" ? "text-[color:var(--accent)]" : "text-white")
+      : !synced.value ? "text-white/80"
+      : distance === 1 ? "text-[color:rgba(255,255,255,calc(var(--lyrics-inactive,0.32)_+_0.18))]"
+      : "text-[color:rgba(255,255,255,var(--lyrics-inactive,0.32))] [filter:blur(var(--lyrics-line-blur))]",
+    !on && "hover:text-white hover:[filter:none] focus-visible:text-white focus-visible:[filter:none]",
+  ];
 }
 
 function onStageWheel(event: WheelEvent) {
@@ -1239,15 +1123,17 @@ function onStageWheel(event: WheelEvent) {
 }
 
 watch(
-  () => player.activeLine,
-  (i) => {
+  [() => player.activeLine, scroller, lines],
+  ([i], previous) => {
     if (!synced.value || i < 0) return;
     const el = lineRefs.value[i];
     const area = scroller.value;
     if (!el || !area) return;
-    const target = Math.max(0, el.offsetTop - area.$el.clientHeight * 0.42);
-    area.setScrollPosition("vertical", target, s.value.motion ? 520 : 0);
+    const target = Math.max(0, el.offsetTop + el.offsetHeight / 2 - area.$el.clientHeight * 0.46);
+    const smooth = previous?.[1] === area && s.value.motion && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    area.setScrollPosition("vertical", target, smooth ? 440 : 0);
   },
+  { flush: "post", immediate: true },
 );
 
 watch(

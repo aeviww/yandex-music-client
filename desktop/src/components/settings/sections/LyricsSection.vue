@@ -67,7 +67,7 @@
 
         <SettingsRow
           label="Активная строка"
-          description="«Караоке» заливает строку по ходу песни - нужен синхронный текст."
+          description="Для караоке нужен синхронизированный текст."
         >
           <SettingsChoice
             :model-value="ui.settings.lyricsHighlight"
@@ -76,15 +76,7 @@
           />
         </SettingsRow>
 
-        <SettingToggle
-          :model-value="
-            ui.settings.lyricsHighlight === 'karaoke' &&
-            ui.settings.lyricsKaraokeWord
-          "
-          label="Караоке-режим"
-          description="Активная строка заливается по словам по ходу песни. Сам включает подсветку «Караоке» выше - нужен синхронный текст."
-          @update:model-value="setKaraoke($event)"
-        />
+        <KaraokeOptions />
 
         <SettingSlider
           label="Размер строк"
@@ -310,6 +302,7 @@
 </template>
 
 <script setup lang="ts">
+import KaraokeOptions from "@/components/player/KaraokeOptions.vue";
 import SettingSlider from "@/components/settings/SettingSlider.vue";
 import SettingToggle from "@/components/settings/SettingToggle.vue";
 import SettingsCard from "@/components/settings/SettingsCard.vue";
@@ -373,13 +366,6 @@ const marks: Array<{ value: LyricsAnnotationMark; label: string }> = [
   { value: "off", label: "Без метки" },
 ];
 
-function setKaraoke(on: boolean) {
-  ui.set("lyricsKaraokeWord", on);
-  if (on) ui.set("lyricsHighlight", "karaoke");
-  else if (ui.settings.lyricsHighlight === "karaoke") {
-    ui.set("lyricsHighlight", "white");
-  }
-}
 
 const translateModes: Array<{ value: LyricsTranslateMode; label: string }> = [
   { value: "under", label: "Под строкой" },

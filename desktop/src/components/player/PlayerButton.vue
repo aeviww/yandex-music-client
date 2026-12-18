@@ -95,6 +95,11 @@
     <q-tooltip>Очередь треков</q-tooltip>
   </div>
 
+  <button v-else-if="id === 'edit'" type="button" :class="iconBtnClass" class="border-0 bg-transparent p-0" aria-label="Настроить плеер" :aria-expanded="ui.settings.playerEditMode" @click.stop="ui.togglePlayerEdit()">
+    <Icon name="mingcute:edit-2-line" :size="15" />
+    <q-tooltip>Настроить плеер</q-tooltip>
+  </button>
+
   <div v-else-if="id === 'mini'" :class="iconBtnClass" @click="panels.enterMini()">
     <Icon name="mingcute:miniplayer-fill" :size="18" />
     <q-tooltip>Мини-плеер поверх окон</q-tooltip>
@@ -221,11 +226,12 @@ import { useLibraryStore } from "@/stores/library";
 import { usePanelsStore } from "@/stores/panels";
 import { usePlayerStore } from "@/stores/player/index";
 import { useSleepStore } from "@/stores/sleep";
-import type { PlayerButtonId } from "@/stores/ui/index";
+import { useUiStore, type PlayerButtonId } from "@/stores/ui/index";
 
 defineProps<{ id: PlayerButtonId }>();
 
 const player = usePlayerStore();
+const ui = useUiStore();
 const library = useLibraryStore();
 const panels = usePanelsStore();
 const sleep = useSleepStore();

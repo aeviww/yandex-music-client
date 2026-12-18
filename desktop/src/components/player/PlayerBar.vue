@@ -261,10 +261,6 @@
       @dragleave="onZoneLeave($event)"
       @drop.prevent="onZoneDrop('right', $event)"
     >
-      <button v-if="ui.settings.showPlayerEditButton" type="button" class="grid size-7 shrink-0 place-items-center rounded-[var(--radius-control)] border-0 bg-transparent text-[color:var(--fg-dim)] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] max-[1050px]:hidden" aria-label="Настроить плеер" :aria-expanded="editMode" @click.stop="toggleEdit">
-        <Icon name="mingcute:edit-2-line" :size="15" />
-        <q-tooltip>Настроить плеер</q-tooltip>
-      </button>
       <template v-for="(id, index) in rightButtons" :key="id">
         <i
           v-if="caretAt('right', index)"

@@ -1,4 +1,5 @@
 export type PlayerButtonId =
+  | "edit"
   | "shuffle"
   | "prev"
   | "play"
@@ -103,6 +104,7 @@ export const playerButtonCatalog: PlayerButtonMeta[] = [
     icon: "mingcute:dashboard-line",
     hint: "Темп воспроизведения",
   },
+  { id: "edit", label: "Настроить плеер", icon: "mingcute:edit-2-line", hint: "Изменить вид и кнопки плеера" },
   { id: "quality", label: "Качество", icon: "mingcute:barcode-line", hint: "Битрейт потока" },
   {
     id: "volume",
@@ -142,6 +144,7 @@ export const playerButtonOrder: PlayerButtonId[] = [
   "mini",
   "sleep",
   "speed",
+  "edit",
   "quality",
   "volume",
 ];
@@ -171,6 +174,7 @@ export const defaultPlayerButtonSlots: PlayerButtonSlots = {
   mini: "right",
   sleep: "off",
   speed: "off",
+  edit: "off",
   quality: "right",
   volume: "right",
 };

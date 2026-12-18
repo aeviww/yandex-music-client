@@ -37,7 +37,6 @@
 
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <SizeChoices kind="player" />
-      <EditSwitch class="!w-auto gap-3" label="Показывать кнопку настройки" :model-value="ui.settings.showPlayerEditButton" @update:model-value="ui.set('showPlayerEditButton', $event)" />
       <SettingsChoice v-model="tab" :options="[{ value: 'view', label: 'Вид' }, { value: 'buttons', label: 'Кнопки' }]" />
     </div>
     <PlayerControlsEditor v-if="tab === 'buttons'" />

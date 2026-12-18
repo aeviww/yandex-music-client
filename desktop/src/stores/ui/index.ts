@@ -150,7 +150,7 @@ function load(): InterfaceSettings {
     const saved = JSON.parse(
       localStorage.getItem(STORAGE_KEY) || "{}",
     ) as Partial<InterfaceSettings>;
-    const { showAlbumName, ...preferences } = saved as Partial<InterfaceSettings> & { showAlbumName?: boolean };
+    const { showAlbumName, showPlayerEditButton: _legacyEditButton, ...preferences } = saved as Partial<InterfaceSettings> & { showAlbumName?: boolean; showPlayerEditButton?: boolean };
     const merged: InterfaceSettings = { ...defaultInterfaceSettings, ...preferences };
     if (!localStorage.getItem("mashiro.player.classic.v1")) {
       if (saved.playerHeight === 86 && saved.playerCoverSize === 58 &&
@@ -615,6 +615,7 @@ export const useUiStore = defineStore("ui", {
       this.settings.lyricsBackdrop = d.lyricsBackdrop;
       this.settings.lyricsHighlight = d.lyricsHighlight;
       this.settings.lyricsKaraokeWord = d.lyricsKaraokeWord;
+      this.settings.lyricsWordEffect = d.lyricsWordEffect;
       this.settings.lyricsGlow = d.lyricsGlow;
       this.settings.lyricsShowArtwork = d.lyricsShowArtwork;
       this.settings.lyricsMotion = d.lyricsMotion;

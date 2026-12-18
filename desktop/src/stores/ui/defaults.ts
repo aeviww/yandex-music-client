@@ -186,6 +186,7 @@ export interface InterfaceSettings {
   lyricsBackdrop: LyricsBackdrop;
   lyricsHighlight: LyricsHighlight;
   lyricsKaraokeWord: boolean;
+  lyricsWordEffect: "fill" | "drop" | "wave";
   lyricsGlow: boolean;
   lyricsShowArtwork: boolean;
   lyricsMotion: boolean;
@@ -226,7 +227,6 @@ export interface InterfaceSettings {
   resumeAutoplay: boolean;
   topbarLinks: TopbarLinkId[];
   sidebarItems: NavItemId[];
-  showPlayerEditButton: boolean;
   showSidebarEditButton: boolean;
   showHomeEditButton: boolean;
   homeWave: boolean;
@@ -328,6 +328,7 @@ export const defaultInterfaceSettings: InterfaceSettings = {
   lyricsBackdrop: "cover",
   lyricsHighlight: "white",
   lyricsKaraokeWord: true,
+  lyricsWordEffect: "drop",
   lyricsGlow: false,
   lyricsShowArtwork: true,
   lyricsMotion: true,
@@ -368,7 +369,6 @@ export const defaultInterfaceSettings: InterfaceSettings = {
   resumeAutoplay: true,
   topbarLinks: [...defaultTopbarLinks],
   sidebarItems: [...defaultSidebarItems],
-  showPlayerEditButton: true,
   showSidebarEditButton: true,
   showHomeEditButton: true,
   homeWave: true,
