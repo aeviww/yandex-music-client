@@ -76,9 +76,9 @@ export const defaultSidebarItems: NavItemId[] = [
 
 export const defaultHomeSections: HomeSectionId[] = [
   "playlists",
-  "waves",
   "picks",
   "releases",
+  "waves",
   "neuro",
   "recent",
 ];
@@ -226,6 +226,8 @@ export interface InterfaceSettings {
   resumeAutoplay: boolean;
   topbarLinks: TopbarLinkId[];
   sidebarItems: NavItemId[];
+  homeWave: boolean;
+  homeResume: boolean;
   homeSections: HomeSectionId[];
   sidebarLabels: Partial<Record<NavItemId, string>>;
   sidebarIcons: Partial<Record<NavItemId, string>>;
@@ -363,6 +365,8 @@ export const defaultInterfaceSettings: InterfaceSettings = {
   resumeAutoplay: true,
   topbarLinks: [...defaultTopbarLinks],
   sidebarItems: [...defaultSidebarItems],
+  homeWave: true,
+  homeResume: true,
   homeSections: [...defaultHomeSections],
   sidebarLabels: {},
   sidebarIcons: {},

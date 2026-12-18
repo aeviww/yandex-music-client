@@ -328,7 +328,11 @@
             class="h-[var(--topbar-logo,24px)] w-[var(--topbar-logo,24px)] select-none rounded-[calc(var(--radius)*0.5)]"
           />
           <span v-if="ui.settings.topbarLogoText">mashiro<span class="ml-1 align-top text-[13px] font-medium tracking-normal text-[color:var(--fg-dim)]">β</span></span>
-          <button type="button" class="ml-auto grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] border-0 bg-transparent text-[color:var(--fg-dim)] transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)]" aria-label="Настройки" @mousedown.stop @dblclick.stop @click="router.push('/settings')">
+          <button type="button" class="ml-auto grid size-7 shrink-0 place-items-center rounded-[var(--radius-control)] border-0 bg-transparent text-[color:var(--fg-dim)] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]" aria-label="Настроить боковую панель" :aria-expanded="sidebarEditMode" @mousedown.stop @dblclick.stop @click="ui.toggleSidebarEdit()">
+            <Icon name="mingcute:edit-2-line" :size="15" />
+            <q-tooltip>Настроить боковую панель</q-tooltip>
+          </button>
+          <button type="button" class="grid size-7 shrink-0 place-items-center rounded-[var(--radius-control)] border-0 bg-transparent text-[color:var(--fg-dim)] transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)]" aria-label="Настройки" @mousedown.stop @dblclick.stop @click="router.push('/settings')">
             <Icon name="mingcute:settings-6-line" :size="17" />
             <q-tooltip>Настройки</q-tooltip>
           </button>

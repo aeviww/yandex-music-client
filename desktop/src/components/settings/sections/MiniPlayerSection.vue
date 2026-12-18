@@ -2,7 +2,7 @@
   <SettingsSection
     id="settings-mini"
     title="Мини-плеер"
-    description="Компактное окно поверх других приложений настраивается здесь, в большом окне. Изменения сохраняются сразу и видны в предпросмотре."
+    description="Изменения сразу видны в предпросмотре и сохраняются автоматически."
     icon="mingcute:miniplayer-fill"
   >
     <MiniLayoutEditor />

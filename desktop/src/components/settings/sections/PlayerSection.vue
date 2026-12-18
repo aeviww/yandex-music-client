@@ -2,45 +2,22 @@
   <SettingsSection
     id="settings-player"
     title="Плеер"
-    description="Вид плеера настраивается прямо на самом плеере — без списков и табличек."
+    description="Настрой нижнюю панель и выбери расположение кнопок."
     icon="mingcute:play-fill"
   >
     <SettingsCard>
-      <SettingsRow
-        column
-        label="Режим редактирования"
-        description="Включи его — и меняй плеер живьём: всё обновляется сразу на экране."
-      >
-        <ul class="m-0 flex list-none flex-col gap-2 p-0">
-          <li
-            v-for="step in steps"
-            :key="step.icon"
-            class="flex items-center gap-2.5 text-[12.5px] leading-snug text-[color:var(--fg-dim)]"
-          >
-            <Icon
-              :name="step.icon"
-              :size="14"
-              class="flex-none text-[var(--accent)]"
-            />
-            <span>{{ step.text }}</span>
-          </li>
-        </ul>
-
-        <div class="mt-2 flex flex-wrap items-center gap-3">
-          <button
-            :class="BUTTON_ACCENT_OUTLINE"
-            type="button"
-            @click="editOnPlayer"
-          >
-            <Icon name="mingcute:layout-left-line" :size="15" />
-            Редактировать на плеере
-          </button>
-          <span class="text-[12px] text-[color:var(--fg-faint)]">
-            Или просто кликни правой кнопкой мыши по пустому месту плеера.
-          </span>
-        </div>
+      <SettingsRow label="Размер плеера">
+        <SizeChoices kind="player" />
       </SettingsRow>
-
+      <SettingsRow label="Точная настройка" description="Высота, отступы, обложка и полоса воспроизведения.">
+        <button :class="BUTTON_ACCENT_OUTLINE" type="button" @click="editOnPlayer">Настроить на плеере</button>
+      </SettingsRow>
+      <SettingToggle label="Показывать обложку" :model-value="ui.settings.showPlayerArtwork" @update:model-value="ui.set('showPlayerArtwork', $event)" />
+      <SettingToggle v-if="ui.settings.showPlayerArtwork" label="Обложка справа от названия" :model-value="ui.settings.artworkRight" @update:model-value="ui.set('artworkRight', $event)" />
+      <SettingToggle label="Название и исполнитель" :model-value="ui.settings.showTrackInfo" @update:model-value="ui.set('showTrackInfo', $event)" />
+      <SettingsRow column label="Кнопки плеера" description="Выбери часть панели для каждой кнопки. Стрелки меняют порядок внутри неё.">
+        <PlayerControlsEditor />
+      </SettingsRow>
       <SettingToggle
         label="Визуализатор"
         description="Живой спектр звука фоном в нижней панели. Требует воспроизведения."
@@ -70,7 +47,7 @@
       </template>
 
       <SettingToggle
-        label="Показывать тайминги"
+        label="Время и длительность"
         description="Текущее время и длительность по краям полосы прогресса."
         :model-value="ui.settings.playerShowTimes"
         @update:model-value="ui.set('playerShowTimes', $event)"
@@ -98,6 +75,8 @@
 </template>
 
 <script setup lang="ts">
+import SizeChoices from "@/components/layout/SizeChoices.vue";
+import PlayerControlsEditor from "@/components/player/PlayerControlsEditor.vue";
 import { useRoute, useRouter } from "vue-router";
 import SettingToggle from "@/components/settings/SettingToggle.vue";
 import SettingsCard from "@/components/settings/SettingsCard.vue";
@@ -133,27 +112,4 @@ const modes = [
   { id: "mirror", label: "Зеркало" },
   { id: "dots", label: "Точки" },
 ] as const;
-
-const steps = [
-  {
-    icon: "mingcute:dots-line",
-    text: "Перетаскивай любую кнопку между левой, центральной и правой частями",
-  },
-  {
-    icon: "mingcute:close-line",
-    text: "Лишнее тяни в корзину «Скрытые кнопки», оттуда же возвращай обратно",
-  },
-  {
-    icon: "mingcute:fullscreen-line",
-    text: "Верхний край тянет высоту, боковой — ширину блока с треком",
-  },
-  {
-    icon: "mingcute:settings-5-line",
-    text: "Ползунки рядом — обложка, иконки, отступы, полоса прогресса",
-  },
-  {
-    icon: "mingcute:check-line",
-    text: "«Готово» сохраняет, «Отмена» возвращает всё как было",
-  },
-];
 </script>

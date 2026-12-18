@@ -193,6 +193,13 @@ function load(): InterfaceSettings {
       ALL_HOME_SECTION_IDS,
       defaultHomeSections);
 
+    if (!localStorage.getItem("mashiro.migrated.home_priority.v1")) {
+      if (merged.homeSections.join() === "playlists,waves,picks,releases,neuro,recent") {
+        merged.homeSections = [...defaultHomeSections];
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+      }
+      localStorage.setItem("mashiro.migrated.home_priority.v1", "1");
+    }
     merged.sidebarLabels = sanitizeRecord(saved.sidebarLabels, ALL_NAV_ITEM_IDS);
     merged.sidebarIcons = sanitizeRecord(saved.sidebarIcons, ALL_NAV_ITEM_IDS);
     merged.topbarLabels = sanitizeRecord(saved.topbarLabels, ALL_TOPBAR_LINK_IDS);
@@ -695,6 +702,7 @@ export const useUiStore = defineStore("ui", {
       this.settings.sidebarLabels = {};
       this.settings.sidebarIcons = {};
       this.settings.sidebarWidth = d.sidebarWidth;
+      this.settings.showPlaylistCovers = d.showPlaylistCovers;
       this.apply();
     },
 
@@ -743,6 +751,8 @@ export const useUiStore = defineStore("ui", {
     },
 
     resetHomeSectionCustomizations() {
+      this.settings.homeWave = true;
+      this.settings.homeResume = true;
       this.settings.homeSections = [...defaultHomeSections];
       this.settings.homeLabels = {};
       this.apply();

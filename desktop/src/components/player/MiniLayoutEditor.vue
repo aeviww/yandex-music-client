@@ -1,6 +1,6 @@
 <template>
   <div class="grid w-full grid-cols-[minmax(280px,1fr)_minmax(260px,1fr)] gap-[18px] items-start max-[980px]:grid-cols-1">
-    <div class="sticky top-0 flex flex-col gap-[10px] p-[14px] border border-solid border-[var(--line)] rounded-[calc(var(--radius)*0.9)] bg-[var(--surface)]">
+    <div class="sticky top-0 max-[980px]:static flex flex-col gap-[10px] p-[14px] border border-solid border-[var(--line)] rounded-[calc(var(--radius)*0.9)] bg-[var(--surface)]">
       <div class="flex items-baseline justify-between gap-[10px]">
         <span class="text-[12.5px] font-[640]">Предпросмотр</span>
         <span class="text-[color:var(--fg-faint)] text-[11.5px] tabular-nums">
@@ -36,7 +36,8 @@
 
     <div class="flex flex-col gap-[16px] min-w-0">
       <div class="flex flex-col gap-[10px] p-[14px] border border-solid border-[var(--line)] rounded-[calc(var(--radius)*0.9)] bg-[var(--surface)]">
-        <div class="flex items-baseline justify-between gap-[8px] text-[color:var(--fg-faint)] text-[10.5px] font-semibold tracking-[0.01em]">Размер окна</div>
+        <div class="flex items-baseline justify-between gap-[8px] text-[color:var(--fg-faint)] text-xs font-semibold tracking-[0.01em]">Размер окна</div>
+        <SizeChoices kind="mini" @change="applySize" />
         <div class="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-x-[18px] gap-y-[12px]">
           <EditRange
             label="Ширина"
@@ -58,7 +59,7 @@
       </div>
 
       <div class="flex flex-col gap-[10px] p-[14px] border border-solid border-[var(--line)] rounded-[calc(var(--radius)*0.9)] bg-[var(--surface)]">
-        <div class="flex items-baseline justify-between gap-[8px] text-[color:var(--fg-faint)] text-[10.5px] font-semibold tracking-[0.01em]">Размеры и отступы</div>
+        <div class="flex items-baseline justify-between gap-[8px] text-[color:var(--fg-faint)] text-xs font-semibold tracking-[0.01em]">Размеры и отступы</div>
         <div class="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-x-[18px] gap-y-[12px]">
           <EditRange
             label="Обложка"
@@ -113,7 +114,7 @@
       </div>
 
       <div class="flex flex-col gap-[10px] p-[14px] border border-solid border-[var(--line)] rounded-[calc(var(--radius)*0.9)] bg-[var(--surface)]">
-        <div class="flex items-baseline justify-between gap-[8px] text-[color:var(--fg-faint)] text-[10.5px] font-semibold tracking-[0.01em]">Показывать</div>
+        <div class="flex items-baseline justify-between gap-[8px] text-[color:var(--fg-faint)] text-xs font-semibold tracking-[0.01em]">Показывать</div>
         <div class="flex flex-col gap-[2px]">
           <EditSwitch
             label="Время трека"
@@ -134,9 +135,9 @@
       </div>
 
       <div class="flex flex-col gap-[10px] p-[14px] border border-solid border-[var(--line)] rounded-[calc(var(--radius)*0.9)] bg-[var(--surface)]">
-        <div class="flex items-baseline justify-between gap-[8px] text-[color:var(--fg-faint)] text-[10.5px] font-semibold tracking-[0.01em]">
+        <div class="flex items-baseline justify-between gap-[8px] text-[color:var(--fg-faint)] text-xs font-semibold tracking-[0.01em]">
           Кнопки
-          <span class="font-medium tracking-normal normal-case">перетаскивай, чтобы менять порядок</span>
+          <span class="font-medium tracking-normal normal-case">Перетащи или используй стрелки</span>
         </div>
 
         <div
@@ -158,12 +159,16 @@
               <Icon name="mingcute:dots-line" :size="13" class="text-[color:var(--fg-faint)] cursor-grab" />
               <Icon :name="iconOf(id)" :size="15" />
               <span class="flex-1 min-w-0 truncate">{{ labelOf(id) }}</span>
+              <button v-for="step in [-1, 1]" :key="step" type="button" :disabled="!order[index + step]" class="grid size-6 shrink-0 place-items-center rounded-[var(--radius-control)] border-0 bg-transparent hover:bg-[var(--hover)] disabled:opacity-25" :aria-label="labelOf(id) + (step < 0 ? ' левее' : ' правее')" @click.stop="ui.moveMiniButton(id, index + step)">
+                <Icon :name="step < 0 ? 'mingcute:left-line' : 'mingcute:right-line'" :size="13" />
+              </button>
               <span v-if="locked.has(id)" class="text-[color:var(--fg-faint)] text-[10.5px]">всегда</span>
               <button
                 v-else
                 type="button"
                 class="inline-flex w-[24px] h-[24px] flex-none items-center justify-center border-0 rounded-[var(--radius-control)] text-[color:var(--fg-dim)] cursor-pointer transition-[background,color] duration-[140ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
                 :class="{ 'text-[color:var(--accent)] hover:!text-[color:var(--accent)]': visible(id) }"
+                :aria-pressed="visible(id)"
                 :title="visible(id) ? 'Скрыть кнопку' : 'Показать кнопку'"
                 @click.stop="toggle(id)"
               >
@@ -179,6 +184,7 @@
 </template>
 
 <script setup lang="ts">
+import SizeChoices from "@/components/layout/SizeChoices.vue";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import MiniPlayer from "@/components/player/MiniPlayer.vue";
 import EditRange from "@/components/player/EditRange.vue";

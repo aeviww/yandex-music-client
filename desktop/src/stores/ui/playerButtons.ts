@@ -42,7 +42,7 @@ export interface PlayerButtonMeta {
 export const playerButtonCatalog: PlayerButtonMeta[] = [
   {
     id: "play",
-    label: "Play / Pause",
+    label: "Старт / пауза",
     icon: "mingcute:play-fill",
     hint: "Всегда в центре",
     locked: true,
@@ -118,7 +118,7 @@ export const miniButtonCatalog: Array<{
   icon: string;
   locked?: boolean;
 }> = [
-  { id: "play", label: "Play / Pause", icon: "mingcute:play-fill", locked: true },
+  { id: "play", label: "Старт / пауза", icon: "mingcute:play-fill", locked: true },
   { id: "prev", label: "Предыдущий", icon: "mingcute:skip-previous-fill", locked: true },
   { id: "next", label: "Следующий", icon: "mingcute:fast-forward-fill", locked: true },
   { id: "shuffle", label: "Перемешать", icon: "mingcute:shuffle-line" },
