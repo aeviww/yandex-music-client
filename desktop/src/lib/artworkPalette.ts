@@ -2,7 +2,7 @@ export type AmbientPalette = [string, string, string];
 export const fallbackPalette: AmbientPalette = ["#bd613d", "#526f61", "#b99b62"];
 const cache = new Map<string, AmbientPalette>();
 
-const pending = new Map<string, Promise<AmbientPalette>>();
+const pending = new Map<string, Promise<AmbientPalette | null>>();
 
 export function cachedPalette(url?: string | null): AmbientPalette | undefined {
   if (!url) return;
@@ -14,10 +14,9 @@ export function cachedPalette(url?: string | null): AmbientPalette | undefined {
   return hit;
 }
 
-export async function artworkPalette(url: string | null | undefined): Promise<AmbientPalette> {
-  if (!url) return [...fallbackPalette];
+function loadPalette(url: string): Promise<AmbientPalette | null> {
   const hit = cachedPalette(url);
-  if (hit) return hit;
+  if (hit) return Promise.resolve(hit);
   const existing = pending.get(url);
   if (existing) return existing;
   const task = extractPalette(url).finally(() => pending.delete(url));
@@ -25,7 +24,17 @@ export async function artworkPalette(url: string | null | undefined): Promise<Am
   return task;
 }
 
-async function extractPalette(url: string): Promise<AmbientPalette> {
+export async function artworkPalette(url: string | null | undefined): Promise<AmbientPalette> {
+  if (!url) return [...fallbackPalette];
+  return (await loadPalette(url)) ?? [...fallbackPalette];
+}
+
+export async function artworkTint(url: string | null | undefined): Promise<string | null> {
+  if (!url) return null;
+  return (await loadPalette(url))?.[0] ?? null;
+}
+
+async function extractPalette(url: string): Promise<AmbientPalette | null> {
   try {
     const image = new Image();
     image.crossOrigin = "anonymous";
@@ -38,7 +47,7 @@ async function extractPalette(url: string): Promise<AmbientPalette> {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 40;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    if (!ctx) return [...fallbackPalette];
+    if (!ctx) return null;
     ctx.drawImage(image, 0, 0, 40, 40);
     const pixels = ctx.getImageData(0, 0, 40, 40).data;
     const buckets = new Map<number, { rgb: number[]; count: number; weight: number }>();
@@ -55,7 +64,7 @@ async function extractPalette(url: string): Promise<AmbientPalette> {
     }
     const colors = [...buckets.values()].sort((a, b) => b.weight - a.weight)
       .map(bin => bin.rgb.map(v => Math.round(v / bin.count)));
-    if (!colors.length) return [...fallbackPalette];
+    if (!colors.length) return null;
     const dominant = colors[0]!;
     const distance = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]!));
     const secondary = colors.find(c => distance(c, dominant) > 105) ?? dominant.map(v => Math.round(v * 0.65 + 65));
@@ -68,6 +77,6 @@ async function extractPalette(url: string): Promise<AmbientPalette> {
     return palette;
   } catch {
     // Missing CORS headers, offline artwork, and decode failures must not affect playback.
-    return [...fallbackPalette];
+    return null;
   }
 }

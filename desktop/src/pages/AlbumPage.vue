@@ -3,7 +3,12 @@
     class="flex flex-col h-[calc(100dvh_-_var(--header-space)_-_var(--player-height)_-_1px)] !min-h-0 !p-0 !overflow-hidden"
   >
     <q-scroll-area class="flex-auto min-h-0">
-      <div class="bg-[linear-gradient(to_bottom,color-mix(in_srgb,var(--accent)_12%,var(--bg)),var(--bg)_min(42vh,350px))] pt-[var(--page-top-gap)] px-[var(--page-padding,40px)] pb-[46px]">
+      <div
+        class="pt-[var(--page-top-gap)] px-[var(--page-padding,40px)] pb-[46px]"
+        :style="{
+          background: `linear-gradient(to bottom, color-mix(in srgb, ${coverTint || 'var(--bg)'} 12%, var(--bg)), var(--bg) min(42vh, 350px))`,
+        }"
+      >
         <div v-if="loading" class="flex items-center justify-center h-[300px]">
           <q-spinner size="26px" color="primary" />
         </div>
@@ -387,6 +392,7 @@ import { api } from "@/api/client";
 import type { AlbumPage } from "@/api/types";
 import { plural } from "@/lib/format";
 import { readCache, swr } from "@/lib/cache";
+import { artworkTint, cachedPalette } from "@/lib/artworkPalette";
 import { copyText } from "@/lib/clipboard";
 import { vCopyable } from "@/lib/copyable";
 import { albumUrl } from "@/lib/links";
@@ -405,6 +411,25 @@ const selectedIds = ref<string[]>([]);
 const lastPicked = ref<string | null>(null);
 
 const albumLiked = computed(() => library.albumLiked(props.id));
+
+const coverTint = ref<string | null>(null);
+let tintToken = 0;
+
+async function loadCoverTint(url: string | null | undefined) {
+  const token = ++tintToken;
+  coverTint.value = cachedPalette(url)?.[0] ?? null;
+  if (!url) return;
+  const tint = await artworkTint(url);
+  if (token === tintToken) coverTint.value = tint;
+}
+
+watch(
+  () => album.value?.cover_url,
+  (url) => {
+    void loadCoverTint(url);
+  },
+  { immediate: true },
+);
 
 const allSelected = computed(() => {
   const tracks = album.value?.tracks || [];

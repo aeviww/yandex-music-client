@@ -328,14 +328,32 @@
             class="h-[var(--topbar-logo,24px)] w-[var(--topbar-logo,24px)] select-none rounded-[calc(var(--radius)*0.5)]"
           />
           <span v-if="ui.settings.topbarLogoText">mashiro<span class="ml-1 align-top text-[13px] font-medium tracking-normal text-[color:var(--fg-dim)]">β</span></span>
-          <button v-if="ui.settings.showSidebarEditButton" type="button" class="ml-auto grid size-7 shrink-0 place-items-center rounded-[var(--radius-control)] border-0 bg-transparent text-[color:var(--fg-dim)] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]" aria-label="Настроить боковую панель" :aria-expanded="sidebarEditMode" @mousedown.stop @dblclick.stop @click="ui.toggleSidebarEdit()">
-            <Icon name="mingcute:edit-2-line" :size="15" />
-            <q-tooltip>Настроить боковую панель</q-tooltip>
-          </button>
-          <button type="button" class="grid size-7 shrink-0 place-items-center rounded-[var(--radius-control)] border-0 bg-transparent text-[color:var(--fg-dim)] transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)]" :class="{ 'ml-auto': !ui.settings.showSidebarEditButton }" aria-label="Настройки" @mousedown.stop @dblclick.stop @click="router.push('/settings')">
-            <Icon name="mingcute:settings-6-line" :size="17" />
-            <q-tooltip>Настройки</q-tooltip>
-          </button>
+          <div class="ml-auto flex items-center gap-0.5">
+            <button
+              type="button"
+              class="grid size-7 shrink-0 place-items-center rounded-[var(--radius-control)] border-0 bg-transparent p-0 text-[color:var(--fg-dim)] cursor-pointer transition-[background,color,opacity] duration-150 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-35 disabled:pointer-events-none"
+              :disabled="!canGoBack"
+              aria-label="Назад"
+              @mousedown.stop
+              @dblclick.stop
+              @click="goBack"
+            >
+              <Icon name="mingcute:arrow-left-line" :size="17" />
+              <q-tooltip>Назад</q-tooltip>
+            </button>
+            <button
+              type="button"
+              class="grid size-7 shrink-0 place-items-center rounded-[var(--radius-control)] border-0 bg-transparent p-0 text-[color:var(--fg-dim)] cursor-pointer transition-[background,color,opacity] duration-150 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-35 disabled:pointer-events-none"
+              :disabled="!canGoForward"
+              aria-label="Вперёд"
+              @mousedown.stop
+              @dblclick.stop
+              @click="goForward"
+            >
+              <Icon name="mingcute:arrow-right-line" :size="17" />
+              <q-tooltip>Вперёд</q-tooltip>
+            </button>
+          </div>
         </div>
 
         <div class="pt-1 pb-2 max-h-[48%] overflow-y-auto">
@@ -893,6 +911,33 @@ import { api } from "@/api/client";
 const route = useRoute();
 const router = useRouter();
 const homeMode = computed(() => route.path === "/");
+
+const canGoBack = ref(false);
+const canGoForward = ref(false);
+
+function syncHistoryNav() {
+  const state = window.history.state as
+    | { back?: unknown; forward?: unknown }
+    | null;
+  canGoBack.value = state?.back != null;
+  canGoForward.value = state?.forward != null;
+}
+
+function goBack() {
+  if (canGoBack.value) router.back();
+}
+
+function goForward() {
+  if (canGoForward.value) router.forward();
+}
+
+watch(
+  () => route.fullPath,
+  () => {
+    void nextTick(syncHistoryNav);
+  },
+  { immediate: true },
+);
 const auth = useAuthStore();
 const player = usePlayerStore();
 const library = useLibraryStore();
