@@ -83,14 +83,14 @@ export const usePanelsStore = defineStore("panels", {
     },
 
     async exitMini() {
+      if (this.miniBusy || !this.mini) return;
       this.miniBusy = true;
-      this.mini = false;
-      clearMiniFlag();
       try {
         await api.exitMiniPlayer();
       } catch {
       } finally {
         this.mini = false;
+        clearMiniFlag();
         this.miniBusy = false;
       }
     },
