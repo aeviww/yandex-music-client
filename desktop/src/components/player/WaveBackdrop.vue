@@ -207,7 +207,7 @@ onMounted(() => {
   observer.observe(canvas.value!);
 
   intersection = new IntersectionObserver((entries) => {
-    visible = Boolean(entries[0]?.isIntersecting);
+    visible = Boolean(entries.at(-1)?.isIntersecting);
     if (!visible) {
       cancelAnimationFrame(frame);
       frame = 0;
