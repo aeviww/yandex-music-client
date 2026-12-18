@@ -226,6 +226,9 @@ export interface InterfaceSettings {
   resumeAutoplay: boolean;
   topbarLinks: TopbarLinkId[];
   sidebarItems: NavItemId[];
+  showPlayerEditButton: boolean;
+  showSidebarEditButton: boolean;
+  showHomeEditButton: boolean;
   homeWave: boolean;
   homeResume: boolean;
   homeSections: HomeSectionId[];
@@ -365,6 +368,9 @@ export const defaultInterfaceSettings: InterfaceSettings = {
   resumeAutoplay: true,
   topbarLinks: [...defaultTopbarLinks],
   sidebarItems: [...defaultSidebarItems],
+  showPlayerEditButton: true,
+  showSidebarEditButton: true,
+  showHomeEditButton: true,
   homeWave: true,
   homeResume: true,
   homeSections: [...defaultHomeSections],

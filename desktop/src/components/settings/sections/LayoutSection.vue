@@ -11,7 +11,14 @@
         { value: 'home', label: 'Главное' },
         { value: 'topbar', label: 'Верхняя панель' },
         { value: 'sizes', label: 'Размеры и вид' },
+        { value: 'edit', label: 'Кнопки настройки' },
       ]" />
+      <SettingsCard v-if="panel === 'edit'">
+        <SettingsRow label="Кнопки настройки" description="Выбери, где показывать карандаш. Даже со скрытыми кнопками всё можно изменить в настройках." />
+        <SettingToggle label="На главной" :model-value="ui.settings.showHomeEditButton" @update:model-value="ui.set('showHomeEditButton', $event)" />
+        <SettingToggle label="В боковой панели" :model-value="ui.settings.showSidebarEditButton" @update:model-value="ui.set('showSidebarEditButton', $event)" />
+        <SettingToggle label="В плеере" :model-value="ui.settings.showPlayerEditButton" @update:model-value="ui.set('showPlayerEditButton', $event)" />
+      </SettingsCard>
       <SettingsCard v-if="panel === 'sidebar'">
         <SettingsRow
           column
@@ -136,6 +143,7 @@ import SidebarEditor from "@/components/layout/SidebarEditor.vue";
 import HomeEditor from "@/components/layout/HomeEditor.vue";
 import { ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import SettingToggle from "@/components/settings/SettingToggle.vue";
 import SettingSlider from "@/components/settings/SettingSlider.vue";
 import SettingsCard from "@/components/settings/SettingsCard.vue";
 import SettingsChoice from "@/components/settings/SettingsChoice.vue";

@@ -12,7 +12,7 @@
             <div class="ml-auto flex shrink-0 items-center gap-2">
               <router-link to="/playlists" class="hidden px-2 text-xs !text-[color:var(--fg-dim)] hover:!text-[color:var(--fg)] lg:block">Коллекция</router-link>
               <router-link to="/search" class="hidden px-2 text-xs !text-[color:var(--fg-dim)] hover:!text-[color:var(--fg)] lg:block">Поиск</router-link>
-              <button type="button" class="flex h-8 items-center gap-1.5 rounded-[var(--radius-control)] border-0 bg-[var(--surface)] px-3 text-xs transition-colors hover:bg-[var(--hover)]" :aria-expanded="homeEditMode" @click="ui.toggleHomeEdit()">
+              <button v-if="ui.settings.showHomeEditButton" type="button" class="flex h-8 items-center gap-1.5 rounded-[var(--radius-control)] border-0 bg-[var(--surface)] px-3 text-xs transition-colors hover:bg-[var(--hover)]" :aria-expanded="homeEditMode" @click="ui.toggleHomeEdit()">
                 <Icon name="mingcute:edit-2-line" :size="14" />{{ homeEditMode ? "Готово" : "Настроить" }}
               </button>
             </div>

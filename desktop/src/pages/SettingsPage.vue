@@ -189,7 +189,7 @@ const sections = [
     label: "Интерфейс",
     icon: "mingcute:layout-left-line",
     group: "Основное",
-    hint: "макет сайдбар панели очередь",
+    hint: "макет сайдбар панели очередь кнопки настройки карандаш настроить плеер главное",
     component: LayoutSection,
   },
   {
