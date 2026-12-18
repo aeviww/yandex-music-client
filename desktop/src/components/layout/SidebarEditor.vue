@@ -47,6 +47,7 @@
         @update:model-value="ui.set('sidebarWidth', $event)"
       />
 
+      <EditSwitch label="Показывать кнопку настройки" :model-value="ui.settings.showSidebarEditButton" @update:model-value="ui.set('showSidebarEditButton', $event)" />
       <EditSwitch label="Обложки плейлистов" :model-value="ui.settings.showPlaylistCovers" @update:model-value="ui.set('showPlaylistCovers', $event)" />
       <p class="mb-2 mt-3 text-xs text-[color:var(--fg-dim)]">Перетаскивай пункты или меняй порядок стрелками.</p>
       <SortableNavList
