@@ -291,22 +291,10 @@
                 : s.align === 'right'
                   ? 'text-right'
                   : '',
-              !synced ? 'pt-[24px] pb-[72px]' : !karaoke && 'py-[50cqh]',
+              !synced ? 'pt-[24px] pb-[72px]' : 'py-[50cqh]',
             ]"
           >
-            <TransitionGroup
-              v-if="synced"
-              tag="div"
-              class="relative"
-              :class="karaoke && `grid h-[100cqh] grid-cols-1 grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start before:block before:content-['']`"
-              :key="karaoke ? 'karaoke' : 'reader'"
-              :css="karaoke && s.motion"
-              :move-class="lineMove"
-              :enter-active-class="lineMove"
-              :enter-from-class="lineEnter"
-              leave-active-class="absolute row-start-2 inset-x-0 top-0 transition-all duration-200 ease-out motion-reduce:transition-none"
-              :leave-to-class="fadeLines ? 'opacity-0' : 'opacity-0 motion-safe:-translate-y-8'"
-            >
+            <div v-if="synced" class="relative">
               <div
                 v-if="introDots"
                 key="intro"
@@ -316,8 +304,8 @@
                 <LyricsDots :progress="dotProgress" :motion="s.motion" />
               </div>
               <button
-                v-for="{ line, i } in visibleLines"
-                :key="karaoke && fadeLines ? i + '-' + player.activeLine : i"
+                v-for="(line, i) in lines"
+                :key="i"
                 :ref="(el) => setLineRef(el, i)"
                 :class="lineClass(i)"
                 @click="seekTo(line.time_ms)"
@@ -349,7 +337,7 @@
                   >{{ lineTranslation(i) }}</span
                 >
               </button>
-            </TransitionGroup>
+            </div>
             <div
               v-else
               class="max-w-[700px] text-[color:rgba(255,255,255,0.88)] text-[clamp(16px,var(--lyrics-size)*0.56,26px)] font-[number:var(--lyrics-weight,480)] tracking-[-0.012em] leading-[calc(var(--lyrics-line-height,1.18)*1.32)] select-text [font-family:var(--lyrics-font,inherit)]"
@@ -519,7 +507,6 @@ import { lyricTime, seekTime } from "@/lib/lyricsTiming";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import type { QScrollArea } from "quasar";
 import { useRoute, useRouter } from "vue-router";
-import { karaokeWindow } from "@/lib/karaoke";
 import LyricsDots from "./LyricsDots.vue";
 import KaraokeText from "./KaraokeText.vue";
 import LyricsSettingsPanel from "@/components/player/LyricsSettingsPanel.vue";
@@ -805,36 +792,24 @@ function lineTranslation(i: number): string {
   return trimmed;
 }
 
-watch(
-  () => [
-    ui.settings.lyricsTranslate,
-    ui.settings.lyricsTranslateTarget,
-    player.lyrics?.track_id ?? null,
-  ],
-  () => {
-    if (ui.settings.lyricsTranslate) void player.loadTranslation(true);
-  },
-  { immediate: true },
-);
-
 const fill = ref(0);
 const karaoke = computed(
   () => s.value.highlight === "karaoke" && synced.value && player.showLyrics,
 );
 
 const lineProgress = () => fill.value;
-const visibleLines = computed(() => karaoke.value
-  ? karaokeWindow(lines.value, player.activeLine)
-  : lines.value.map((line, i) => ({ line, i })));
-const fadeLines = computed(() => ui.settings.lyricsLineEffect === "fade");
-const lineMove = computed(() => {
-  if (!karaoke.value || !s.value.motion) return "transition-none";
-  if (fadeLines.value) return "transition-opacity duration-300 motion-reduce:transition-none";
-  return ui.settings.lyricsLineEffect === "spring"
-    ? "transition-[transform,opacity,color] duration-[560ms] ease-[cubic-bezier(0.22,1.4,0.36,1)] motion-reduce:transition-none"
-    : "transition-[transform,opacity,color] duration-[420ms] ease-out motion-reduce:transition-none";
+const lineEffect = computed(() => {
+  if (!s.value.motion) return "";
+  if (!karaoke.value) return "motion-safe:transition-[color,filter,opacity,transform] duration-[420ms] ease-out";
+  switch (ui.settings.lyricsLineEffect) {
+    case "spring":
+      return "motion-safe:transition-[color,filter,opacity,transform] duration-[540ms] ease-[cubic-bezier(0.22,1.45,0.36,1)]";
+    case "slide":
+      return "motion-safe:transition-[color,filter,opacity,transform] duration-[380ms] ease-out";
+    case "fade":
+      return "motion-safe:transition-[color,filter,opacity] duration-[360ms] ease-in-out";
+  }
 });
-const lineEnter = computed(() => fadeLines.value ? "opacity-0" : "opacity-0 motion-safe:translate-y-10");
 
 const DOTS_MIN_GAP = 4000;
 const DOTS_LEAD = 700;
@@ -990,19 +965,15 @@ function lineClass(i: number) {
   const on = distance === 0;
   const align = s.value.align === "center" ? "text-center origin-center"
     : s.value.align === "right" ? "text-right origin-right" : "text-left origin-left";
-  if (karaoke.value) {
-    return [
-      LINE_BASE,
-      align,
-      on ? "text-white" : "text-[color:rgba(255,255,255,calc(var(--lyrics-inactive,0.32)_+_0.12))] hover:text-white",
-      on && s.value.glow && "[text-shadow:0_3px_22px_rgba(255,255,255,0.24)]",
-    ];
-  }
+  const effect = karaoke.value ? ui.settings.lyricsLineEffect : null;
   return [
     LINE_BASE,
     align,
-    s.value.motion && "motion-safe:transition-[color,filter,opacity,transform] duration-[420ms] ease-out",
-    on && s.value.motion && "motion-safe:scale-[1.015]",
+    lineEffect.value,
+    s.value.motion && on && !effect && "motion-safe:scale-[1.015]",
+    s.value.motion && on && effect === "spring" && "motion-safe:scale-[1.035]",
+    s.value.motion && !on && effect === "slide" && "motion-safe:translate-x-2",
+    s.value.motion && !on && effect === "fade" && "motion-safe:opacity-75 hover:opacity-100",
     on && s.value.glow && "[text-shadow:0_3px_22px_rgba(255,255,255,0.24)]",
     on ? (s.value.highlight === "accent" ? "text-[color:var(--accent)]" : "text-white")
       : !synced.value ? "text-white/80"
@@ -1030,10 +1001,6 @@ function onStageWheel(event: WheelEvent) {
 function centerLine(animate = false) {
   const viewport = scroller.value?.getScrollTarget() as HTMLElement | undefined;
   if (!viewport || !synced.value) return;
-  if (karaoke.value) {
-    viewport.scrollTop = 0;
-    return;
-  }
   const i = player.activeLine;
   const line = i < 0 ? introLine.value ?? lineRefs.value[0] : lineRefs.value[i];
   if (!line || !viewport.clientHeight) return;
@@ -1052,9 +1019,9 @@ watch(
   { flush: "post" },
 );
 
-watch([scroller, lyricsBody, karaoke], ([area, body, mode], _, onCleanup) => {
+watch([scroller, lyricsBody], ([area, body], _, onCleanup) => {
   const viewport = area?.getScrollTarget();
-  if (!viewport || !body || mode || typeof ResizeObserver === "undefined") return;
+  if (!viewport || !body || typeof ResizeObserver === "undefined") return;
   const observer = new ResizeObserver(() => centerLine());
   observer.observe(viewport);
   observer.observe(body);

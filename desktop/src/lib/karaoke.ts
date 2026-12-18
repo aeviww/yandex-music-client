@@ -29,20 +29,3 @@ export function wordFrame(progress: number, start: number, end: number, effect: 
   }
   return { fill: fill * 100, offset };
 }
-
-export function karaokeWindow<T extends { text: string; time_ms: number }>(
-  lines: T[], active: number,
-) {
-  const result: Array<{ line: T; i: number }> = [];
-  const current = lines[active];
-  if (current && (current.text.trim() || (lines[active + 1]?.time_ms ?? 0) - current.time_ms >= 4000)) {
-    result.push({ line: current, i: active });
-  }
-  for (let i = active + 1; i < lines.length; i++) {
-    const line = lines[i]!;
-    if (!line.text.trim()) continue;
-    result.push({ line, i });
-    break;
-  }
-  return result;
-}
