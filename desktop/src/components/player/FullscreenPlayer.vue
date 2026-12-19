@@ -15,7 +15,7 @@
         <div class="self-stretch flex-1 min-h-[36px] [-webkit-app-region:drag]" @mousedown="onDrag" @dblclick="toggleNative" />
         <div class="flex items-center gap-[6px]">
           <button class="flex w-[30px] h-[30px] items-center justify-center rounded-[calc(var(--radius)*3)] text-[color:var(--fg-faint)] cursor-pointer select-none transition-[background,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] p-0 border-0 appearance-none" @click="openLyrics">
-            <Icon name="maki:karaoke" :size="18" />
+            <Icon name="ph:microphone-stage" :size="18" />
             <q-tooltip>Текст трека</q-tooltip>
           </button>
           <button
@@ -23,12 +23,12 @@
             :class="{ 'text-[color:var(--accent)]': showQueue }"
             @click="showQueue = !showQueue"
           >
-            <Icon name="mingcute:playlist-2-line" :size="18" />
+            <Icon name="ph:playlist" :size="18" />
             <q-tooltip>Очередь</q-tooltip>
           </button>
           <button class="flex w-[30px] h-[30px] items-center justify-center rounded-[calc(var(--radius)*3)] text-[color:var(--fg-faint)] cursor-pointer select-none transition-[background,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] p-0 border-0 appearance-none" @click="toggleNative">
             <Icon
-              :name="native ? 'mingcute:restore-line' : 'mingcute:square-line'"
+              :name="native ? 'ph:copy' : 'ph:square'"
               :size="16"
             />
             <q-tooltip>
@@ -36,7 +36,7 @@
             </q-tooltip>
           </button>
           <button class="flex w-[30px] h-[30px] items-center justify-center rounded-[calc(var(--radius)*3)] text-[color:var(--fg-faint)] cursor-pointer select-none transition-[background,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] p-0 border-0 appearance-none" @click="close">
-            <Icon name="mingcute:close-line" :size="19" />
+            <Icon name="ph:x" :size="19" />
             <q-tooltip>Закрыть (Esc)</q-tooltip>
           </button>
         </div>
@@ -59,7 +59,7 @@
               />
               <Icon
                 v-else
-                name="mingcute:music-line"
+                name="ph:music-note"
                 :size="72"
                 class="text-[color:var(--fg-faint)]"
               />
@@ -72,7 +72,7 @@
                   :disabled="!player.hasPrev"
                   @click.stop="player.prev()"
                 >
-                  <Icon name="mingcute:skip-previous-fill" :size="22" />
+                  <Icon name="ph:skip-back-fill" :size="22" />
                   <q-tooltip>Предыдущий</q-tooltip>
                 </button>
                 <button
@@ -82,8 +82,8 @@
                   <Icon
                     :name="
                       player.isPlaying
-                        ? 'mingcute:pause-fill'
-                        : 'mingcute:play-fill'
+                        ? 'ph:pause-fill'
+                        : 'ph:play-fill'
                     "
                     :size="28"
                   />
@@ -96,7 +96,7 @@
                   :disabled="!player.hasNext"
                   @click.stop="player.next()"
                 >
-                  <Icon name="mingcute:fast-forward-fill" :size="22" />
+                  <Icon name="ph:skip-forward-fill" :size="22" />
                   <q-tooltip>Следующий</q-tooltip>
                 </button>
               </div>
@@ -108,7 +108,7 @@
                 >
                   <Icon
                     :name="
-                      liked ? 'mingcute:heart-fill' : 'mingcute:heart-line'
+                      liked ? 'ph:heart-fill' : 'ph:heart'
                     "
                     :size="19"
                   />
@@ -121,11 +121,11 @@
                   :class="{ 'text-[color:var(--accent)]': showQueue }"
                   @click.stop="showQueue = !showQueue"
                 >
-                  <Icon name="mingcute:playlist-2-line" :size="19" />
+                  <Icon name="ph:playlist" :size="19" />
                   <q-tooltip>Очередь</q-tooltip>
                 </button>
                 <button ref="dotsButton" class="flex w-[44px] h-[44px] items-center justify-center border-0 rounded-[calc(var(--radius)*3)] bg-[rgba(255,255,255,0.12)] text-[color:#fff] cursor-pointer transition-[background,transform] duration-[140ms] ease-[ease] hover:bg-[rgba(255,255,255,0.22)] hover:scale-105 disabled:cursor-default disabled:opacity-35" @click.stop>
-                  <Icon name="mingcute:more-2-fill" :size="19" />
+                  <Icon name="ph:dots-three-vertical-bold" :size="19" />
                   <TrackMenu :track="player.current" />
                 </button>
               </div>
@@ -167,7 +167,7 @@
               <span class="flex-1">Очередь</span>
               <SaveQueueButton />
               <button class="flex w-[30px] h-[30px] items-center justify-center rounded-[calc(var(--radius)*3)] text-[color:var(--fg-faint)] cursor-pointer select-none transition-[background,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] p-0 border-0 appearance-none" @click="showQueue = false">
-                <Icon name="mingcute:close-line" :size="16" />
+                <Icon name="ph:x" :size="16" />
               </button>
             </div>
             <q-scroll-area class="flex-1 min-h-0 pt-0 px-[8px] pb-[10px]">
@@ -188,7 +188,7 @@
                   />
                   <Icon
                     v-else
-                    name="mingcute:music-line"
+                    name="ph:music-note"
                     :size="14"
                     class="text-[color:var(--fg-faint)]"
                   />
@@ -203,8 +203,8 @@
                   v-if="item.index === player.index"
                   :name="
                     player.isPlaying
-                      ? 'mingcute:pause-fill'
-                      : 'mingcute:play-fill'
+                      ? 'ph:pause-fill'
+                      : 'ph:play-fill'
                   "
                   :size="13"
                 />

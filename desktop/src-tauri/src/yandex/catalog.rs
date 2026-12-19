@@ -1,3 +1,4 @@
+use crate::network::CheckedRequest;
 use super::*;
 
 fn host_of(href: &str) -> String {
@@ -95,7 +96,7 @@ impl Yandex {
             .http
             .get(format!("{BASE}/landing-blocks/new-releases"))
             .header("Authorization", self.auth())
-            .send()
+            .send_checked("Данные Яндекс Музыки")
             .await
             .map_err(|e| e.to_string())?;
         let status = resp.status();
@@ -159,7 +160,7 @@ impl Yandex {
             .http
             .get(format!("{BASE}/landing/block/neuromusic_mobile/neuromusic"))
             .header("Authorization", self.auth())
-            .send()
+            .send_checked("Данные Яндекс Музыки")
             .await
             .map_err(|e| e.to_string())?;
         let status = resp.status();

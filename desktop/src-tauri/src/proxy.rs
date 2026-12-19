@@ -1,3 +1,4 @@
+use crate::network::CheckedRequest;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
@@ -10,6 +11,7 @@ pub const SCHEME: &str = "ymstream";
 const FIRST_CHUNK: usize = 256 * 1024;
 const CHUNK: usize = 1024 * 1024;
 const CHUNK_LIMIT: usize = 48;
+const CACHE_BYTES: usize = 16 * 1024 * 1024;
 const WARM_BYTES: usize = 1536 * 1024;
 const META_TTL_SECS: u64 = 600;
 
@@ -44,7 +46,7 @@ fn http() -> Option<reqwest::Client> {
     static CLIENT: OnceLock<Option<reqwest::Client>> = OnceLock::new();
     CLIENT
         .get_or_init(|| {
-            reqwest::Client::builder()
+            crate::network::builder()
                 .user_agent("Yandex-Music-API")
                 .build()
                 .ok()
@@ -64,19 +66,20 @@ fn cached_chunk(url: &str, start: usize) -> Option<Vec<u8>> {
 }
 
 fn remember_chunk(url: &str, start: usize, body: &[u8]) {
-    if body.is_empty() {
+    if body.is_empty() || body.len() > CACHE_BYTES {
         return;
     }
     if let Ok(mut store) = chunks().lock() {
         store.retain(|item| !(item.start == start && item.url == url));
+        let mut bytes = store.iter().map(|item| item.body.len()).sum::<usize>();
+        while store.len() >= CHUNK_LIMIT || bytes + body.len() > CACHE_BYTES {
+            bytes -= store.remove(0).body.len();
+        }
         store.push(Chunk {
             url: url.to_string(),
             start,
             body: body.to_vec(),
         });
-        while store.len() > CHUNK_LIMIT {
-            store.remove(0);
-        }
     }
 }
 
@@ -272,7 +275,7 @@ async fn fetch_range(target: &str, start: usize, end: usize) -> Option<Vec<u8>> 
     let response = http()?
         .get(target)
         .header("Range", format!("bytes={start}-{end}"))
-        .send()
+        .send_checked("Загрузка аудио")
         .await
         .ok()?;
     if !response.status().is_success() {
@@ -297,7 +300,7 @@ async fn meta(target: &str) -> Option<(usize, String)> {
     let response = http()?
         .get(target)
         .header("Range", "bytes=0-0")
-        .send()
+        .send_checked("Загрузка аудио")
         .await
         .ok()?;
     if !response.status().is_success() {
@@ -325,7 +328,9 @@ async fn meta(target: &str) -> Option<(usize, String)> {
 
 async fn readahead(target: String, start: usize) {
     let key = format!("{target}#{start}");
-    if cached_chunk(&target, start).is_some() {
+    if chunks().lock().is_ok_and(|store| {
+        store.iter().any(|item| item.start == start && item.url == target)
+    }) {
         return;
     }
     if let Ok(mut set) = inflight().lock() {
@@ -345,7 +350,7 @@ async fn readahead(target: String, start: usize) {
 }
 
 async fn download_all(target: &str) -> Option<(Vec<u8>, String)> {
-    let response = http()?.get(target).send().await.ok()?;
+    let response = http()?.get(target).send_checked("Загрузка аудио").await.ok()?;
     if !response.status().is_success() {
         return None;
     }
@@ -496,6 +501,22 @@ async fn fetch(target: String, range: Option<String>) -> Response<Vec<u8>> {
         )
         .body(body)
         .unwrap_or_else(|_| empty(500))
+}
+
+pub fn image(request: Request<Vec<u8>>, responder: UriSchemeResponder) {
+    let target = percent_decode(request.uri().path().trim_start_matches('/'));
+    tauri::async_runtime::spawn(async move {
+        let result = async {
+            let response = http()?.get(target).send_checked("Загрузка изображения").await.ok()?;
+            let mime = response.headers().get("content-type")?.to_str().ok()?.to_owned();
+            if !response.status().is_success() || !mime.starts_with("image/") {return None;}
+            let body = response.bytes().await.ok()?;
+            Response::builder().header("Access-Control-Allow-Origin","*")
+                .header("Content-Type",mime).header("Content-Security-Policy","default-src 'none'")
+                .body(body.to_vec()).ok()
+        }.await;
+        responder.respond(result.unwrap_or_else(||empty(403)));
+    });
 }
 
 pub fn handle(request: Request<Vec<u8>>, responder: UriSchemeResponder) {

@@ -1,3 +1,4 @@
+import { EQ_BANDS, parameters, type Band } from "./eqBands";
 export const audio = new Audio();
 audio.preload = "auto";
 audio.crossOrigin = "anonymous";
@@ -54,43 +55,54 @@ export async function safePlay(token?: number): Promise<void> {
   }
 }
 
-let fadeTimer: number | null = null;
+let activeFade: { timer: number; resolve: (completed: boolean) => void } | null = null;
 
-function stopFade(): void {
-  if (fadeTimer !== null) {
-    clearInterval(fadeTimer);
-    fadeTimer = null;
-  }
+let volumeRevision = 0;
+
+export function setPlaybackVolume(volume: number): void {
+  volumeRevision++;
+  audio.volume = volume;
 }
 
-function ramp(from: number, to: number, ms: number): Promise<void> {
+function stopFade(completed = false): void {
+  if (!activeFade) return;
+  clearInterval(activeFade.timer);
+  activeFade.resolve(completed);
+  activeFade = null;
+}
+
+function ramp(from: number, to: number, ms: number): Promise<boolean> {
   stopFade();
   if (ms <= 0) {
     audio.volume = Math.max(0, Math.min(1, to));
-    return Promise.resolve();
+    return Promise.resolve(true);
   }
   return new Promise((resolve) => {
     const step = 25;
     const started = Date.now();
     audio.volume = Math.max(0, Math.min(1, from));
-    fadeTimer = window.setInterval(() => {
-      const t = Math.min(1, (Date.now() - started) / ms);
-      audio.volume = Math.max(0, Math.min(1, from + (to - from) * t));
-      if (t >= 1) {
+    const revision = volumeRevision;
+    const timer = window.setInterval(() => {
+      if (to > from && revision !== volumeRevision) {
         stopFade();
-        resolve();
+        return;
       }
+      const t = Math.min(1, (Date.now() - started) / ms);
+      const next = Math.max(0, Math.min(1, from + (to - from) * t));
+      audio.volume = to === 0 ? Math.min(audio.volume, next) : next;
+      if (t >= 1) stopFade(true);
     }, step);
+    activeFade = { timer, resolve };
   });
 }
 
-export async function fadeOut(ms: number): Promise<void> {
-  if (ms <= 0 || audio.paused) return;
-  await ramp(audio.volume, 0, ms);
+export async function fadeOut(ms: number): Promise<boolean> {
+  if (ms <= 0 || audio.paused) return true;
+  return ramp(audio.volume, 0, ms);
 }
 
 export async function fadeIn(target: number, ms: number): Promise<void> {
-  if (ms <= 0) {
+  if (ms <= 0 || target === 0) {
     stopFade();
     audio.volume = Math.max(0, Math.min(1, target));
     return;
@@ -103,7 +115,7 @@ export function cancelFade(target: number): void {
   audio.volume = Math.max(0, Math.min(1, target));
 }
 
-export const EQ_BANDS = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+export function audioRate(){ return graph?.context.sampleRate ?? 48000; }
 
 interface Graph {
   context: AudioContext;
@@ -197,6 +209,7 @@ export function applyEqualizer(
   enabled: boolean,
   gains: number[],
   preampDb: number,
+  bands: Band[],
 ): boolean {
   if (!enabled && !graph) return true;
   const current = build();
@@ -205,9 +218,21 @@ export function applyEqualizer(
   void current.context.resume().catch(() => undefined);
   route(current, enabled);
   const preampGain = enabled ? Math.pow(10, preampDb / 20) : 1;
-  current.preamp.gain.value = preampGain;
+  // Smooth slider movements and preset changes without accumulating automation.
+  const now = current.context.currentTime;
+  const adjust = (param: AudioParam, value: number) => {
+    param.cancelScheduledValues(now);
+    param.setTargetAtTime(value, now, 0.012);
+  };
+  adjust(current.preamp.gain, preampGain);
   current.filters.forEach((filter, index) => {
-    filter.gain.value = enabled ? (gains[index] ?? 0) : 0;
+    const band=bands[index];
+    if(!band)return;
+    const target=parameters(band,gains[index]??0,current.context.sampleRate);
+    if(filter.type!==target.type)filter.type=target.type;
+    adjust(filter.frequency,target.frequency);
+    adjust(filter.Q,target.q);
+    adjust(filter.gain,target.gain);
   });
   return true;
 }

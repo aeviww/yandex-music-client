@@ -1,33 +1,33 @@
 <template>
   <div
-    class="transition-opacity duration-150 absolute bottom-[calc(100%_+_8px)] left-1/2 z-30 w-[min(880px,calc(100vw_-_32px))] -translate-x-1/2 rounded-[var(--radius-panel)] border border-solid border-[color:var(--line)] bg-[var(--surface-2)] px-[13px] pt-[10px] pb-[11px] shadow-[var(--elev-2)]"
+    :class="inline ? 'w-full' : 'max-h-[calc(100dvh-var(--player-height)-28px)] overflow-y-auto overscroll-contain absolute bottom-[calc(100%_+_8px)] left-1/2 z-30 w-[min(880px,calc(100vw_-_32px))] -translate-x-1/2 rounded-[var(--radius-panel)] border border-solid border-[color:var(--line)] bg-[var(--surface-2)] px-[13px] pt-[10px] pb-[11px]'"
     @contextmenu.stop.prevent
     @pointerdown.stop
   >
-    <div class="flex items-center justify-between gap-[12px] pb-[9px]">
+    <div v-if="!inline" class="flex items-center justify-between gap-[12px] pb-[9px]">
       <span
-        class="text-[color:var(--fg-faint)] text-[11px] font-semibold tracking-[0.02em]"
+        class="text-[color:var(--fg-faint)] text-xs font-semibold tracking-[0.02em]"
       >
         Плеер
       </span>
       <div class="flex items-center gap-[2px]">
         <button
           type="button"
-          class="h-[24px] px-[8px] border-0 rounded-[var(--radius-control)] bg-transparent text-[color:var(--fg-faint)] text-[11px] cursor-pointer transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+          class="h-7 px-[8px] border-0 rounded-[var(--radius-control)] bg-transparent text-[color:var(--fg-faint)] text-xs cursor-pointer transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
           @click="ui.resetPlayerLayout()"
         >
           Сбросить
         </button>
         <button
           type="button"
-          class="h-[24px] px-[8px] border-0 rounded-[var(--radius-control)] bg-transparent text-[color:var(--fg-dim)] text-[11px] cursor-pointer transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+          class="h-7 px-[8px] border-0 rounded-[var(--radius-control)] bg-transparent text-[color:var(--fg-dim)] text-xs cursor-pointer transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
           @click="ui.cancelEdit()"
         >
           Отмена
         </button>
         <button
           type="button"
-          class="h-[24px] px-[11px] border-0 rounded-[var(--radius-control)] bg-[var(--accent)] text-[color:var(--on-accent)] text-[11px] font-[620] cursor-pointer transition-[filter] duration-[120ms] hover:brightness-110"
+          class="h-7 px-[11px] border-0 rounded-[var(--radius-control)] bg-[var(--accent)] text-[color:var(--on-accent)] text-xs font-[620] cursor-pointer transition-[filter] duration-[120ms] hover:brightness-110"
           @click="ui.finishEdit()"
         >
           Готово
@@ -35,8 +35,13 @@
       </div>
     </div>
 
-    <div
-      class="grid grid-cols-[1fr_1fr_minmax(150px,auto)] gap-x-[20px] gap-y-[8px] max-[900px]:grid-cols-[1fr_1fr]"
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <SizeChoices v-if="!inline" kind="player" />
+      <SettingsChoice v-model="tab" :options="[{ value: 'view', label: 'Вид' }, { value: 'buttons', label: 'Кнопки' }]" />
+    </div>
+    <PlayerControlsEditor v-if="tab === 'buttons'" />
+    <div v-else
+      class="dimensions grid grid-cols-[1fr_1fr_minmax(150px,auto)] gap-x-[20px] gap-y-[8px] max-[900px]:grid-cols-[1fr_1fr]"
     >
       <div class="[&>label]:mb-[6px]">
         <EditRange
@@ -112,7 +117,7 @@
         class="flex flex-col justify-center gap-[1px] max-[900px]:col-span-2 max-[900px]:flex-row max-[900px]:flex-wrap"
       >
         <EditSwitch
-          label="Время"
+          label="Время трека"
           :model-value="s.playerShowTimes"
           @update:model-value="ui.set('playerShowTimes', $event)"
         />
@@ -121,6 +126,8 @@
           :model-value="s.showPlayerArtwork"
           @update:model-value="ui.set('showPlayerArtwork', $event)"
         />
+        <EditSwitch label="Название и артист" :model-value="s.showTrackInfo" @update:model-value="ui.set('showTrackInfo', $event)" />
+        <EditSwitch v-if="s.showPlayerArtwork" label="Обложка справа" :model-value="s.artworkRight" @update:model-value="ui.set('artworkRight', $event)" />
         <EditSwitch
           label="Визуализатор"
           :model-value="s.playerVisualizer"
@@ -130,7 +137,7 @@
     </div>
 
     <div
-      class="mt-[9px] flex min-h-[32px] items-center gap-[5px] rounded-[calc(var(--radius)*0.75)] border border-dashed border-[color:var(--line)] px-[6px] py-[4px] transition-[background,border-color] duration-[140ms]"
+      v-if="!inline" class="mt-[9px] flex flex-wrap min-h-[32px] items-center gap-[5px] rounded-[calc(var(--radius)*0.75)] border border-dashed border-[color:var(--line)] px-[6px] py-[4px] transition-[background,border-color] duration-[140ms]"
       :class="{
         'border-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]':
           trayOver,
@@ -139,9 +146,10 @@
       @dragleave="trayOver = false"
       @drop.prevent="onDropHide"
     >
+      <span class="shrink-0 text-xs text-[color:var(--fg-dim)]">Скрытые кнопки</span>
       <Icon
         v-if="!hidden.length"
-        name="mingcute:eye-close-line"
+        name="ph:eye-slash"
         :size="14"
         class="ml-[2px] text-[color:var(--fg-faint)] opacity-[0.7]"
       />
@@ -160,6 +168,10 @@
 </template>
 
 <script setup lang="ts">
+defineProps<{inline?:boolean}>();
+import SizeChoices from "@/components/layout/SizeChoices.vue";
+import SettingsChoice from "@/components/settings/SettingsChoice.vue";
+import PlayerControlsEditor from "@/components/player/PlayerControlsEditor.vue";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import EditRange from "@/components/player/EditRange.vue";
 import EditSwitch from "@/components/player/EditSwitch.vue";
@@ -168,6 +180,7 @@ import type { PlayerButtonId } from "@/stores/ui/playerButtons";
 import { useUiStore } from "@/stores/ui/index";
 
 const ui = useUiStore();
+const tab = ref("view");
 const s = computed(() => ui.settings);
 const trayOver = ref(false);
 
@@ -182,7 +195,7 @@ function labelOf(id: PlayerButtonId): string {
 function iconOf(id: PlayerButtonId): string {
   return (
     playerButtonCatalog.find((item) => item.id === id)?.icon ??
-    "mingcute:dots-line"
+    "ph:dots-six-vertical"
   );
 }
 

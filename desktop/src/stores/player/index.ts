@@ -1,3 +1,5 @@
+import { ensureLyricsEnabled } from "@/lib/lyricsSource";
+import { clearTranslationCache } from "@/lib/translate";
 import { lyricTime, readDelay, saveDelay, maxDelay } from "@/lib/lyricsTiming";
 import { watch } from "vue";
 import { defineStore } from "pinia";
@@ -18,6 +20,7 @@ import {
   resumeAudioContext,
   resetNormalization,
   setNormalization,
+  setPlaybackVolume,
   safePlay,
   warmNext,
   resumeOnGesture,
@@ -33,7 +36,8 @@ import {
 } from "@/lib/mediaSession";
 import { readCache, releaseMemoryCache, writeCache } from "@/lib/cache";
 import type { LyricsOrigin } from "@/lib/lyricsSource";
-import { hasText, loadTrackLyrics } from "@/lib/lyricsSource";
+import { hasText, loadTrackLyrics, lyricsCacheKey } from "@/lib/lyricsSource";
+import { invoke as nativeInvoke, isTauri } from "@tauri-apps/api/core";
 import { proxyStream } from "@/lib/stream";
 import {
   censorUrl,
@@ -147,10 +151,13 @@ interface PlayerState {
   lyricsError: string | null;
   lyricDelays: Record<string, number>;
   lyricsOrigin: LyricsOrigin | null;
+  lyricsRequest: number;
   lyricsPick: LyricsSource | null;
   lyricsTranslation: string[] | null;
   lyricsTranslateKey: string | null;
   lyricsTranslateLoading: boolean;
+  lyricsTranslateError: string | null;
+  translationRequest: number;
   showLyrics: boolean;
   lyricsFullscreen: boolean;
   lyricsResumeNext: boolean;
@@ -171,11 +178,13 @@ let lastMediaSync = 0;
 let mediaBound = false;
 let normBound = false;
 let translateBound = false;
+let translationController: AbortController | null = null;
 let quietSince = 0;
 let skipGuard = 0;
 
 let loadChain: Promise<void> = Promise.resolve();
 let navSeq = 0;
+let waveGeneration = 0;
 let lastLoadAt = 0;
 let stallTimer: number | null = null;
 let stallAt = 0;
@@ -263,10 +272,13 @@ export const usePlayerStore = defineStore("player", {
       lyricsError: null,
       lyricDelays: {},
       lyricsOrigin: null,
+      lyricsRequest: 0,
       lyricsPick: null,
       lyricsTranslation: null,
       lyricsTranslateKey: null,
       lyricsTranslateLoading: false,
+      lyricsTranslateError: null,
+      translationRequest: 0,
       showLyrics: false,
       lyricsFullscreen: false,
       lyricsResumeNext: false,
@@ -675,6 +687,10 @@ export const usePlayerStore = defineStore("player", {
       prefetched.clear();
       void api.clearStreamCache().catch(() => undefined);
       releaseMemoryCache();
+      this.clearTranslation();
+      clearTranslationCache();
+      this.lyricsRequest++;
+      this.lyricsLoading = false;
       this.lyrics = null;
       this.lyricsOrigin = null;
       this.showLyrics = false;
@@ -724,6 +740,8 @@ export const usePlayerStore = defineStore("player", {
         settings?: PlayerState["waveSettings"];
       },
     ) {
+      const generation = ++waveGeneration;
+      this.fetchingMore = false;
       this.loading = true;
       this.waveError = null;
       const station = stationId ?? this.stationId ?? DEFAULT_STATION;
@@ -774,6 +792,7 @@ export const usePlayerStore = defineStore("player", {
                   seeds: this.waveSeeds.length ? this.waveSeeds : undefined,
                 },
           );
+          if (generation !== waveGeneration) return;
           if (res.radio_session_id) sessionId = res.radio_session_id;
           if (!res.tracks.length) break;
           batchId = res.batch_id ?? batchId;
@@ -827,12 +846,13 @@ export const usePlayerStore = defineStore("player", {
         writeCache(`wave.last.${station}`, tracks.slice(0, 30));
         await this.loadCurrent();
       } catch (e) {
+        if (generation !== waveGeneration) return;
         const message =
           e instanceof Error ? e.message : "Не удалось запустить волну";
         this.waveError = message;
         Notify.create({ type: "negative", message });
       } finally {
-        this.loading = false;
+        if (generation === waveGeneration) this.loading = false;
       }
     },
 
@@ -887,6 +907,8 @@ export const usePlayerStore = defineStore("player", {
 
       // 3. If wave is currently active with a playing/loaded track, keep it playing and replace upcoming queue
       if (this.current && this.isWave) {
+        const generation = ++waveGeneration;
+        this.fetchingMore = false;
         this.loading = true;
         try {
           const playingId = this.current.id;
@@ -911,6 +933,7 @@ export const usePlayerStore = defineStore("player", {
                     trackToStartFrom: playingId,
                   },
             );
+            if (generation !== waveGeneration) return;
             if (res.radio_session_id) sessionId = res.radio_session_id;
             if (!res.tracks.length) break;
             batchId = res.batch_id ?? batchId;
@@ -963,12 +986,13 @@ export const usePlayerStore = defineStore("player", {
           this.persistSession();
           void this.prefetchNext();
         } catch (e) {
+          if (generation !== waveGeneration) return;
           this.waveSettings = prevSettings;
           this.waveSeeds = prevSeeds;
           log.warn("updateWaveFilters seamless fetch failed", e);
           throw e;
         } finally {
-          this.loading = false;
+          if (generation === waveGeneration) this.loading = false;
         }
         return;
       }
@@ -989,6 +1013,8 @@ export const usePlayerStore = defineStore("player", {
         preview?: boolean;
       },
     ) {
+      waveGeneration++;
+      this.fetchingMore = false;
       const preview = opts?.preview ?? false;
       if (preview && !this.previewMode && this.current) {
         previewSnapshot = {
@@ -1162,6 +1188,7 @@ export const usePlayerStore = defineStore("player", {
       this.lyricsError = null;
       this.lyricsOrigin = null;
       this.lyricsPick = null;
+      this.clearTranslation();
       const token = nextSourceToken();
       const ui = useUiStore().settings;
       const rapid = Date.now() - lastLoadAt < 900;
@@ -1183,8 +1210,10 @@ export const usePlayerStore = defineStore("player", {
       stallSince = 0;
       recoverStep = 0;
       try {
-        if (fadeMs > 0 && !previewWasFaded)
+        if (fadeMs > 0 && !previewWasFaded) {
           await fadeOut(Math.min(fadeMs, 1200));
+          if (!isCurrentToken(token)) return;
+        }
 
         let source: string | null = null;
         this.playingLocal = false;
@@ -1202,8 +1231,15 @@ export const usePlayerStore = defineStore("player", {
           this.currentSource = "local-file";
         }
         const custom = preview || source ? null : overrideUrl(track.id);
-        if (custom) {
-          source = custom;
+        const approveAudio = async (target: string | null) => {
+          if (!isTauri()) return true;
+          const remote = target && /^https?:\/\//i.test(target) && !/^https?:\/\/asset\.localhost\//i.test(target);
+          return nativeInvoke("select_audio", {target:remote ? target : null}).then(()=>true,()=>false);
+        };
+        if (!custom) await approveAudio(null);
+        if (custom && await approveAudio(custom)) {
+          if (!isCurrentToken(token)) return;
+          source = proxyStream(custom);
           this.censorReplaced = true;
           this.replacementLabel =
             getOverride(track.id)?.label.trim() || "FckCensorData";
@@ -1214,11 +1250,12 @@ export const usePlayerStore = defineStore("player", {
         }
 
         if (!source && !preview && ui.censorBypass) {
-          await ensureCensorList();
+          void ensureCensorList();
           const replacement = censorUrl(track.id);
           this.censorAvailable = Boolean(replacement);
-          if (replacement && !prefersOriginal(track.id)) {
-            source = replacement;
+          if (replacement && !prefersOriginal(track.id) && await approveAudio(replacement)) {
+            if (!isCurrentToken(token)) return;
+            source = proxyStream(replacement);
             this.censorReplaced = true;
             this.replacementLabel = "FckCensorData";
             this.currentCodec = null;
@@ -1251,7 +1288,7 @@ export const usePlayerStore = defineStore("player", {
 
         if (!source && !preview && ui.preferLocalFiles) {
           const local = await api
-            .findLocalTrack(track.id, ui.downloadDir || null)
+            .findLocalTrack(track.id, ui.downloadDir || null, true)
             .catch(() => null);
           if (local) {
             source = convertFileSrc(local);
@@ -1318,7 +1355,7 @@ export const usePlayerStore = defineStore("player", {
         if (autoplay) {
           await safePlay(token);
           if (fadeMs > 0 && isCurrentToken(token)) {
-            void fadeIn(target, Math.min(fadeMs, 2500));
+            void fadeIn(this.muted ? 0 : this.volume, Math.min(fadeMs, 2500));
           }
           if (preview && isCurrentToken(token)) {
             const mediaLimit =
@@ -1407,39 +1444,12 @@ export const usePlayerStore = defineStore("player", {
         .filter((track) => !track.id.startsWith("local:") && !prefetched.has(track.id));
       await Promise.all(
         targets.map(async (next) => {
-          const custom = overrideUrl(next.id);
-          if (custom) {
-            rememberPrefetch(next.id, {
-              url: custom,
-              codec: null,
-              bitrate: null,
-              local: false,
-              censored: true,
-              label: getOverride(next.id)?.label.trim() || "FckCensorData",
-              source: "custom-replacement",
-            });
-            return;
-          }
-          if (ui.censorBypass && !prefersOriginal(next.id)) {
-            const censored = censorUrl(next.id);
-            if (censored) {
-              rememberPrefetch(next.id, {
-                url: proxyStream(censored),
-                codec: null,
-                bitrate: null,
-                local: false,
-                censored: true,
-                label: "FckCensorData",
-                source: "censor-replacement",
-              });
-              void api.prefetchStream(censored).catch(() => undefined);
-              return;
-            }
-          }
+          // Replacements need a playback-scoped decision before requesting audio.
+          if (overrideUrl(next.id) || (ui.censorBypass && censorUrl(next.id) && !prefersOriginal(next.id))) return;
           try {
             if (ui.preferLocalFiles) {
               const local = await api
-                .findLocalTrack(next.id, ui.downloadDir || null)
+                .findLocalTrack(next.id, ui.downloadDir || null, true)
                 .catch(() => null);
               if (local) {
                 rememberPrefetch(next.id, {
@@ -1491,13 +1501,14 @@ export const usePlayerStore = defineStore("player", {
         return;
       }
 
-      const pick = mode ?? this.lyricsPick ?? undefined;
+      const pick = mode ?? this.lyricsPick ?? useUiStore().settings.lyricsSource;
+      const request = ++this.lyricsRequest;
+      const stale = () => this.current?.id !== track.id || this.lyricsRequest !== request;
       this.lyricsLoading = true;
       this.lyricsError = null;
-      this.lyricsTranslation = null;
-      this.lyricsTranslateKey = null;
+      this.clearTranslation();
 
-      const key = pick ? `lyrics.${track.id}.${pick}` : `lyrics.${track.id}`;
+      const key = lyricsCacheKey(track.id,pick);
       const cached = force ? null : readCache<Lyrics>(key);
       if (hasText(cached)) {
         this.lyrics = cached;
@@ -1508,8 +1519,12 @@ export const usePlayerStore = defineStore("player", {
 
       try {
         const found = await loadTrackLyrics(track, pick, force);
-        if (this.current?.id !== track.id) return;
+        if (stale()) return;
         if (found) {
+          if (hasText(cached) && (cached.lines.length !== found.lyrics.lines.length ||
+            cached.lines.some((line, i) => line.text !== found.lyrics.lines[i]?.text))) {
+            this.clearTranslation();
+          }
           this.lyrics = found.lyrics;
           this.lyricsOrigin = found.origin;
           this.lyricsError = null;
@@ -1517,17 +1532,18 @@ export const usePlayerStore = defineStore("player", {
         } else if (!hasText(this.lyrics)) {
           this.lyrics = null;
           this.lyricsOrigin = null;
-          this.lyricsError = "Текста для этого трека нет";
+          this.lyricsError = useUiStore().settings.lyricsProviders.length
+            ? "Текста для этого трека нет" : "Все источники текста отключены";
         }
       } catch {
-        if (this.current?.id !== track.id) return;
+        if (stale()) return;
         if (!hasText(this.lyrics)) {
           this.lyrics = null;
           this.lyricsOrigin = null;
           this.lyricsError = "Не удалось загрузить текст";
         }
       } finally {
-        if (this.current?.id === track.id) this.lyricsLoading = false;
+        if (!stale()) this.lyricsLoading = false;
       }
 
       if (this.lyricsFullscreen && !this.lyrics?.lines?.length) {
@@ -1542,39 +1558,45 @@ export const usePlayerStore = defineStore("player", {
       void this.loadTranslation();
     },
 
+    clearTranslation() {
+      translationController?.abort();
+      translationController = null;
+      this.translationRequest++;
+      this.lyricsTranslation = null;
+      this.lyricsTranslateKey = null;
+      this.lyricsTranslateError = null;
+      this.lyricsTranslateLoading = false;
+    },
+
     async loadTranslation(force = false) {
       const ui = useUiStore().settings;
-      const track = this.current;
       const lyrics = this.lyrics;
-      if (!ui.lyricsTranslate || !track || !lyrics?.lines?.length) {
-        this.lyricsTranslation = null;
-        this.lyricsTranslateKey = null;
+      if (!ui.lyricsTranslate || !this.current || !lyrics?.lines?.length) {
+        this.clearTranslation();
         return;
       }
       const target = (ui.lyricsTranslateTarget || "ru").toLowerCase();
-      const key = `${track.id}:${target}`;
-      if (!force && key === this.lyricsTranslateKey && this.lyricsTranslation) {
-        return;
-      }
+      const key = [this.current.id, this.lyricsRequest, target].join(":");
+      if (key === this.lyricsTranslateKey && (this.lyricsTranslateLoading || (!force && this.lyricsTranslation))) return;
+
+      this.clearTranslation();
+      const request = this.translationRequest;
+      translationController = new AbortController();
+      this.lyricsTranslateKey = key;
       this.lyricsTranslateLoading = true;
       try {
-        const source = lyrics.lines.map((l) => l.text ?? "");
-        const out = await api.translateLines(target, source);
-        if (this.current?.id !== track.id || this.lyrics !== lyrics) return;
-        if (out.length === source.length) {
-          this.lyricsTranslation = out;
-          this.lyricsTranslateKey = key;
-        } else {
-          this.lyricsTranslation = null;
-          this.lyricsTranslateKey = null;
-        }
-      } catch {
-        if (this.current?.id === track.id && this.lyrics === lyrics) {
-          this.lyricsTranslation = null;
-          this.lyricsTranslateKey = null;
-        }
+        const source = lyrics.lines.map(line => line.text ?? "");
+        const out = await api.translateLines(target, source, translationController.signal);
+        if (request !== this.translationRequest) return;
+        if (out.length !== source.length) throw new Error("Incomplete translation");
+        this.lyricsTranslation = out;
+      } catch (error) {
+        if (request !== this.translationRequest) return;
+        this.lyricsTranslateError = String(error).includes("429")
+          ? "Слишком много запросов. Попробуй позже."
+          : "Не удалось перевести текст";
       } finally {
-        if (this.current?.id === track.id) this.lyricsTranslateLoading = false;
+        if (request === this.translationRequest) this.lyricsTranslateLoading = false;
       }
     },
 
@@ -1586,11 +1608,12 @@ export const usePlayerStore = defineStore("player", {
       await this.loadLyrics(true, mode ?? undefined);
     },
 
-    toggleLyrics() {
+    async toggleLyrics() {
       if (!this.current) {
         this.showLyrics = false;
         return;
       }
+      if (!this.showLyrics && !(await ensureLyricsEnabled())) return;
       this.showLyrics = !this.showLyrics;
       this.lyricsResumeNext = false;
       if (this.showLyrics) {
@@ -1631,6 +1654,7 @@ export const usePlayerStore = defineStore("player", {
     },
 
     async openLyricsFullscreen() {
+      if (!(await ensureLyricsEnabled())) return;
       const track = this.current;
       if (!track) return;
 
@@ -1792,6 +1816,7 @@ export const usePlayerStore = defineStore("player", {
     },
 
     async next(auto = false) {
+      const generation = waveGeneration;
       if (useTogetherStore().isGuest) return;
       if (this.previewMode) {
         await this.advancePreview();
@@ -1818,8 +1843,10 @@ export const usePlayerStore = defineStore("player", {
           .catch(() => undefined);
       }
 
+      if (generation !== waveGeneration) return;
       if (this.isWave && this.index >= this.queue.length - 2) {
         await this.extendWave();
+        if (generation !== waveGeneration) return;
       }
 
       if (this.index < this.queue.length - 1) {
@@ -1840,6 +1867,7 @@ export const usePlayerStore = defineStore("player", {
       }
 
       if (ui.autoWaveOnQueueEnd && (await this.continueWithWave())) return;
+      if (generation !== waveGeneration) return;
 
       this.isPlaying = false;
       audio.pause();
@@ -1861,6 +1889,7 @@ export const usePlayerStore = defineStore("player", {
     },
 
     async armWave() {
+      const generation = waveGeneration;
       if (useTogetherStore().isGuest) return;
       if (!this.isWave) return;
       radioStarted = false;
@@ -1870,6 +1899,7 @@ export const usePlayerStore = defineStore("player", {
         this.stationName = station === DEFAULT_STATION ? "Моя волна" : "Волна";
       }
       await this.ensureRadioStarted();
+      if (generation !== waveGeneration) return;
       if (this.index >= this.queue.length - 2) {
         const added = await this.extendWave();
         if (!added) log.warn("wave did not extend after restart", station);
@@ -1879,12 +1909,14 @@ export const usePlayerStore = defineStore("player", {
     },
 
     async rescueWave(station: string) {
+      const generation = waveGeneration;
       try {
         const res = await api.wave(
           this.waveSessionId
             ? { station, sessionId: this.waveSessionId, queue: this.queue.map((t) => t.id) }
             : { station, seeds: this.waveSeeds.length ? this.waveSeeds : undefined },
         );
+        if (generation !== waveGeneration) return 0;
         if (res.radio_session_id) this.waveSessionId = res.radio_session_id;
         if (res.batch_id) this.waveBatchId = res.batch_id;
         const playing = this.current?.id;
@@ -1909,6 +1941,7 @@ export const usePlayerStore = defineStore("player", {
     },
 
     async continueWithWave(): Promise<boolean> {
+      const generation = waveGeneration;
       if (useTogetherStore().isGuest) return false;
       const ui = useUiStore().settings;
       const seed = this.queue[this.index] ?? this.current;
@@ -1916,6 +1949,7 @@ export const usePlayerStore = defineStore("player", {
       const station = personal ? DEFAULT_STATION : `track:${seed?.id}`;
       try {
         const res = await api.wave({ station });
+        if (generation !== waveGeneration) return false;
         const all = dedupeTracks(res.tracks).filter((t) => t.id !== seed?.id);
         const inQueue = new Set(this.queue.map((t) => t.id));
         const fresh = all.filter((t) => !inQueue.has(t.id));
@@ -1931,6 +1965,7 @@ export const usePlayerStore = defineStore("player", {
         this.isWave = true;
         radioStarted = false;
         await this.ensureRadioStarted();
+        if (generation !== waveGeneration) return false;
 
         this.queue.push(...tracks);
         if (this.sourceQueue !== this.queue) this.sourceQueue.push(...tracks);
@@ -2001,12 +2036,14 @@ export const usePlayerStore = defineStore("player", {
     },
 
     async extendWave() {
+      const generation = waveGeneration;
       if (useTogetherStore().isGuest) return 0;
       if (this.fetchingMore || !this.isWave) return 0;
       this.fetchingMore = true;
       let added = 0;
       try {
         await this.ensureRadioStarted();
+        if (generation !== waveGeneration) return 0;
         const station = this.stationId ?? DEFAULT_STATION;
         for (let attempt = 0; attempt < 4 && added === 0; attempt++) {
           const res = await api.wave(
@@ -2021,6 +2058,7 @@ export const usePlayerStore = defineStore("player", {
                   seeds: this.waveSeeds.length ? this.waveSeeds : undefined,
                 },
           );
+          if (generation !== waveGeneration) return 0;
           if (res.radio_session_id) this.waveSessionId = res.radio_session_id;
           if (res.batch_id) this.waveBatchId = res.batch_id;
 
@@ -2048,7 +2086,7 @@ export const usePlayerStore = defineStore("player", {
       } catch (error) {
         log.warn("extendWave failed", error);
       } finally {
-        this.fetchingMore = false;
+        if (generation === waveGeneration) this.fetchingMore = false;
       }
       return added;
     },
@@ -2086,13 +2124,13 @@ export const usePlayerStore = defineStore("player", {
     setVolume(v: number) {
       this.volume = v;
       this.muted = v === 0;
-      audio.volume = v;
+      setPlaybackVolume(v);
       this.persist();
     },
 
     toggleMute() {
       this.muted = !this.muted;
-      audio.volume = this.muted ? 0 : this.volume;
+      setPlaybackVolume(this.muted ? 0 : this.volume);
       this.persist();
     },
 

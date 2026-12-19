@@ -1,141 +1,133 @@
 <template>
-  <SettingsSection
-    id="settings-playlists"
-    title="Плейлисты"
-    description="Экспорт в текст или CSV и импорт обратно по названиям."
-    icon="mingcute:book-2-line"
-  >
-    <div class="space-y-4">
-      <SettingsCard>
-        <div class="px-5 pb-3 pt-4">
-          <div
-            class="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[color:var(--fg-faint)]"
-          >
-            Экспорт
-          </div>
-        </div>
-
-        <SettingsRow column>
-          <div class="flex flex-wrap items-center gap-2">
-            <select v-model="exportKind" :class="SELECT" class="min-w-[220px]">
-              <option value="all">Все плейлисты</option>
-              <option value="liked">Мне нравится</option>
-              <option
-                v-for="pl in library.playlists"
-                :key="pl.kind"
-                :value="String(pl.kind)"
-              >
-                {{ pl.title }}
-              </option>
-            </select>
-
-            <select v-model="format" :class="SELECT" class="min-w-[140px]">
-              <option value="txt">Текст (.txt)</option>
-              <option value="csv">Таблица (.csv)</option>
-            </select>
-
-            <button type="button" class="!h-9 appearance-none border-0 enabled:cursor-pointer" :class="BUTTON_ACCENT" :disabled="busy" @click="runExport">
-              {{ busy ? "Работаю…" : "Экспортировать" }}
+  <SettingsSection id="settings-playlists" title="Плейлисты" icon="ph:playlist">
+    <div class="transfer">
+      <section>
+        <h3>Экспорт</h3>
+        <p>Сохрани список треков в текстовом файле или таблице.</p>
+        <div class="controls">
+          <InterfaceSelect
+            v-model="exportKind"
+            label="Что экспортировать"
+            :disable="busy"
+            :options="[
+              { value: 'all', label: 'Все плейлисты' },
+              { value: 'liked', label: 'Мне нравится' },
+              ...playlists,
+            ]"
+          />
+          <div class="formats" role="group" aria-label="Формат файла">
+            <button
+              type="button"
+              v-for="ext in formats"
+              :key="ext"
+              :aria-pressed="format === ext"
+              :disabled="busy"
+              @click="format = ext"
+            >
+              {{ ext.toUpperCase() }}
             </button>
           </div>
-
-          <div
-            v-if="exportPath"
-            class="break-all text-[11.5px] text-[color:var(--fg-faint)]"
+          <button
+            type="button"
+            class="action-button enable-service"
+            :disabled="busy"
+            @click="runExport"
           >
-            Файл: {{ exportPath }}
-          </div>
-        </SettingsRow>
-      </SettingsCard>
-
-      <SettingsCard>
-        <div class="px-5 pb-3 pt-4">
-          <div
-            class="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[color:var(--fg-faint)]"
-          >
-            Импорт
-          </div>
-          <p class="mb-0 mt-1.5 text-[11.5px] leading-relaxed text-[color:var(--fg-faint)]">
-            Одна строка - один трек в виде «Исполнитель - Название». Можно
-            вставить текст или выбрать файл.
-          </p>
+            <Icon name="ph:download-simple" :size="18" />
+            {{ operation === "export" ? "Сохраняю…" : "Экспортировать" }}
+          </button>
         </div>
+        <p v-if="exportPath" class="result" role="status">
+          Сохранено в {{ exportPath }}
+        </p>
+      </section>
 
-        <SettingsRow column>
-          <div class="flex flex-wrap items-center gap-2">
-            <button :class="BUTTON" :disabled="busy" @click="pickFile">
-              <Icon name="mingcute:upload-2-line" :size="15" />
-              <span>Выбрать файл…</span>
+      <section>
+        <h3>Импорт</h3>
+        <p>Вставь список или выбери файл. Каждый трек с новой строки.</p>
+        <div class="editor">
+          <textarea
+            v-model="importText"
+            :disabled="busy"
+            aria-label="Список треков"
+            rows="4"
+            placeholder="Исполнитель - Название трека"
+            @input="
+              fileName = '';
+              missed = [];
+              summary = '';
+            "
+          />
+          <div class="toolbar">
+            <button
+              type="button"
+              class="file"
+              :disabled="busy"
+              @click="pickFile"
+            >
+              <Icon name="ph:paperclip" :size="17" />{{
+                fileName ? "Заменить файл" : "Выбрать файл"
+              }}
             </button>
-            <span
-              v-if="fileName"
-              class="min-w-0 truncate text-[11.5px] text-[color:var(--fg-faint)]"
-              >{{ fileName }}</span
+            <span class="filename" :title="fileName">{{
+              fileName || "TXT, CSV"
+            }}</span>
+            <span v-if="importText.trim()" class="count"
+              >{{ lines.length }} / 400</span
             >
             <input
               ref="fileInput"
               type="file"
-              accept=".txt,.csv,text/plain"
+              accept=".txt,.csv,text/plain,text/csv"
               hidden
               @change="onFilePicked"
             />
           </div>
-
-          <textarea
-            v-model="importText"
-            :class="TEXTAREA"
-            rows="6"
-            placeholder="Макан - Бомба&#10;ЕГОР КРИД - Malo"
+        </div>
+        <div class="controls">
+          <InterfaceSelect
+            v-model="targetKind"
+            label="Куда добавить треки"
+            :disable="busy"
+            :options="[
+              { value: '', label: 'Выбери плейлист' },
+              { value: '__new__', label: 'Создать плейлист' },
+              ...playlists,
+            ]"
           />
-
-          <div class="flex flex-wrap items-center gap-2">
-            <select v-model="targetKind" :class="SELECT" class="min-w-[220px]">
-              <option value="">Куда добавить…</option>
-              <option value="__new__">Новый плейлист…</option>
-              <option
-                v-for="pl in library.playlists"
-                :key="pl.kind"
-                :value="String(pl.kind)"
-              >
-                {{ pl.title }}
-              </option>
-            </select>
-            <button
-              :class="BUTTON_ACCENT"
-              :disabled="busy || !targetKind || !importText.trim()"
-              @click="runImport"
-            >
-              {{ busy ? `Импорт ${progress}` : "Импортировать" }}
-            </button>
-          </div>
-
-          <div
-            v-if="missed.length"
-            class="text-[11.5px] text-[color:var(--fg-faint)]"
+          <button
+            type="button"
+            class="action-button enable-service"
+            :disabled="
+              busy || !targetKind || !lines.length || lines.length > 400
+            "
+            @click="runImport"
           >
-            Не нашлось ({{ missed.length }}):
-            {{ missed.slice(0, 8).join("; ") }}
-          </div>
-        </SettingsRow>
-      </SettingsCard>
+            <Icon name="ph:upload-simple" :size="18" />
+            {{
+              operation === "import" ? "Импорт " + progress : "Импортировать"
+            }}
+          </button>
+        </div>
+        <p v-if="lines.length > 400" class="result" role="alert">
+          За один раз можно добавить до 400 треков. Раздели список на части.
+        </p>
+        <p v-if="summary" class="result" role="status">{{ summary }}</p>
+        <p v-if="missed.length" class="result" role="status">
+          Пропущены {{ missed.slice(0, 8).join(", ") }}
+        </p>
+      </section>
     </div>
   </SettingsSection>
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { Notify } from "quasar";
 import { api } from "@/api/client";
 import type { Track } from "@/api/types";
-import SettingsCard from "@/components/settings/SettingsCard.vue";
-import SettingsRow from "@/components/settings/SettingsRow.vue";
+import InterfaceSelect from "@/components/layout/InterfaceSelect.vue";
 import SettingsSection from "@/components/settings/SettingsSection.vue";
-import {
-  BUTTON,
-  BUTTON_ACCENT,
-  SELECT,
-  TEXTAREA,
-} from "@/components/settings/classes";
 import { askText } from "@/lib/dialogs";
 import { artistNames, formatDuration } from "@/lib/format";
 import { useLibraryStore } from "@/stores/library";
@@ -152,7 +144,14 @@ const fileInput = ref<HTMLInputElement | null>(null);
 const fileName = ref("");
 const targetKind = ref("");
 const missed = ref<string[]>([]);
-const busy = ref(false);
+const summary = ref("");
+const operation = ref<"export" | "import" | "read" | null>(null);
+const busy = computed(() => operation.value !== null);
+const formats = ["txt", "csv"] as const;
+const playlists = computed(() =>
+  library.playlists.map((pl) => ({ label: pl.title, value: String(pl.kind) })),
+);
+const lines = computed(parseLines);
 const progress = ref("");
 
 function escapeCsv(value: string): string {
@@ -181,7 +180,7 @@ function render(title: string, tracks: Track[]): string {
 }
 
 async function runExport() {
-  busy.value = true;
+  operation.value = "export";
   exportPath.value = "";
   try {
     if (!library.playlists.length) await library.init();
@@ -230,14 +229,13 @@ async function runExport() {
       ui.settings.downloadDir || null,
     );
     exportPath.value = path;
-    Notify.create({ type: "positive", message: `Сохранил: ${path}` });
   } catch (e) {
     Notify.create({
       type: "negative",
       message: e instanceof Error ? e.message : "Не удалось экспортировать",
     });
   } finally {
-    busy.value = false;
+    operation.value = null;
   }
 }
 
@@ -249,32 +247,44 @@ async function onFilePicked(event: Event) {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
   if (!file) return;
-  busy.value = true;
+  operation.value = "read";
   try {
     importText.value = await file.text();
     fileName.value = file.name;
-    Notify.create({ message: `Файл загружен: ${file.name}` });
+    missed.value = [];
+    summary.value = "";
   } catch (e) {
     Notify.create({
       type: "negative",
       message: e instanceof Error ? e.message : "Файл не прочитался",
     });
   } finally {
-    busy.value = false;
+    operation.value = null;
     input.value = "";
   }
 }
 
 function parseLines(): string[] {
-  return importText.value
+  const text = importText.value.trim();
+  // Read the quoted columns of the CSV produced by render(), including escaped quotes.
+  if (text.startsWith("playlist,title,artists,album,duration,track_id")) {
+    const rows = text.matchAll(
+      /^"(?:""|[^"])*","((?:""|[^"])*)","((?:""|[^"])*)",/gm,
+    );
+    return Array.from(rows, ([, title, artists]) =>
+      (artists + " - " + title).replace(/""/g, '"'),
+    );
+  }
+  return text
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => line && !line.startsWith("#"))
-    .map((line) => line.replace(/^"|"$/g, ""))
-    .slice(0, 400);
+    .map((line) => line.replace(/^"|"$/g, ""));
 }
 
 async function runImport() {
+  const batch = lines.value;
+  if (!batch.length || batch.length > 400 || busy.value) return;
   let kind = Number(targetKind.value);
 
   if (targetKind.value === "__new__") {
@@ -297,18 +307,20 @@ async function runImport() {
   }
 
   if (!kind) return;
-  const lines = parseLines();
-  if (!lines.length) return;
 
-  busy.value = true;
+  operation.value = "import";
   missed.value = [];
+  summary.value = "";
   let added = 0;
 
   try {
-    for (let i = 0; i < lines.length; i++) {
-      progress.value = `${i + 1}/${lines.length}`;
-      const line = lines[i] ?? "";
-      const clean = line.replace(/[--]/g, " ").replace(/\s+/g, " ").trim();
+    for (let i = 0; i < batch.length; i++) {
+      progress.value = `${i + 1}/${batch.length}`;
+      const line = batch[i] ?? "";
+      const clean = line
+        .replace(/\s+[-–—]\s+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
       const found = await api.search(clean).catch(() => null);
       const track = found?.tracks?.[0];
       if (!track) {
@@ -325,13 +337,180 @@ async function runImport() {
         });
     }
     await library.refreshPlaylists();
-    Notify.create({
-      type: added ? "positive" : "negative",
-      message: `Добавил ${added} из ${lines.length}`,
-    });
+    summary.value = `Добавлено ${added} из ${batch.length}`;
   } finally {
-    busy.value = false;
+    operation.value = null;
     progress.value = "";
   }
 }
 </script>
+
+<style scoped>
+.transfer {
+  container-type: inline-size;
+}
+section {
+  padding: 8px 0 28px;
+}
+section + section {
+  border-top: 1px solid var(--line);
+  padding-top: 26px;
+}
+h3 {
+  margin: 0;
+  font-size: calc(17px * var(--text-scale, 1));
+  font-weight: 650;
+  line-height: 1.35;
+}
+p {
+  margin: 5px 0 16px;
+  font-size: calc(13px * var(--text-scale, 1));
+  line-height: 1.55;
+  color: var(--fg-dim);
+}
+.controls,
+.formats,
+.toolbar,
+.file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.controls {
+  flex-wrap: wrap;
+}
+.controls .interface-select {
+  flex: 1 1 190px;
+  min-width: 0;
+}
+.action-button {
+  min-height: 42px;
+  min-width: 168px;
+}
+button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.action-button:disabled {
+  background: var(--surface-2);
+  color: var(--fg-dim);
+  opacity: 1;
+}
+.formats {
+  background: var(--surface-2);
+  padding: 4px;
+  gap: 2px;
+  border-radius: 10px;
+}
+.formats button,
+.file {
+  background: transparent;
+  color: var(--fg-dim);
+  font-weight: 600;
+  font-size: 13px;
+  border-radius: 7px;
+  transition:
+    background 0.16s,
+    color 0.16s;
+}
+.formats button {
+  height: 34px;
+  padding: 0 15px;
+}
+.formats button:hover,
+.file:hover {
+  color: var(--fg);
+  background: var(--hover);
+}
+.formats [aria-pressed="true"],
+.formats [aria-pressed="true"]:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+.editor {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 12px;
+  transition: border-color 0.18s;
+}
+.editor:focus-within {
+  border-color: var(--accent);
+}
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 110px;
+  padding: 15px 16px;
+  resize: vertical;
+  outline: none;
+  border: none;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  line-height: 1.65;
+}
+textarea::placeholder,
+.filename,
+.count {
+  color: var(--fg-dim);
+}
+.toolbar {
+  border-top: 1px solid var(--line);
+  padding: 7px 15px 7px 7px;
+  font-size: 12px;
+}
+.file {
+  gap: 6px;
+  color: var(--fg);
+  padding: 8px;
+  flex: none;
+}
+.filename {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.count {
+  margin-left: auto;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.result {
+  margin: 12px 0 0;
+  overflow-wrap: anywhere;
+}
+@media (max-height: 680px) {
+  section {
+    padding: 0 0 16px;
+  }
+  section + section {
+    padding-top: 16px;
+  }
+  p {
+    margin: 3px 0 10px;
+  }
+  textarea {
+    min-height: 84px;
+    height: 84px;
+    padding: 10px 14px;
+  }
+  .toolbar {
+    padding-block: 3px;
+  }
+  .editor {
+    margin-bottom: 10px;
+  }
+}
+@container (max-width: 550px) {
+  .controls .interface-select {
+    flex-basis: 100%;
+  }
+  .action-button {
+    flex: 1;
+    min-width: 0;
+  }
+}
+</style>

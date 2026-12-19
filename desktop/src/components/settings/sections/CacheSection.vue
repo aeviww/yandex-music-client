@@ -3,7 +3,7 @@
     id="settings-cache"
     title="Кеш"
     description="Страницы открываются из кеша мгновенно, а свежие данные подгружаются фоном."
-    icon="mingcute:delete-2-line"
+    icon="ph:trash"
   >
     <SettingsCard>
       <SettingToggle

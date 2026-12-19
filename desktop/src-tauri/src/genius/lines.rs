@@ -1,4 +1,5 @@
 use super::{http, parse, search::norm};
+use crate::network::CheckedRequest;
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::HashSet;
@@ -85,7 +86,7 @@ async fn fetch_netease(query: &str) -> Result<Value, String> {
         .get("https://music.163.com/api/search/get")
         .query(&[("s", query), ("type", "1006"), ("limit", "20")])
         .timeout(Duration::from_secs(8))
-        .send()
+        .send_checked("Поиск текста песни")
         .await
         .map_err(|_| "NetEase недоступен")?
         .error_for_status()
@@ -100,7 +101,10 @@ async fn fetch_netease(query: &str) -> Result<Value, String> {
 }
 
 #[tauri::command]
-pub async fn search_lyric_line(query: String) -> Result<Vec<LineMatch>, String> {
+pub async fn search_lyric_line(
+    query: String,
+    providers: Vec<String>,
+) -> Result<Vec<LineMatch>, String> {
     let normalized = norm(&query);
     if normalized.split_whitespace().count() < 2 || query.chars().count() > 160 {
         return Err("Введи от двух слов до 160 символов".into());
@@ -109,14 +113,28 @@ pub async fn search_lyric_line(query: String) -> Result<Vec<LineMatch>, String> 
         "/search/lyrics?per_page=10&q={}",
         http::encode(query.trim())
     );
+    let use_genius = providers.iter().any(|s| s == "genius");
+    let use_netease = providers.iter().any(|s| s == "netease");
+    if !use_genius && !use_netease {
+        return Ok(Vec::new());
+    }
     let (a, b) = tokio::join!(
-        tokio::time::timeout(Duration::from_secs(6), http::get_site(&path)),
-        fetch_netease(query.trim())
+        async {
+            if use_genius {
+                http::get_site(&path).await
+            } else {
+                Err(String::new())
+            }
+        },
+        async {
+            if use_netease {
+                fetch_netease(query.trim()).await
+            } else {
+                Err(String::new())
+            }
+        }
     );
-    let a = a
-        .ok()
-        .and_then(Result::ok)
-        .filter(|v| v["sections"].is_array());
+    let a = a.ok().filter(|v| v["sections"].is_array());
     if a.is_none() && b.is_err() {
         return Err("Сервисы поиска по тексту недоступны".into());
     }
@@ -157,9 +175,12 @@ mod tests {
     #[tokio::test]
     #[ignore = "requires live lyrics services"]
     async fn live_line_search() {
-        let hits = search_lyric_line("выхожу один я на дорогу".into())
-            .await
-            .unwrap();
+        let hits = search_lyric_line(
+            "выхожу один я на дорогу".into(),
+            vec!["genius".into(), "netease".into()],
+        )
+        .await
+        .unwrap();
         assert!(!hits.is_empty());
         assert!(hits
             .iter()

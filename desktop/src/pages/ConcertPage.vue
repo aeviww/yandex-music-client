@@ -16,7 +16,7 @@
               type="button"
               @click="goBack"
             >
-              <Icon name="mingcute:arrow-left-line" :size="16" />
+              <Icon name="ph:arrow-left" :size="16" />
               <span>Назад</span>
             </button>
           </div>
@@ -34,7 +34,7 @@
             <div
               class="w-[64px] h-[64px] rounded-full bg-[var(--surface-2)] flex items-center justify-center text-[color:var(--fg-faint)] mb-[16px]"
             >
-              <Icon name="mingcute:calendar-line" :size="32" />
+              <Icon name="ph:calendar" :size="32" />
             </div>
             <div class="text-[17px] font-bold text-[color:var(--fg)] mb-[6px]">
               Не удалось загрузить концерт
@@ -52,7 +52,7 @@
               type="button"
               @click="loadConcert"
             >
-              <Icon name="mingcute:refresh-1-line" :size="16" />
+              <Icon name="ph:arrow-counter-clockwise" :size="16" />
               <span>Попробовать снова</span>
             </button>
           </div>
@@ -77,7 +77,7 @@
                 />
                 <Icon
                   v-else
-                  name="mingcute:calendar-line"
+                  name="ph:calendar"
                   :size="56"
                   class="text-[color:var(--fg-faint)]"
                 />
@@ -131,7 +131,7 @@
                     class="flex items-center gap-[6px] font-medium text-[color:var(--fg)]"
                   >
                     <Icon
-                      name="mingcute:time-line"
+                      name="ph:clock"
                       :size="16"
                       class="text-[color:var(--fg-faint)] flex-none"
                     />
@@ -147,7 +147,7 @@
                     class="flex items-center gap-[6px]"
                   >
                     <Icon
-                      name="mingcute:map-pin-line"
+                      name="ph:map-pin"
                       :size="16"
                       class="text-[color:var(--fg-faint)] flex-none"
                     />
@@ -173,7 +173,7 @@
                   />
                   <Icon
                     v-else
-                    name="mingcute:user-2-line"
+                    name="ph:users-three"
                     :size="15"
                     class="text-[color:var(--fg-faint)]"
                   />
@@ -181,7 +181,7 @@
                     concert.artist_name
                   }}</span>
                   <Icon
-                    name="mingcute:right-line"
+                    name="ph:caret-right"
                     :size="14"
                     class="text-[color:var(--fg-faint)]"
                   />
@@ -198,7 +198,7 @@
                     type="button"
                     @click="openAfisha"
                   >
-                    <Icon name="mingcute:ticket-line" :size="17" />
+                    <Icon name="ph:ticket" :size="17" />
                     <span>{{
                       formattedPrice
                         ? `Купить билет ${formattedPrice}`
@@ -213,7 +213,7 @@
                     type="button"
                     @click="playTracks(0)"
                   >
-                    <Icon name="mingcute:play-fill" :size="15" />
+                    <Icon name="ph:play-fill" :size="15" />
                     <span>Слушать треки</span>
                   </button>
 
@@ -224,7 +224,7 @@
                     type="button"
                     @click="playArtistWave"
                   >
-                    <Icon name="mingcute:wave-line" :size="15" />
+                    <Icon name="ph:waves" :size="15" />
                     <span>Волна артиста</span>
                   </button>
 
@@ -235,7 +235,7 @@
                     title="Поделиться"
                     @click="copyShareLink"
                   >
-                    <Icon name="mingcute:share-forward-line" :size="17" />
+                    <Icon name="ph:share-fat" :size="17" />
                   </button>
 
                   <!-- External Afisha link -->
@@ -246,7 +246,7 @@
                     title="Открыть на Яндекс Афише"
                     @click="openAfisha"
                   >
-                    <Icon name="mingcute:external-link-line" :size="16" />
+                    <Icon name="ph:arrow-square-out" :size="16" />
                   </button>
                 </div>
               </div>
@@ -346,7 +346,7 @@
                       <div
                         class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[12px] font-bold gap-[6px]"
                       >
-                        <Icon name="mingcute:external-link-line" :size="16" />
+                        <Icon name="ph:arrow-square-out" :size="16" />
                         <span>Смотреть карту</span>
                       </div>
                     </div>
@@ -357,7 +357,7 @@
                       type="button"
                       @click="openMap"
                     >
-                      <Icon name="mingcute:map-pin-line" :size="15" />
+                      <Icon name="ph:map-pin" :size="15" />
                       <span>Открыть на Яндекс Картах</span>
                     </button>
                   </div>
@@ -386,7 +386,7 @@
                   @click="openArtist"
                 >
                   <span>Все треки артиста</span>
-                  <Icon name="mingcute:right-line" :size="15" />
+                  <Icon name="ph:caret-right" :size="15" />
                 </button>
               </div>
 

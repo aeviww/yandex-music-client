@@ -13,7 +13,7 @@
     >
       <span class="min-w-0 flex-1 truncate">{{ current?.label ?? '' }}</span>
       <Icon
-        name="mingcute:down-line"
+        name="ph:caret-down"
         :size="14"
         class="flex-none text-[color:var(--fg-faint)] transition-transform duration-150"
         :class="open ? 'rotate-180' : ''"
@@ -49,7 +49,7 @@
             <span class="min-w-0 flex-1 truncate">{{ option.label }}</span>
             <Icon
               v-if="option.value === modelValue"
-              name="mingcute:check-line"
+              name="ph:check"
               :size="13"
               class="flex-none text-[color:var(--accent)]"
             />

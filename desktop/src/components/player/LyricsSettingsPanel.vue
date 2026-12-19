@@ -1,6 +1,6 @@
 <template>
   <div
-    class="absolute z-[8] top-[58px] right-[16px] w-[306px] max-h-[min(74vh,_620px)] overflow-x-hidden overflow-y-auto pt-[4px] px-[4px] pb-[10px] border border-solid border-[color:rgba(255,255,255,0.1)] rounded-[var(--radius-card)] bg-[rgba(18,18,22,0.86)] shadow-[0_26px_70px_rgba(0,0,0,0.55)] [backdrop-filter:blur(28px)_saturate(1.3)] text-[color:#fff] transition-opacity duration-150"
+    class="absolute z-[8] top-[58px] right-[16px] w-[306px] max-h-[min(74vh,_620px)] overflow-x-hidden overflow-y-auto pt-[4px] px-[4px] pb-[10px] border border-solid border-[color:rgba(255,255,255,0.1)] rounded-[var(--radius-card)] bg-[#19191c] text-[color:#fff] transition-opacity duration-150"
     @click.stop
   >
     <div class="flex items-center justify-between gap-[8px] pt-[10px] pr-[10px] pb-[8px] pl-[12px]">
@@ -178,17 +178,7 @@
           {{ item.label }}
         </button>
       </div>
-      <div v-if="s.lyricsHighlight === 'karaoke'" class="mt-[2px] text-[color:rgba(255,255,255,0.34)] text-[10.5px] leading-[1.45]">
-        Строка заливается по ходу песни — работает с синхронным текстом.
-      </div>
-      <button
-        type="button"
-        :class="switchClass(karaokeOn)"
-        @click="setKaraoke(!karaokeOn)"
-      >
-        <span>Караоке-режим</span>
-        <span class="relative w-[28px] h-[16px] flex-none rounded-full bg-[rgba(255,255,255,0.18)] transition-[background] duration-[160ms] ease-[ease] [&>i]:absolute [&>i]:top-[3px] [&>i]:left-[3px] [&>i]:w-[10px] [&>i]:h-[10px] [&>i]:rounded-full [&>i]:bg-[rgba(255,255,255,0.8)] [&>i]:[transition:transform_0.16s_cubic-bezier(0.22,0.65,0.28,1)]"><i /></span>
-      </button>
+      <KaraokeOptions />
 
       <label class="block mb-[11px] mt-[10px]">
         <span class="flex items-baseline justify-between gap-[8px] mb-[3px] text-[color:rgba(255,255,255,0.56)] text-[11.5px] [&_b]:text-[color:rgba(255,255,255,0.9)] [&_b]:tabular-nums [&_b]:font-[560]">
@@ -316,6 +306,11 @@
       </button>
 
       <template v-if="s.lyricsTranslate">
+        <div v-if="player.lyricsTranslateLoading" role="status" class="mb-3 text-xs text-white/60">Переводим…</div>
+        <div v-else-if="player.lyricsTranslateError" role="status" class="mb-3 flex items-center justify-between gap-2 text-xs text-white/70">
+          {{ player.lyricsTranslateError }}
+          <button type="button" class="cursor-pointer border-0 bg-transparent p-1 text-xs text-white hover:underline" @click="player.loadTranslation(true)">Повторить</button>
+        </div>
         <div class="mb-[5px] text-[color:rgba(255,255,255,0.56)] text-[11.5px]">Как показывать</div>
         <div class="grid grid-flow-col [grid-auto-columns:1fr] gap-[3px] mb-[11px] p-[3px] rounded-[calc(var(--radius)*0.75)] bg-[rgba(255,255,255,0.06)]">
           <button
@@ -369,10 +364,6 @@
             {{ item.label }}
           </button>
         </div>
-        <div class="mt-[2px] text-[color:rgba(255,255,255,0.34)] text-[10.5px] leading-[1.45]">
-          Левый клик по строке перематывает трек, правый - показывает значок
-          разбора. Нужен включённый Genius с токеном.
-        </div>
       </template>
     </div>
 
@@ -397,35 +388,35 @@
         <span class="relative w-[28px] h-[16px] flex-none rounded-full bg-[rgba(255,255,255,0.18)] transition-[background] duration-[160ms] ease-[ease] [&>i]:absolute [&>i]:top-[3px] [&>i]:left-[3px] [&>i]:w-[10px] [&>i]:h-[10px] [&>i]:rounded-full [&>i]:bg-[rgba(255,255,255,0.8)] [&>i]:[transition:transform_0.16s_cubic-bezier(0.22,0.65,0.28,1)]"><i /></span>
       </button>
 
-      <div class="mt-[2px] text-[color:rgba(255,255,255,0.34)] text-[10.5px] leading-[1.45]">
-        Строка внизу с участниками записи с Genius. Если выключить оба пункта,
-        подвал пропадёт полностью.
-      </div>
     </div>
 
     <div class="border-0 border-solid pt-[6px] px-[12px] pb-[10px] border-t border-[color:rgba(255,255,255,0.07)]">
-      <div class="mb-[9px] text-[color:rgba(255,255,255,0.42)] text-[10px] font-[620] tracking-[0.08em] uppercase">Источник по умолчанию</div>
-      <div class="grid grid-flow-col [grid-auto-columns:1fr] gap-[3px] mb-[11px] p-[3px] rounded-[calc(var(--radius)*0.75)] bg-[rgba(255,255,255,0.06)]">
-        <button
-          v-for="item in lyricsSources"
-          :key="item.id"
-          type="button"
-          :class="segBtnClass(s.lyricsSource === item.id)"
-          @click="ui.set('lyricsSource', item.id)"
+      <label class="flex items-center justify-between gap-2 py-2 text-xs text-white/70">
+        Текст этой песни
+        <select class="cursor-pointer rounded-lg border-0 bg-white/10 p-2 text-white [color-scheme:dark]"
+          :value="player.lyricsPick ?? ''"
+          @change="changeSource"
         >
-          {{ item.label }}
-        </button>
-      </div>
-      <div class="mt-[2px] text-[color:rgba(255,255,255,0.34)] text-[10.5px] leading-[1.45]">
-        Авто: сначала LRCLIB (синхрон), потом Яндекс, затем Genius. Разборы с
-        Genius подтягиваются к синхронному тексту. Кнопки вверху меняют источник
-        только для текущего трека.
-      </div>
+          <option value="">По умолчанию</option>
+          <option v-for="item in lyricsSources" :key="item.value" :value="item.value">{{ item.label }}</option>
+        </select>
+      </label>
+      <label class="flex items-center justify-between gap-2 py-2 text-xs text-white/70">
+        Для всех песен
+        <select class="cursor-pointer rounded-lg border-0 bg-white/10 p-2 text-white [color-scheme:dark]"
+          :value="s.lyricsSource"
+          @change="changeDefault"
+        >
+          <option v-for="item in lyricsSources" :key="item.value" :value="item.value">{{ item.label }}</option>
+        </select>
+      </label>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { lyricsSources } from "@/lib/lyricsSource";
+import KaraokeOptions from "@/components/player/KaraokeOptions.vue";
 import { computed, ref, watch } from "vue";
 import type {
   LyricsAlign,
@@ -474,17 +465,6 @@ function fontBtnClass(active: boolean) {
     : `${FONT_BTN_BASE} text-[color:var(--fg-dim)] hover:bg-[rgba(255,255,255,0.06)] hover:text-[color:var(--fg)]`;
 }
 
-const karaokeOn = computed(
-  () => s.value.lyricsHighlight === "karaoke" && s.value.lyricsKaraokeWord,
-);
-
-function setKaraoke(on: boolean) {
-  ui.set("lyricsKaraokeWord", on);
-  if (on) ui.set("lyricsHighlight", "karaoke");
-  else if (s.value.lyricsHighlight === "karaoke") {
-    ui.set("lyricsHighlight", "white");
-  }
-}
 
 type NumericKey =
   | "lyricsFontSize"
@@ -617,7 +597,7 @@ async function loadFonts(force = false) {
     const query = (window as FontHost).queryLocalFonts;
     if (typeof query !== "function") {
       applyFallback(
-        "Системный список шрифтов недоступен — показываю то, что удалось найти.",
+        "Доступны только найденные шрифты.",
       );
       return;
     }
@@ -634,7 +614,7 @@ async function loadFonts(force = false) {
     fontsNotice.value = "";
   } catch {
     applyFallback(
-      "Доступ к шрифтам системы не выдан — показываю то, что удалось найти.",
+      "Нет доступа к системным шрифтам.",
     );
   } finally {
     fontsLoading.value = false;
@@ -687,12 +667,15 @@ const marks: Array<{ id: LyricsAnnotationMark; label: string }> = [
   { id: "off", label: "Без метки" },
 ];
 
-const lyricsSources: Array<{ id: LyricsSource; label: string }> = [
-  { id: "auto", label: "Авто" },
-  { id: "lrclib", label: "LRCLIB" },
-  { id: "yandex", label: "Яндекс" },
-  { id: "genius", label: "Genius" },
-];
+function changeSource(event: Event) {
+  const value = (event.target as HTMLSelectElement).value as LyricsSource | "";
+  void player.setLyricsSource(value || null);
+}
+
+function changeDefault(event: Event) {
+  ui.set("lyricsSource", (event.target as HTMLSelectElement).value as LyricsSource);
+  if (!player.lyricsPick) void player.loadLyrics(true);
+}
 
 const translateModes: Array<{ id: LyricsTranslateMode; label: string }> = [
   { id: "under", label: "Под строкой" },

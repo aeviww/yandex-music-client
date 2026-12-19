@@ -4,6 +4,7 @@ const SCHEME = "ymstream";
 
 export function proxyStream(url: string): string {
   if (!url.startsWith("http://") && !url.startsWith("https://")) return url;
+  if (/^https?:\/\/(asset|ymstream)\.localhost\//.test(url)) return url;
   try {
     return convertFileSrc(url, SCHEME);
   } catch {

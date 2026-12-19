@@ -21,7 +21,7 @@
         type="button"
         @click="genius.closePerson()"
       >
-        <Icon name="mingcute:left-line" :size="14" />
+        <Icon name="ph:caret-left" :size="14" />
         <span>Назад к треку</span>
       </button>
 
@@ -48,7 +48,7 @@
             <img v-if="genius.person.image" :src="genius.person.image" />
             <Icon
               v-else
-              name="mingcute:user-2-line"
+              name="ph:users-three"
               :size="18"
               class="text-[color:var(--fg-faint)]"
             />
@@ -96,7 +96,7 @@
         type="button"
         @click="picking = false"
       >
-        <Icon name="mingcute:left-line" :size="14" />
+        <Icon name="ph:caret-left" :size="14" />
         <span>Назад</span>
       </button>
 
@@ -168,7 +168,7 @@
           <img v-if="song.art" :src="song.art" />
           <Icon
             v-else
-            name="mingcute:music-line"
+            name="ph:music-note"
             :size="18"
             class="text-[color:var(--fg-faint)]"
           />
@@ -273,7 +273,7 @@
           v-else-if="song.quotes_source !== 'api'"
           class="text-[color:var(--fg-dim)] text-[11px]"
         >
-          Разборы собраны в обход API-токена — источник:
+          Источник разборов
           {{ song.quotes_source }}.
         </p>
         <div
@@ -527,7 +527,7 @@ const infoRows = computed(() => {
   if (album?.name) {
     rows.push({
       label: "Альбом",
-      value: album.artist ? `${album.name} — ${album.artist}` : album.name,
+      value: album.artist ? `${album.name} - ${album.artist}` : album.name,
     });
     if (album.release_date) {
       rows.push({ label: "Релиз альбома", value: album.release_date });

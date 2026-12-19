@@ -1,7 +1,7 @@
 {
   "name": "mashiro-desktop",
   "private": true,
-  "version": "b0.3",
+  "version": "1.2.0",
   "description": "mashiro - клиент я.музыки",
   "type": "module",
   "scripts": {
@@ -25,12 +25,16 @@
     "vue-router": "^4.5.0"
   },
   "devDependencies": {
+    "@iconify-json/gravity-ui": "^1.2.16",
+    "@iconify-json/ph": "^1.2.2",
+    "@iconify-json/simple-icons": "^1.2.107",
+    "@nuxt/icon": "2.6.5",
     "@quasar/app-vite": "^2.0.6",
     "@tauri-apps/cli": "^2.1.0",
     "autoprefixer": "^10.4.20",
+    "tailwindcss": "^3.4.17",
     "typescript": "^5.7.2",
-    "vue-tsc": "^2.1.10",
-    "tailwindcss": "^3.4.17"
+    "vue-tsc": "^2.1.10"
   },
   "engines": {
     "node": "^20 || ^22 || ^18",

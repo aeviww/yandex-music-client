@@ -62,7 +62,15 @@ export interface QualityReport {
   requested: string;
 }
 
+let qualityLogging = DEV;
+export function isQualityLogging() {
+  return qualityLogging;
+}
+export function setQualityLogging(enabled: boolean) {
+  qualityLogging = enabled;
+}
 export function logQuality(report: QualityReport): void {
+  if (!qualityLogging) return;
   const codec = (report.codec || "unknown").toUpperCase();
   const rate =
     report.bitrate && report.bitrate > 0

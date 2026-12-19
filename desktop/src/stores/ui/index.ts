@@ -150,7 +150,7 @@ function load(): InterfaceSettings {
     const saved = JSON.parse(
       localStorage.getItem(STORAGE_KEY) || "{}",
     ) as Partial<InterfaceSettings>;
-    const { showAlbumName, ...preferences } = saved as Partial<InterfaceSettings> & { showAlbumName?: boolean };
+    const { showAlbumName, showPlayerEditButton: _legacyEditButton, ...preferences } = saved as Partial<InterfaceSettings> & { showAlbumName?: boolean; showPlayerEditButton?: boolean };
     const merged: InterfaceSettings = { ...defaultInterfaceSettings, ...preferences };
     if (!localStorage.getItem("mashiro.player.classic.v1")) {
       if (saved.playerHeight === 86 && saved.playerCoverSize === 58 &&
@@ -193,6 +193,13 @@ function load(): InterfaceSettings {
       ALL_HOME_SECTION_IDS,
       defaultHomeSections);
 
+    if (!localStorage.getItem("mashiro.migrated.home_priority.v1")) {
+      if (merged.homeSections.join() === "playlists,waves,picks,releases,neuro,recent") {
+        merged.homeSections = [...defaultHomeSections];
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+      }
+      localStorage.setItem("mashiro.migrated.home_priority.v1", "1");
+    }
     merged.sidebarLabels = sanitizeRecord(saved.sidebarLabels, ALL_NAV_ITEM_IDS);
     merged.sidebarIcons = sanitizeRecord(saved.sidebarIcons, ALL_NAV_ITEM_IDS);
     merged.topbarLabels = sanitizeRecord(saved.topbarLabels, ALL_TOPBAR_LINK_IDS);
@@ -608,6 +615,8 @@ export const useUiStore = defineStore("ui", {
       this.settings.lyricsBackdrop = d.lyricsBackdrop;
       this.settings.lyricsHighlight = d.lyricsHighlight;
       this.settings.lyricsKaraokeWord = d.lyricsKaraokeWord;
+      this.settings.lyricsLineEffect = d.lyricsLineEffect;
+      this.settings.lyricsWordEffect = d.lyricsWordEffect;
       this.settings.lyricsGlow = d.lyricsGlow;
       this.settings.lyricsShowArtwork = d.lyricsShowArtwork;
       this.settings.lyricsMotion = d.lyricsMotion;
@@ -616,6 +625,7 @@ export const useUiStore = defineStore("ui", {
       this.settings.lyricsShowOrigin = d.lyricsShowOrigin;
       this.settings.lyricsAnnotations = d.lyricsAnnotations;
       this.settings.lyricsAnnotationMark = d.lyricsAnnotationMark;
+      this.settings.lyricsProviders = [...d.lyricsProviders];
       this.settings.lyricsSource = d.lyricsSource;
       this.settings.lyricsTranslate = d.lyricsTranslate;
       this.settings.lyricsTranslateTarget = d.lyricsTranslateTarget;
@@ -695,6 +705,7 @@ export const useUiStore = defineStore("ui", {
       this.settings.sidebarLabels = {};
       this.settings.sidebarIcons = {};
       this.settings.sidebarWidth = d.sidebarWidth;
+      this.settings.showPlaylistCovers = d.showPlaylistCovers;
       this.apply();
     },
 
@@ -743,6 +754,8 @@ export const useUiStore = defineStore("ui", {
     },
 
     resetHomeSectionCustomizations() {
+      this.settings.homeWave = true;
+      this.settings.homeResume = true;
       this.settings.homeSections = [...defaultHomeSections];
       this.settings.homeLabels = {};
       this.apply();

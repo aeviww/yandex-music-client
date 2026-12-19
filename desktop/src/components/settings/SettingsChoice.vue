@@ -5,6 +5,7 @@
     <button
       v-for="option in options"
       :key="String(option.value)"
+      :aria-pressed="option.value === modelValue"
       type="button"
       class="h-7 whitespace-nowrap rounded-[calc(var(--radius)*0.5)] border-0 px-3 text-[calc(12px*var(--text-scale,1))] font-medium transition duration-150"
       :class="

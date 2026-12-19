@@ -43,7 +43,7 @@
               />
               <Icon
                 v-else
-                name="mingcute:mic-line"
+                name="ph:microphone-stage"
                 :size="14"
                 class="text-[color:var(--fg-faint)]"
               />

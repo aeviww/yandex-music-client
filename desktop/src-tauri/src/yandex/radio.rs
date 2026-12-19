@@ -1,3 +1,4 @@
+use crate::network::CheckedRequest;
 use super::*;
 
 #[derive(serde::Deserialize, Default)]
@@ -292,7 +293,7 @@ impl Yandex {
                 .header("Authorization", self.auth())
                 .header("X-Yandex-Music-Client", MUSIC_CLIENT)
                 .json(payload)
-                .send()
+                .send_checked("Данные Яндекс Музыки")
                 .await
             {
                 let status = resp.status();
@@ -394,7 +395,7 @@ impl Yandex {
             .header("Authorization", self.auth())
             .header("X-Yandex-Music-Client", MUSIC_CLIENT)
             .json(&body)
-            .send()
+            .send_checked("Данные Яндекс Музыки")
             .await
             .map_err(|e| e.to_string())?;
 
@@ -410,7 +411,7 @@ impl Yandex {
                 .header("Authorization", self.auth())
                 .header("X-Yandex-Music-Client", MUSIC_CLIENT)
                 .json(&body)
-                .send()
+                .send_checked("Данные Яндекс Музыки")
                 .await;
         }
 

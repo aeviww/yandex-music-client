@@ -24,7 +24,7 @@ function normalizeFontStack(raw: string): string {
   return stack.join(", ");
 }
 
-function appFontStack(settings: InterfaceSettings): string {
+export function appFontStack(settings: Pick<InterfaceSettings,"appFont"|"appFontCustom">): string {
   if (settings.appFont === "custom") {
     return normalizeFontStack(settings.appFontCustom) || appFonts.onest;
   }

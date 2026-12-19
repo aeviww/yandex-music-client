@@ -1,3 +1,4 @@
+use crate::network::CheckedRequest;
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
@@ -37,7 +38,7 @@ fn shared_client() -> Result<&'static reqwest::Client, String> {
     static CLIENT: OnceLock<Result<reqwest::Client, String>> = OnceLock::new();
     CLIENT
         .get_or_init(|| {
-            reqwest::Client::builder()
+            crate::network::builder()
                 .timeout(Duration::from_secs(8))
                 .build()
                 .map_err(|e| e.to_string())
@@ -49,7 +50,7 @@ fn shared_client() -> Result<&'static reqwest::Client, String> {
 async fn fetch_artist(client: &reqwest::Client, id: &str) -> AiArtistResult {
     let url = format!("{SLOPLESS_API}/api/artist/{id}");
     let stats = async {
-        let resp = client.get(&url).send().await.ok()?;
+        let resp = client.get(&url).send_checked("Проверка трека").await.ok()?;
         if !resp.status().is_success() {
             return None;
         }
@@ -80,7 +81,7 @@ async fn fetch_artist(client: &reqwest::Client, id: &str) -> AiArtistResult {
 async fn fetch_track(client: &reqwest::Client, id: &str) -> AiTrackResult {
     let url = format!("{SLOPLESS_API}/api/track/{id}");
     let score = async {
-        let resp = client.get(&url).send().await.ok()?;
+        let resp = client.get(&url).send_checked("Проверка трека").await.ok()?;
         if !resp.status().is_success() {
             return None;
         }

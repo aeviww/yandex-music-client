@@ -23,11 +23,7 @@
     </SettingsRow>
     <SettingSlider v-for="[key,label,min,max] in ranges" :key="key" :label="label" :model-value="s[key]" :min="min" :max="max" :step="1" :suffix="key === 'contrast' || key === 'panelOpacity' ? '%' : ' px'" description="" @update:model-value="ui.set(key, $event)" />
     <SettingsRow label="Размер плеера">
-      <div class="flex gap-2 text-[13px] [&_button]:rounded-[var(--radius-control)] [&_button]:border-0 [&_button]:bg-[var(--surface-2)] [&_button]:px-3 [&_button]:py-2 [&_button]:transition-colors [&_button:hover]:bg-[var(--hover)]">
-        <button @click="load({ playerHeight: 66, playerCoverSize: 44, playerGap: 4 })">Компактный</button>
-        <button @click="load({ playerHeight: 78, playerCoverSize: 48, playerGap: 6 })">Обычный</button>
-        <button @click="load({ playerHeight: 102, playerCoverSize: 78, playerGap: 8 })">Расширенный</button>
-      </div>
+      <SizeChoices kind="player" />
     </SettingsRow>
     <SettingToggle v-for="[key,label] in toggles" :key="key" :label="label" :model-value="s[key]" @update:model-value="ui.set(key,$event)" />
     <SettingToggle label="Кнопка текста песни" :model-value="s.playerButtons.lyrics !== 'off'" @update:model-value="ui.set('playerButtons',{ ...s.playerButtons, lyrics: $event ? 'right' : 'off' })" />
@@ -36,6 +32,7 @@
 </template>
 
 <script setup lang="ts">
+import SizeChoices from "@/components/layout/SizeChoices.vue";
 import { computed, ref } from "vue";
 import { useUiStore, defaultInterfaceSettings } from "@/stores/ui";
 

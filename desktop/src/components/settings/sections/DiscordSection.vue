@@ -13,7 +13,7 @@
         @update:model-value="setEnabled"
       />
 
-      <SettingsRow
+      <SettingsRow v-if="!setupMode"
         label="Application ID"
         description="Оставь пустым, чтобы вернуть приложение по умолчанию."
       >
@@ -29,7 +29,7 @@
       </SettingsRow>
 
       <SettingsRow
-        v-for="field in textFields"
+        v-for="field in setupMode ? [] : textFields"
         :key="field.key"
         :label="field.label"
         :description="field.hint"
@@ -57,7 +57,7 @@
         @update:model-value="setFlag('discordShowTime', $event)"
       />
 
-      <SettingsRow column>
+      <SettingsRow v-if="!setupMode" column>
         <template #copy>
           <div class="flex items-start gap-3">
             <span
@@ -108,6 +108,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { Notify } from "quasar";
+import { settings } from "@/lib/network";
 import { api } from "@/api/client";
 import SettingToggle from "@/components/settings/SettingToggle.vue";
 import SettingsCard from "@/components/settings/SettingsCard.vue";
@@ -121,6 +122,7 @@ import { DEFAULT_DISCORD_CLIENT_ID, useUiStore } from "@/stores/ui/index";
 type TextKey = "discordDetails" | "discordState" | "discordButtonLabel";
 type FlagKey = "discordShowArtwork" | "discordShowTime";
 
+const props=defineProps<{setupMode?:boolean}>();
 const ui = useUiStore();
 const player = usePlayerStore();
 
@@ -193,7 +195,7 @@ const statusText = computed(() => {
 
 function setEnabled(value: boolean) {
   ui.set("discordEnabled", value);
-  void player.syncPresence(true);
+  if (!props.setupMode || settings.done) void player.syncPresence(true);
 }
 
 function setClientId(event: Event) {
@@ -201,18 +203,18 @@ function setClientId(event: Event) {
   const value = input.value.trim() || DEFAULT_DISCORD_CLIENT_ID;
   input.value = value;
   ui.set("discordClientId", value);
-  void player.syncPresence(true);
+  if (!props.setupMode || settings.done) void player.syncPresence(true);
 }
 
 function setText(key: TextKey, event: Event) {
   const value = (event.target as HTMLInputElement).value;
   ui.set(key, value as InterfaceSettings[TextKey]);
-  void player.syncPresence(true);
+  if (!props.setupMode || settings.done) void player.syncPresence(true);
 }
 
 function setFlag(key: FlagKey, value: boolean) {
   ui.set(key, value);
-  void player.syncPresence(true);
+  if (!props.setupMode || settings.done) void player.syncPresence(true);
 }
 
 const checking = ref(false);
@@ -250,6 +252,7 @@ function reconnect() {
 }
 
 onMounted(async () => {
+  if(props.setupMode)return;
   await player.refreshPresenceStatus();
   if (ui.settings.discordEnabled) {
     void api

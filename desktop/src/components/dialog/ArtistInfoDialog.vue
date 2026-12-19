@@ -10,7 +10,7 @@
           <img v-if="artist?.cover_url" :src="artist.cover_url" />
           <Icon
             v-else
-            name="mingcute:user-2-line"
+            name="ph:users-three"
             :size="22"
             class="text-[color:var(--fg-faint)]"
           />
@@ -29,7 +29,7 @@
           class="flex w-[30px] h-[30px] items-center justify-center rounded-full text-[color:var(--fg-faint)] cursor-pointer select-none transition-[background,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] p-0 border-0 outline-none appearance-none"
           @click="model = false"
         >
-          <Icon name="mingcute:close-line" :size="16" />
+          <Icon name="ph:x" :size="16" />
         </div>
       </div>
 
@@ -188,7 +188,7 @@ const facts = computed(() => {
     return {
       key: def.key,
       label: def.label,
-      value: stat.value === null ? "—" : count(stat.value),
+      value: stat.value === null ? "-" : count(stat.value),
       delta:
         diff === 0 ? "" : `${diff > 0 ? "+" : "−"}${count(Math.abs(diff))}`,
       dir: diff > 0 ? "up" : "down",

@@ -92,7 +92,7 @@
         title="Скопировать код"
         @click="copy(roomCode)"
       >
-        <Icon name="mingcute:copy-2-line" :size="14" />
+        <Icon name="ph:copy" :size="14" />
       </button>
     </div>
 
@@ -216,6 +216,8 @@
 </template>
 
 <script setup lang="ts">
+import { watch } from "vue";
+import { syncPolicy, wizard, relayAddress } from "@/lib/network";
 import { computed, onMounted, ref } from "vue";
 import { copyText } from "@/lib/clipboard";
 import { api } from "@/api/client";
@@ -237,7 +239,7 @@ import {
 import { useTogetherStore } from "@/stores/together/index";
 import { SERVER_KEY } from "@/stores/together/protocol";
 
-const DEFAULT_SERVER = "relay.aevi.lol";
+
 const REPO_URL = "https://github.com/aeviww/mashiro-together";
 
 function openRepo() {
@@ -246,7 +248,8 @@ function openRepo() {
 
 const together = useTogetherStore();
 
-const address = ref(localStorage.getItem(SERVER_KEY) || DEFAULT_SERVER);
+const address = ref(relayAddress());
+watch(wizard, open => { if (!open) address.value = relayAddress(); });
 const invite = ref("");
 const phrase = ref("");
 const hasSeed = ref(false);
@@ -268,6 +271,7 @@ onMounted(async () => {
 
 function remember() {
   localStorage.setItem(SERVER_KEY, address.value.trim());
+  void syncPolicy();
 }
 
 async function copy(text: string) {

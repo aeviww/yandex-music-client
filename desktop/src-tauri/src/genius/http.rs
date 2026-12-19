@@ -1,3 +1,4 @@
+use crate::network::CheckedRequest;
 
 use std::sync::OnceLock;
 use std::time::Duration;
@@ -12,7 +13,7 @@ pub fn http() -> Result<&'static reqwest::Client, String> {
     static CLIENT: OnceLock<Option<reqwest::Client>> = OnceLock::new();
     CLIENT
         .get_or_init(|| {
-            reqwest::Client::builder()
+            crate::network::builder()
                 .timeout(Duration::from_secs(15))
                 .user_agent(UA)
                 .build()
@@ -60,7 +61,7 @@ pub async fn get(token: &str, path: &str) -> Result<Value, String> {
         .get(format!("{API}{path}"))
         .header("Authorization", format!("Bearer {token}"))
         .header("Accept", "application/json")
-        .send()
+        .send_checked("Тексты и сведения об исполнителях")
         .await
         .map_err(|e| format!("Genius недоступен: {e}"))?;
 
@@ -82,7 +83,7 @@ pub async fn get_site(path: &str) -> Result<Value, String> {
         .get(format!("{SITE}{path}"))
         .header("Accept", "application/json")
         .header("X-Requested-With", "XMLHttpRequest")
-        .send()
+        .send_checked("Тексты и сведения об исполнителях")
         .await
         .map_err(|e| format!("Genius недоступен: {e}"))?;
 
@@ -108,7 +109,7 @@ pub async fn page(url: &str) -> Result<String, String> {
         .get(url)
         .header("Accept", "text/html,application/xhtml+xml")
         .header("Accept-Language", "en-US,en;q=0.9,ru;q=0.8")
-        .send()
+        .send_checked("Тексты и сведения об исполнителях")
         .await
         .map_err(|e| format!("страница Genius не открылась: {e}"))?;
 

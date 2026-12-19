@@ -1,4 +1,5 @@
-import { invoke } from "@tauri-apps/api/core";
+import { translateLines } from "@/lib/translate";
+import { convertFileSrc, isTauri, invoke } from "@tauri-apps/api/core";
 import type {
   AiArtistResult,
   AiTrackResult,
@@ -42,12 +43,24 @@ export class ApiError extends Error {
   }
 }
 
+// Images rendered by the WebView also need the native domain check.
+function routeImages(result: unknown): void {
+  if (!result || typeof result !== "object") return;
+  for (const [key, value] of Object.entries(result)) {
+    if (typeof value === "string" && ["image", "art", "image_url", "map_image_url"].includes(key) && /^https?:\/\//i.test(value)) {
+      (result as Record<string, unknown>)[key] = convertFileSrc(value, "mshimage");
+    } else if (typeof value === "object") routeImages(value);
+  }
+}
+
 async function call<T>(
   cmd: string,
   args?: Record<string, unknown>,
 ): Promise<T> {
   try {
-    return await invoke<T>(cmd, args);
+    const result = await invoke<T>(cmd, args);
+    if (isTauri() && /genius|concert|lyric_line/.test(cmd)) routeImages(result);
+    return result;
   } catch (e) {
     throw new ApiError(typeof e === "string" ? e : "Ошибка вызова ядра");
   }
@@ -111,7 +124,7 @@ export const api = {
 
     neuroStream: (station: string) => call<NeuroStream>("get_neuro_stream", { station }),
 
-  searchLine: (query: string) => call<LyricLineHit[]>("search_lyric_line", { query }),
+  searchLine: (query: string, providers: string[]) => call<LyricLineHit[]>("search_lyric_line", { query, providers }),
 
   search: (text: string) => call<SearchResult>("search_tracks", { text }),
 
@@ -177,8 +190,8 @@ export const api = {
   downloadImage: (url: string, name: string) =>
     call<string>("download_image", { url, name }),
 
-  findLocalTrack: (id: string, dir?: string | null) =>
-    call<string | null>("find_local_track", { id, dir: dir || null }),
+  findLocalTrack: (id: string, dir?: string | null, includePlaylists = false) =>
+    call<string | null>("find_local_track", { id, dir: dir || null, includePlaylists }),
 
   removeLocalTrack: (id: string, dir?: string | null) =>
     call<boolean>("remove_local_track", { id, dir: dir || null }),
@@ -252,8 +265,7 @@ export const api = {
 
   lyrics: (id: string) => call<Lyrics>("get_lyrics", { id }),
 
-  translateLines: (target: string, lines: string[]) =>
-    call<string[]>("translate_lines", { target, lines }),
+  translateLines,
 
   updateDiscordPresence: (payload: PresencePayload) =>
     call<void>("update_discord_presence", { payload }),
@@ -329,6 +341,13 @@ export const api = {
     duration?: number | null;
     force?: boolean;
   }) => call<LrcLyrics | null>("lrclib_lookup", args),
+
+  extraLyrics: (args: {
+    source: "netease" | "ovh";
+    title: string;
+    artist: string;
+    duration: number | null;
+  }) => call<LrcLyrics | null>("extra_lyrics", args),
 
   lrclibClearCache: () => call<void>("lrclib_clear_cache"),
 };

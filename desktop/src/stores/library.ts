@@ -44,9 +44,9 @@ function scopedKey(base: string, uid: number | null): string {
   return uid === null ? base : `${base}.${uid}`;
 }
 
-function readLikedAlbums(): LikedAlbum[] {
+function readLikedAlbums(uid: number): LikedAlbum[] {
   try {
-    const raw = localStorage.getItem(ALBUM_KEY);
+    const raw = localStorage.getItem(scopedKey(ALBUM_KEY, uid));
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -94,7 +94,7 @@ export const useLibraryStore = defineStore("library", {
     membership: {},
     membershipAt: 0,
     membershipLoading: false,
-    likedAlbums: readLikedAlbums(),
+    likedAlbums: [],
     playlists: [],
     pinned: [],
     hidden: [],
@@ -148,6 +148,14 @@ export const useLibraryStore = defineStore("library", {
     bindAccount(uid: number | null) {
       if (this.storageBound && this.storageUid === uid) return;
       this.storageUid = uid;
+      this.loading = false;
+      this.membershipLoading = false;
+      this.membership = {};
+      this.membershipAt = 0;
+      this.playlists = [];
+      this.likedIds = [];
+      this.dislikedIds = [];
+      this.likedAlbums = uid ? readLikedAlbums(uid) : [];
       this.pendingChanges = [];
       if (uid) {
         try {
@@ -194,28 +202,30 @@ export const useLibraryStore = defineStore("library", {
     },
 
     async init() {
-      if (this.loading) return;
-      this.bindAccount(useAuthStore().profile?.uid ?? null);
+      const uid = useAuthStore().profile?.uid ?? null;
+      this.bindAccount(uid);
+      if (!uid || this.loading) return;
       this.loading = true;
       const [ids, disliked, playlists] = await Promise.all([
         api.likedIds().catch(() => [] as string[]),
         api.dislikedIds().catch(() => [] as string[]),
         api.playlists().catch(() => null),
       ]);
+      if (uid !== this.storageUid) return;
       this.likedIds = ids;
       this.dislikedIds = disliked.map((id) => String(id));
-      if (playlists) this.playlists = playlists;
-      else if (!this.playlists.length) {
+      if (playlists) {
+        this.playlists = playlists;
+        writeCache("home.playlists", playlists);
+      } else if (!this.playlists.length) {
         this.playlists = readCache<Playlist[]>("home.playlists") ?? [];
       }
-      const uid = Number(useAuthStore().profile?.uid);
-      this.bindAccount(Number.isFinite(uid) && uid > 0 ? uid : null);
       this.loading = false;
     },
 
     persistLikedAlbums() {
       try {
-        localStorage.setItem(ALBUM_KEY, JSON.stringify(this.likedAlbums));
+        localStorage.setItem(scopedKey(ALBUM_KEY, this.storageUid), JSON.stringify(this.likedAlbums));
         return true;
       } catch {
         Notify.create({
@@ -306,7 +316,9 @@ export const useLibraryStore = defineStore("library", {
     },
 
     async refreshPlaylists() {
-      this.playlists = await api.playlists().catch(() => this.playlists);
+      const uid = this.storageUid;
+      const list = await api.playlists().catch(() => null);
+      if (list && uid === this.storageUid) this.playlists = list;
     },
 
     rememberChange(kind: number, change?: PendingChange) {
@@ -368,7 +380,7 @@ export const useLibraryStore = defineStore("library", {
       try {
         const title = await askText({
           title: "Сохранить очередь",
-          message: `Новый приватный плейлист. Треков Яндекс Музыки без повторов — ${tracks.length}.`,
+          message: `В приватный плейлист добавлено треков: ${tracks.length}.`,
           placeholder: "Название плейлиста",
           value: "Очередь · " + new Date().toLocaleDateString("ru-RU"),
         });
@@ -389,7 +401,7 @@ export const useLibraryStore = defineStore("library", {
         const playlist = this.playlists.find((item) => item.kind === created.kind);
         if (playlist) playlist.track_count = tracks.length;
         this.membership[created.kind] = tracks.map(([id]) => id);
-        Notify.create({ message: `Сохранено в «${created.title}» — ${tracks.length}` });
+        Notify.create({ message: `Сохранено в «${created.title}» - ${tracks.length}` });
       } catch (e) {
         notifyError(e, "Не удалось создать плейлист");
       } finally {
@@ -458,6 +470,7 @@ export const useLibraryStore = defineStore("library", {
         const removed = await api.playlistClear(kind);
         const target = this.playlists.find((p) => p.kind === kind);
         if (target) target.track_count = 0;
+        this.membership[kind] = [];
         Notify.create({
           message: removed ? `Убрал треков: ${removed}` : "Плейлист и так пуст",
         });
@@ -518,9 +531,11 @@ export const useLibraryStore = defineStore("library", {
       if (!force && fresh && Object.keys(this.membership).length) return;
       const kinds = this.playlists.map((item) => Number(item.kind));
       if (!kinds.length) return;
+      const uid = this.storageUid;
       this.membershipLoading = true;
       try {
         const rows = await api.playlistMemberships(kinds);
+        if (uid !== this.storageUid) return;
         const next: Record<number, string[]> = {};
         for (const row of rows) {
           next[Number(row.kind)] = row.track_ids.map((id) => String(id));
@@ -529,7 +544,7 @@ export const useLibraryStore = defineStore("library", {
         this.membershipAt = Date.now();
       } catch {
       } finally {
-        this.membershipLoading = false;
+        if (uid === this.storageUid) this.membershipLoading = false;
       }
     },
 
@@ -540,7 +555,7 @@ export const useLibraryStore = defineStore("library", {
         if (!ids.includes(String(trackId))) {
           this.membership = {
             ...this.membership,
-            [key]: [...ids, String(trackId)],
+            [key]: [String(trackId), ...ids],
           };
         }
         return;
@@ -555,13 +570,9 @@ export const useLibraryStore = defineStore("library", {
       const ids = this.membership[Number(kind)] || [];
       const at = ids.indexOf(String(track.id));
       if (at === -1) {
-        const ok = await this.addToPlaylist(kind, track);
-        if (ok) this.markInPlaylist(kind, track.id, true);
-        return ok;
+        return this.addToPlaylist(kind, track);
       }
-      const ok = await this.removeFromPlaylist(kind, track, at);
-      if (ok) this.markInPlaylist(kind, track.id, false);
-      return ok;
+      return this.removeFromPlaylist(kind, track, at);
     },
 
     async addToPlaylist(kind: number, track: Track, silent = false) {
@@ -608,9 +619,11 @@ export const useLibraryStore = defineStore("library", {
         );
         const target = this.playlists.find((p) => p.kind === kind);
         if (target && target.track_count > 0) target.track_count -= 1;
+        this.markInPlaylist(kind, track.id, false);
         Notify.create({ message: "Убрал из плейлиста" });
         return true;
       } catch (e) {
+        this.membershipAt = 0;
         notifyError(e, "Не удалось убрать трек");
         return false;
       }
@@ -626,6 +639,7 @@ export const useLibraryStore = defineStore("library", {
       this.rememberChange(kind, { type: "move", kind, title, before, from, to });
       try {
         await api.playlistMove(kind, before, from, to);
+        this.membershipAt = 0;
         this.rememberChange(kind);
         return true;
       } catch (e) {

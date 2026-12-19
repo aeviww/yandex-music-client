@@ -6,7 +6,7 @@
     :title="heading"
     @click="openDialog"
   >
-    <Icon name="mingcute:video-line" :size="15" />
+    <Icon name="ph:video" :size="15" />
     <span class="btn_span">Трейлер</span>
   </button>
 </template>

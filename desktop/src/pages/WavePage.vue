@@ -22,13 +22,13 @@
             </div>
             <div class="flex shrink-0 items-center">
               <button type="button" class="grid size-8 place-items-center rounded-full border-0 text-[color:var(--fg-dim)] transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)] aria-pressed:text-[color:var(--accent)]" :aria-pressed="liked" :title="liked ? 'Убрать из избранного' : 'Нравится'" @click="player.like()">
-                <Icon :name="liked ? 'mingcute:heart-fill' : 'mingcute:heart-line'" :size="17" />
+                <Icon :name="liked ? 'ph:heart-fill' : 'ph:heart'" :size="17" />
               </button>
               <button type="button" class="grid size-8 place-items-center rounded-full border-0 text-[color:var(--fg-dim)] transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)]" title="Не нравится" @click="player.dislike()">
-                <Icon name="mingcute:heart-crack-line" :size="16" />
+                <Icon name="ph:heart-break" :size="16" />
               </button>
               <button type="button" class="grid size-8 place-items-center rounded-full border-0 text-[color:var(--fg-dim)] transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)]" title="Следующий" @click="player.next(false)">
-                <Icon name="mingcute:fast-forward-fill" :size="17" />
+                <Icon name="ph:skip-forward-fill" :size="17" />
               </button>
             </div>
           </div>
@@ -47,7 +47,7 @@
             aria-label="Прокрутить влево"
             @click="scrollStations(-1)"
           >
-            <Icon name="mingcute:left-line" :size="15" />
+            <Icon name="ph:caret-left" :size="15" />
           </button>
 
           <nav
@@ -89,7 +89,7 @@
             aria-label="Прокрутить вправо"
             @click="scrollStations(1)"
           >
-            <Icon name="mingcute:right-line" :size="15" />
+            <Icon name="ph:caret-right" :size="15" />
           </button>
         </div>
 
@@ -98,7 +98,7 @@
             <div class="mb-4 flex items-center justify-between">
               <h2 class="m-0 text-[length:var(--section-title)] font-semibold leading-tight tracking-tight">Настроить волну</h2>
               <button v-if="hasActiveFilters" type="button" class="inline-flex items-center gap-1 border-0 text-xs text-[color:var(--fg-dim)] hover:text-[color:var(--accent)]" @click="resetFilters">
-                <Icon name="mingcute:refresh-2-line" :size="13" /> Сбросить
+                <Icon name="ph:arrows-clockwise" :size="13" /> Сбросить
               </button>
             </div>
             <div class="grid gap-5" :class="{ 'min-[1000px]:grid-cols-3': !queueWindow.length }">
@@ -140,7 +140,7 @@
                   loading="lazy"
                   decoding="async"
                 />
-                <Icon v-else name="mingcute:music-line" :size="14" class="text-[color:var(--fg-faint)]" />
+                <Icon v-else name="ph:music-note" :size="14" class="text-[color:var(--fg-faint)]" />
               </span>
               <span class="flex min-w-0 flex-1 flex-col gap-[2px]">
                 <span
@@ -154,17 +154,17 @@
               <div v-if="item.index === player.index" class="flex shrink-0 items-center gap-1 [&_button]:grid [&_button]:size-7 [&_button]:place-items-center [&_button]:rounded-full [&_button]:border-0 [&_button:hover]:bg-[var(--hover)]" @click.stop>
                 <template v-if="!player.waveActive">
                   <button type="button" class="text-[color:var(--fg-dim)] aria-pressed:text-[color:var(--accent)]" :aria-pressed="liked" :title="liked ? 'Убрать из избранного' : 'Нравится'" @click="player.like()">
-                    <Icon :name="liked ? 'mingcute:heart-fill' : 'mingcute:heart-line'" :size="15" />
+                    <Icon :name="liked ? 'ph:heart-fill' : 'ph:heart'" :size="15" />
                   </button>
                   <button type="button" title="Не нравится" class="text-[color:var(--fg-dim)]" @click="player.dislike()">
-                    <Icon name="mingcute:heart-crack-line" :size="15" />
+                    <Icon name="ph:heart-break" :size="15" />
                   </button>
                   <button type="button" title="Следующий" class="text-[color:var(--fg-dim)]" @click="player.next(false)">
-                    <Icon name="mingcute:fast-forward-fill" :size="15" />
+                    <Icon name="ph:skip-forward-fill" :size="15" />
                   </button>
                 </template>
                 <button type="button" class="text-[color:var(--accent)]" :title="player.isPlaying ? 'Пауза' : 'Продолжить'" @click="player.toggle()">
-                  <Icon :name="player.isPlaying ? 'mingcute:pause-fill' : 'mingcute:play-fill'" :size="14" />
+                  <Icon :name="player.isPlaying ? 'ph:pause-fill' : 'ph:play-fill'" :size="14" />
                 </button>
               </div>
               <span v-if="item.track.duration_ms" class="text-[11px] tabular-nums text-[color:var(--fg-faint)]">{{ formatDuration(item.track.duration_ms) }}</span>
@@ -458,7 +458,7 @@ const showPrevious = computed(() => previous.value && player.index > 0);
 watch(() => player.stationId, () => { previous.value = false; });
 
 const primaryIcon = computed(() =>
-  player.waveActive && player.isPlaying ? "mingcute:pause-fill" : "mingcute:play-fill",
+  player.waveActive && player.isPlaying ? "ph:pause-fill" : "ph:play-fill",
 );
 
 const primaryLabel = computed(() => {

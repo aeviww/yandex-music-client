@@ -2,14 +2,14 @@ mod commands;
 mod files;
 mod genius;
 mod hotkeys;
-mod lrclib;
+mod lyrics;
 mod mini;
 mod oauth;
 mod presence;
 mod proxy;
+mod network;
 mod state;
 mod together;
-mod translate;
 mod tray;
 mod yandex;
 
@@ -37,11 +37,15 @@ pub fn run() {
         .register_asynchronous_uri_scheme_protocol(proxy::SCHEME, |_app, request, responder| {
             proxy::handle(request, responder);
         })
+        .register_asynchronous_uri_scheme_protocol("mshimage", |_app, request, responder| {
+            proxy::image(request, responder);
+        })
         .manage(AppState::default())
         .manage(DiscordState::default())
         .manage(together::TogetherState::default())
         .manage(together::relay::RelayState::default())
         .setup(|app| {
+            network::init(app.handle());
             for (_, window) in app.webview_windows() {
                 if let Ok(icon) =
                     tauri::image::Image::from_bytes(include_bytes!("../icons/256x256.png"))
@@ -61,6 +65,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            network::select_audio, network::configure_network, network::network_reply, network::network_access, network::check_server,
             commands::prefetch_stream,
             commands::clear_stream_cache,
             commands::local_library,
@@ -132,10 +137,9 @@ pub fn run() {
             genius::genius_lookup,
             genius::genius_artist,
             genius::genius_clear_cache,
-            lrclib::lrclib_lookup,
-            lrclib::lrclib_clear_cache,
-            translate::translate_lines,
-            translate::translate_clear_cache,
+            commands::lrclib_lookup,
+            commands::extra_lyrics,
+            commands::lrclib_clear_cache,
             presence::validate_discord_app,
             presence::update_discord_presence,
             presence::clear_discord_presence,

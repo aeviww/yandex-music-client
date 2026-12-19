@@ -75,7 +75,7 @@ const buttons = computed(() =>
     {
       key: "minimize",
       label: "Свернуть",
-      icon: "mingcute:minimize-line",
+      icon: "ph:minus",
       size: 14,
       action: minimize,
       visible: props.showMinimize,
@@ -84,8 +84,8 @@ const buttons = computed(() =>
       key: "maximize",
       label: maximized.value ? "Восстановить" : "Развернуть",
       icon: maximized.value
-        ? "mingcute:restore-line"
-        : "mingcute:square-line",
+        ? "ph:copy"
+        : "ph:square",
       size: 12,
       action: toggleMaximize,
       visible: props.showMaximize,
@@ -93,7 +93,7 @@ const buttons = computed(() =>
     {
       key: "close",
       label: "Закрыть",
-      icon: "mingcute:close-line",
+      icon: "ph:x",
       size: 14,
       action: close,
       visible: props.showClose,

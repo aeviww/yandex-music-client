@@ -2,6 +2,7 @@
   <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
     class="select-none overflow-x-hidden max-w-[268px] bg-[var(--surface-2)] rounded-[var(--radius)]"
     max-height="min(76vh, 640px)"
+    @before-show="prepareMenu"
     :context-menu="contextMenu"
     :touch-position="contextMenu"
     :anchor="contextMenu ? undefined : 'bottom right'"
@@ -15,7 +16,7 @@
         v-close-popup
         @click="library.toggleLike(track)"
       >
-        <Icon :name="isLiked ? 'mingcute:heart-fill' : 'mingcute:heart-line'" :size="18" />
+        <Icon :name="isLiked ? 'ph:heart-fill' : 'ph:heart'" :size="18" />
         <span>{{ isLiked ? "Убрать из «Мне нравится»" : "Нравится" }}</span>
       </div>
 
@@ -24,7 +25,7 @@
         v-close-popup
         @click="player.waveByTrack(track)"
       >
-        <Icon name="mingcute:wave-line" :size="18" />
+        <Icon name="ph:waves" :size="18" />
         <span>Моя волна по треку</span>
       </div>
 
@@ -34,7 +35,7 @@
         v-close-popup
         @click="playArtistWave"
       >
-        <Icon name="mingcute:wave-line" :size="18" />
+        <Icon name="ph:waves" :size="18" />
         <span>Волна по артисту ({{ track.artists[0]?.name }})</span>
       </div>
 
@@ -42,7 +43,7 @@
         class="flex items-center gap-[8px] h-[30px] px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:text-[color:var(--fg-faint)] [&_svg]:flex-none [&_svg]:[transition:color_0.1s_ease] [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
         v-close-popup
         @click="playSimilar"
-      >        <Icon name="mingcute:route-line" :size="18" />
+      >        <Icon name="ph:path" :size="18" />
         <span>Похожие треки</span>
       </div>
 
@@ -51,7 +52,7 @@
         v-close-popup
         @click="download"
       >
-        <Icon name="mingcute:download-2-line" :size="18" />
+        <Icon name="ph:download" :size="18" />
         <span>Скачать</span>
       </div>
 
@@ -60,7 +61,7 @@
         v-close-popup
         @click="share"
       >
-        <Icon name="mingcute:share-2-line" :size="18" />
+        <Icon name="ph:share-network" :size="18" />
         <span>Поделиться</span>
       </div>
 
@@ -69,7 +70,7 @@
         v-close-popup
         @click="player.playNext(track)"
       >
-        <Icon name="mingcute:playlist-line" :size="18" />
+        <Icon name="ph:playlist" :size="18" />
         <span>Играть следующим</span>
       </div>
 
@@ -78,7 +79,7 @@
         v-close-popup
         @click="player.enqueue(track)"
       >
-        <Icon name="mingcute:add-circle-line" :size="18" />
+        <Icon name="ph:plus-circle" :size="18" />
         <span>Добавить в конец очереди</span>
       </div>
 
@@ -87,16 +88,16 @@
         v-close-popup
         @click="library.dislike(track)"
       >
-        <Icon name="mingcute:heart-crack-line" :size="18" />
+        <Icon name="ph:heart-break" :size="18" />
         <span>Не нравится</span>
       </div>
 
       <div
         class="flex items-center gap-[8px] h-[30px] px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:text-[color:var(--fg-faint)] [&_svg]:flex-none [&_svg]:[transition:color_0.1s_ease] [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
       >
-        <Icon name="mingcute:classify-add-line" :size="18" />
+        <Icon name="ph:list-plus" :size="18" />
         <span class="min-w-0 flex-1">Добавить в плейлист</span>
-        <Icon name="mingcute:right-line" :size="15" />
+        <Icon name="ph:caret-right" :size="15" />
         <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
           anchor="top end"
           self="top start"
@@ -125,7 +126,7 @@
                 />
                 <Icon
                   v-else
-                  name="mingcute:playlist-2-line"
+                  name="ph:playlist"
                   :size="14"
                   class="text-[color:var(--fg-faint)]"
                 />
@@ -133,7 +134,7 @@
               <span class="truncate min-w-0 flex-1">{{ pl.title }}</span>
               <Icon
                 v-if="library.inPlaylist(pl.kind, track.id)"
-                name="mingcute:check-line"
+                name="ph:check"
                 :size="16"
                 class="text-[color:var(--accent)]"
               />
@@ -159,7 +160,7 @@
         v-close-popup
         @click="showLyrics"
       >
-        <Icon name="mingcute:subtitle-line" :size="18" />
+        <Icon name="ph:closed-captioning" :size="18" />
         <span>Показать текст песни</span>
       </div>
 
@@ -168,7 +169,7 @@
         v-close-popup
         @click="showTrailer"
       >
-        <Icon name="mingcute:video-line" :size="18" />
+        <Icon name="ph:video" :size="18" />
         <span>Трейлер</span>
       </div>
 
@@ -178,7 +179,7 @@
         v-close-popup
         @click="goAlbum"
       >
-        <Icon name="mingcute:album-line" :size="18" />
+        <Icon name="ph:images" :size="18" />
         <span>Перейти к альбому</span>
       </div>
 
@@ -188,7 +189,7 @@
         v-close-popup
         @click="goArtist(track.artists[0]?.id)"
       >
-        <Icon name="mingcute:mic-line" :size="18" />
+        <Icon name="ph:microphone-stage" :size="18" />
         <span>Перейти к исполнителю</span>
       </div>
 
@@ -196,9 +197,9 @@
         v-else-if="track.artists.length > 1"
         class="flex items-center gap-[8px] h-[30px] px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:text-[color:var(--fg-faint)] [&_svg]:flex-none [&_svg]:[transition:color_0.1s_ease] [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
       >
-        <Icon name="mingcute:mic-line" :size="18" />
+        <Icon name="ph:microphone-stage" :size="18" />
         <span class="min-w-0 flex-1">Перейти к исполнителям</span>
-        <Icon name="mingcute:right-line" :size="15" />
+        <Icon name="ph:caret-right" :size="15" />
         <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
           anchor="top end"
           self="top start"
@@ -227,7 +228,7 @@
           v-close-popup
           @click="emit('remove')"
         >
-          <Icon name="mingcute:delete-2-line" :size="18" />
+          <Icon name="ph:trash" :size="18" />
           <span>Удалить из плейлиста</span>
         </div>
       </template>
@@ -240,7 +241,7 @@
         v-close-popup
         @click="toggleCensorVersion"
       >
-        <Icon :name="playsOriginal ? 'mingcute:heart-crack-line' : 'gravity-ui:logo-yandex'" :size="18" />
+        <Icon :name="playsOriginal ? 'ph:heart-break' : 'gravity-ui:logo-yandex'" :size="18" />
         <span>{{
           playsOriginal
             ? "Играть версию без цензуры"
@@ -253,9 +254,9 @@
         v-close-popup
         @click="openReplace"
       >
-        <Icon name="mingcute:upload-2-line" :size="18" />
+        <Icon name="ph:upload" :size="18" />
         <span>{{
-          hasReplacement ? "Своя версия — настроить" : "Подменить версию"
+          hasReplacement ? "Изменить версию" : "Подменить версию"
         }}</span>
       </div>
 
@@ -264,13 +265,13 @@
         v-close-popup
         @click="openInfo"
       >
-        <Icon name="mingcute:information-line" :size="18" />
+        <Icon name="ph:info" :size="18" />
         <span>О треке</span>
       </div>
     </div>
   </q-menu>
 
-  <q-dialog transition-show="fade" transition-hide="fade" :transition-duration="220" v-model="replaceOpen">
+  <q-dialog v-if="replaceOpenMounted" transition-show="fade" transition-hide="fade" :transition-duration="220" v-model="replaceOpen" @hide="replaceOpenMounted = false">
     <div
       class="bg-[var(--surface)] border border-solid border-[color:var(--line)] rounded-[var(--radius)] pt-[22px] px-[24px] pb-[26px] w-[430px] max-w-[92vw]"
     >
@@ -289,15 +290,14 @@
           class="flex w-[30px] h-[30px] items-center justify-center rounded-full text-[color:var(--fg-faint)] cursor-pointer select-none transition-[background,color] duration-200 ease-out hover:bg-[var(--hover)] hover:text-[color:var(--fg)] p-0 border-0 appearance-none"
           v-close-popup
         >
-          <Icon name="mingcute:close-line" :size="16" />
+          <Icon name="ph:x" :size="16" />
         </div>
       </div>
 
       <p
         class="text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] pt-4 leading-[1.45]"
       >
-        Вставь прямую ссылку на аудиофайл или путь на диске — именно он будет
-        играть вместо этого трека. Подмена сохранится и переживёт перезапуск.
+        Укажи ссылку на аудиофайл или путь к нему на диске.
       </p>
 
       <div
@@ -342,7 +342,7 @@
     </div>
   </q-dialog>
 
-  <q-dialog transition-show="fade" transition-hide="fade" :transition-duration="220" v-model="info">
+  <q-dialog v-if="infoMounted" transition-show="fade" transition-hide="fade" :transition-duration="220" v-model="info" @hide="closeInfo">
     <div
       class="bg-[var(--surface)] border border-solid border-[color:var(--line)] rounded-[var(--radius)] pt-[22px] px-[24px] pb-[26px] w-[430px] max-w-[92vw]"
     >
@@ -355,7 +355,7 @@
           }}</span>
           <Icon
             v-if="details?.explicit"
-            name="mingcute:information-line"
+            name="ph:info"
             :size="16"
             class="text-[color:var(--fg-faint)]"
           />
@@ -364,7 +364,7 @@
           class="flex w-[30px] h-[30px] items-center justify-center rounded-full text-[color:var(--fg-faint)] cursor-pointer select-none transition-[background,color] duration-200 ease-out hover:bg-[var(--hover)] hover:text-[color:var(--fg)] p-0 border-0 appearance-none"
           v-close-popup
         >
-          <Icon name="mingcute:close-line" :size="16" />
+          <Icon name="ph:x" :size="16" />
         </div>
       </div>
 
@@ -392,7 +392,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { ensureLyricsEnabled } from "@/lib/lyricsSource";
+import { askEnable } from "@/lib/network";
+import { computed, ref } from "vue";
 import { Notify } from "quasar";
 import { useRouter } from "vue-router";
 import { api } from "@/api/client";
@@ -431,6 +433,7 @@ const contextMenu = computed(() => props.contextMenu);
 const router = useRouter();
 const library = useLibraryStore();
 const player = usePlayerStore();
+const infoMounted = ref(false);
 const info = ref(false);
 const loading = ref(false);
 const error = ref("");
@@ -501,7 +504,13 @@ async function playSimilar() {
   }
 }
 
+function closeInfo() {
+  infoMounted.value = false;
+  details.value = null;
+}
+
 async function openInfo() {
+  infoMounted.value = true;
   info.value = true;
   error.value = "";
   loading.value = true;
@@ -521,6 +530,7 @@ const track = computed(() => props.track);
 const playlistKind = computed(() => props.playlistKind);
 const isLiked = computed(() => library.liked(props.track.id));
 
+const replaceOpenMounted = ref(false);
 const replaceOpen = ref(false);
 const replaceSource = ref("");
 const replaceLabel = ref("");
@@ -559,6 +569,7 @@ function openReplace() {
   const saved = getOverride(props.track.id);
   replaceSource.value = saved?.source ?? "";
   replaceLabel.value = saved?.label ?? "без цензуры";
+  replaceOpenMounted.value = true;
   replaceOpen.value = true;
 }
 
@@ -629,6 +640,7 @@ async function shareAudio() {
 }
 
 async function share() {
+  if (!(await askEnable("share"))) return;
   const mode = readShareMode();
   if (mode === "yandex") {
     await copyText(trackUrl(props.track), "Ссылка из Я.Музыки скопирована");
@@ -641,8 +653,8 @@ async function share() {
   openShareDialog(props.track);
 }
 
-function showLyrics() {
-  openTrackLyrics(props.track);
+async function showLyrics() {
+  if (await ensureLyricsEnabled()) openTrackLyrics(props.track);
 }
 
 function showTrailer() {
@@ -664,12 +676,12 @@ function goArtist(id?: string) {
   if (id) void router.push(`/artist/${id}`);
 }
 
-onMounted(() => {
+function prepareMenu() {
   if (!library.playlists.length) void library.init();
   if (ui.settings.censorBypass) {
     void ensureCensorList().then(() => {
       censorTick.value += 1;
     });
   }
-});
+}
 </script>

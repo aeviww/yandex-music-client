@@ -3,8 +3,16 @@
     id="settings-share"
     title="Поделиться"
     description="Как отправлять треки: ссылкой или MP3-файлом."
-    icon="mingcute:share-2-line"
+    icon="ph:share-network"
   >
+    <SettingsCard v-if="!networkSettings.share">
+      <SettingsRow label="Публикация треков выключена">
+        <button type="button" class="action-button enable-service" @click="askEnable('share')">
+          <Icon name="ph:power" :size="16" /> Включить
+        </button>
+      </SettingsRow>
+    </SettingsCard>
+    <template v-else>
     <SettingsCard>
       <SettingsRow
         label="Адрес сайта"
@@ -45,20 +53,14 @@
         </select>
       </SettingsRow>
 
-      <SettingsRow
-        label="Подсказка"
-        description="В меню трека нажми «Поделиться». Выбор можно запомнить прямо в окне."
-      >
-        <span class="text-[12px] text-[color:var(--fg-faint)]">
-          Инструкция: share-server/README.md
-        </span>
-      </SettingsRow>
     </SettingsCard>
+    </template>
   </SettingsSection>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { askEnable, settings as networkSettings, syncPolicy } from "@/lib/network";
+import { onMounted, ref, watch } from "vue";
 import { Notify } from "quasar";
 import SettingsCard from "@/components/settings/SettingsCard.vue";
 import SettingsRow from "@/components/settings/SettingsRow.vue";
@@ -77,17 +79,20 @@ const server = ref("");
 const token = ref("");
 const mode = ref<ShareMode>("ask");
 
-onMounted(() => {
+function refresh() {
   const config = readShareConfig();
   server.value = config.server;
   token.value = config.token;
   mode.value = readShareMode();
-});
+}
+onMounted(refresh);
+watch(() => networkSettings.share, refresh);
 
 function save(): void {
   const normalized = normalizeShareServer(server.value);
   server.value = normalized;
   writeShareConfig({ server: normalized, token: token.value });
+  void syncPolicy();
   Notify.create({ message: "Настройки публикации сохранены" });
 }
 

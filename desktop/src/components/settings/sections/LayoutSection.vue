@@ -3,10 +3,93 @@
     id="settings-layout"
     title="Интерфейс"
     description="Размеры, навигация, боковая панель и секции главной страницы."
-    icon="mingcute:layout-left-line"
+    icon="ph:sidebar"
   >
     <div class="space-y-4">
-      <SettingsCard>
+      <SettingsChoice v-model="panel" :options="[
+        { value: 'sidebar', label: 'Боковая панель' },
+        { value: 'home', label: 'Главное' },
+        { value: 'topbar', label: 'Верхняя панель' },
+        { value: 'sizes', label: 'Размеры и вид' },
+        { value: 'edit', label: 'Кнопки настройки' },
+      ]" />
+      <SettingsCard v-if="panel === 'edit'">
+        <SettingsRow label="Кнопки настройки" description="Выбери, где показывать карандаш. Даже со скрытыми кнопками всё можно изменить в настройках." />
+        <SettingToggle label="На главной" :model-value="ui.settings.showHomeEditButton" @update:model-value="ui.set('showHomeEditButton', $event)" />
+        <SettingToggle label="В боковой панели" :model-value="ui.settings.showSidebarEditButton" @update:model-value="ui.set('showSidebarEditButton', $event)" />
+        <SettingToggle label="В плеере" :model-value="ui.playerZone('edit') !== 'off'" @update:model-value="ui.setPlayerZone('edit', $event ? 'right' : 'off')" />
+      </SettingsCard>
+      <SettingsCard v-if="panel === 'sidebar'">
+        <SettingsRow
+          column
+          label="Боковая панель"
+          description="Меняй ширину, порядок и видимость пунктов."
+        >
+
+          <div class="mt-2 flex flex-wrap items-center gap-3">
+            <button
+              :class="BUTTON_ACCENT_OUTLINE"
+              type="button"
+              @click="startEdit('sidebar')"
+            >
+              <Icon name="ph:sidebar" :size="15" />
+              Настроить на месте
+            </button>
+            <button :class="BUTTON" type="button" @click="resetSidebar">
+              Сбросить
+            </button>
+          </div>
+        </SettingsRow>
+        <SidebarEditor inline />
+      </SettingsCard>
+
+      <SettingsCard v-if="panel === 'home'">
+        <SettingsRow
+          column
+          label="Раздел «Главное»"
+          description="Выбери, что показывать при запуске."
+        >
+
+          <div class="mt-2 flex flex-wrap items-center gap-3">
+            <button
+              :class="BUTTON_ACCENT_OUTLINE"
+              type="button"
+              @click="startEdit('home')"
+            >
+              <Icon name="ph:house" :size="15" />
+              Открыть главное
+            </button>
+            <button :class="BUTTON" type="button" @click="resetHome">
+              Сбросить
+            </button>
+          </div>
+        </SettingsRow>
+        <HomeEditor inline />
+      </SettingsCard>
+      <SettingsCard v-if="panel === 'topbar'">
+        <SettingsRow
+          column
+          label="Верхнее меню"
+          description="Верхняя панель настраивается целиком: логотип, поиск, аккаунт, кнопки окна и ссылки профиля."
+        >
+
+          <div class="mt-2 flex flex-wrap items-center gap-3">
+            <button
+              :class="BUTTON_ACCENT_OUTLINE"
+              type="button"
+              @click="startEdit('topbar')"
+            >
+              <Icon name="ph:layout" :size="15" />
+              Редактировать верхнее меню
+            </button>
+            <button :class="BUTTON" type="button" @click="resetTopbar">
+              Сбросить
+            </button>
+          </div>
+        </SettingsRow>
+      </SettingsCard>
+
+      <SettingsCard v-if="panel === 'sizes'">
         <div class="px-5 pb-2 pt-4">
           <div
             class="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[color:var(--fg-faint)]"
@@ -51,122 +134,16 @@
         </SettingsRow>
       </SettingsCard>
 
-      <SettingsCard>
-        <SettingsRow
-          column
-          label="Боковая панель"
-          description="Навигация настраивается прямо на самой панели: порядок, названия, иконки и скрытые пункты."
-        >
-          <ul class="m-0 flex list-none flex-col gap-2 p-0">
-            <li
-              v-for="step in sidebarSteps"
-              :key="step.icon"
-              class="flex items-center gap-2.5 text-[12.5px] leading-snug text-[color:var(--fg-dim)]"
-            >
-              <Icon
-                :name="step.icon"
-                :size="14"
-                class="flex-none text-[var(--accent)]"
-              />
-              <span>{{ step.text }}</span>
-            </li>
-          </ul>
-
-          <div class="mt-2 flex flex-wrap items-center gap-3">
-            <button
-              :class="BUTTON_ACCENT_OUTLINE"
-              type="button"
-              @click="startEdit('sidebar')"
-            >
-              <Icon name="mingcute:layout-left-line" :size="15" />
-              Редактировать на панели
-            </button>
-            <button :class="BUTTON" type="button" @click="resetSidebar">
-              Сбросить
-            </button>
-          </div>
-        </SettingsRow>
-      </SettingsCard>
-
-      <SettingsCard>
-        <SettingsRow
-          column
-          label="Верхнее меню"
-          description="Верхняя панель настраивается целиком: логотип, поиск, аккаунт, кнопки окна и ссылки профиля."
-        >
-          <ul class="m-0 flex list-none flex-col gap-2 p-0">
-            <li
-              v-for="step in topbarSteps"
-              :key="step.icon"
-              class="flex items-center gap-2.5 text-[12.5px] leading-snug text-[color:var(--fg-dim)]"
-            >
-              <Icon
-                :name="step.icon"
-                :size="14"
-                class="flex-none text-[var(--accent)]"
-              />
-              <span>{{ step.text }}</span>
-            </li>
-          </ul>
-
-          <div class="mt-2 flex flex-wrap items-center gap-3">
-            <button
-              :class="BUTTON_ACCENT_OUTLINE"
-              type="button"
-              @click="startEdit('topbar')"
-            >
-              <Icon name="mingcute:layout-top-line" :size="15" />
-              Редактировать верхнее меню
-            </button>
-            <button :class="BUTTON" type="button" @click="resetTopbar">
-              Сбросить
-            </button>
-          </div>
-        </SettingsRow>
-      </SettingsCard>
-
-      <SettingsCard>
-        <SettingsRow
-          column
-          label="Раздел «Главное»"
-          description="Секции главной страницы настраиваются прямо на ней: порядок, названия и видимость."
-        >
-          <ul class="m-0 flex list-none flex-col gap-2 p-0">
-            <li
-              v-for="step in homeSteps"
-              :key="step.icon"
-              class="flex items-center gap-2.5 text-[12.5px] leading-snug text-[color:var(--fg-dim)]"
-            >
-              <Icon
-                :name="step.icon"
-                :size="14"
-                class="flex-none text-[var(--accent)]"
-              />
-              <span>{{ step.text }}</span>
-            </li>
-          </ul>
-
-          <div class="mt-2 flex flex-wrap items-center gap-3">
-            <button
-              :class="BUTTON_ACCENT_OUTLINE"
-              type="button"
-              @click="startEdit('home')"
-            >
-              <Icon name="mingcute:home-3-line" :size="15" />
-              Редактировать на главной
-            </button>
-            <button :class="BUTTON" type="button" @click="resetHome">
-              Сбросить
-            </button>
-          </div>
-        </SettingsRow>
-      </SettingsCard>
     </div>
   </SettingsSection>
 </template>
 
 <script setup lang="ts">
+import SidebarEditor from "@/components/layout/SidebarEditor.vue";
+import HomeEditor from "@/components/layout/HomeEditor.vue";
+import { ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import SettingToggle from "@/components/settings/SettingToggle.vue";
 import SettingSlider from "@/components/settings/SettingSlider.vue";
 import SettingsCard from "@/components/settings/SettingsCard.vue";
 import SettingsChoice from "@/components/settings/SettingsChoice.vue";
@@ -180,6 +157,7 @@ import type { CoverStyle, Density } from "@/stores/ui/index";
 import { useUiStore } from "@/stores/ui/index";
 
 const ui = useUiStore();
+const panel = ref("sidebar");
 const route = useRoute();
 const router = useRouter();
 
@@ -240,7 +218,7 @@ const sliders: Array<{
     key: "sidebarWidth",
     label: "Ширина боковой панели",
     description: "Навигация и список плейлистов.",
-    min: 200,
+    min: 184,
     max: 320,
     step: 2,
     suffix: " px",
@@ -266,63 +244,6 @@ const coverStyles: Array<{ value: CoverStyle; label: string }> = [
   { value: "square", label: "Строго" },
   { value: "soft", label: "Мягко" },
   { value: "rounded", label: "Круглее" },
-];
-
-const sidebarSteps = [
-  {
-    icon: "mingcute:dots-line",
-    text: "Тяни пункты прямо в панели, чтобы поменять порядок",
-  },
-  {
-    icon: "mingcute:edit-2-line",
-    text: "Карандаш у пункта меняет название и иконку",
-  },
-  {
-    icon: "mingcute:eye-close-line",
-    text: "Глаз скрывает пункт, вернуть его можно там же",
-  },
-  {
-    icon: "mingcute:layout-left-line",
-    text: "Правый край панели тянет её ширину",
-  },
-];
-
-const topbarSteps = [
-  {
-    icon: "mingcute:user-3-line",
-    text: "Меню аккаунта откроется само — правь его на месте",
-  },
-  {
-    icon: "mingcute:dots-line",
-    text: "Тяни ссылки, чтобы поменять их порядок",
-  },
-  {
-    icon: "mingcute:edit-2-line",
-    text: "Карандаш меняет название и иконку ссылки",
-  },
-  {
-    icon: "mingcute:eye-close-line",
-    text: "Глаз скрывает ссылку, ниже её можно вернуть",
-  },
-];
-
-const homeSteps = [
-  {
-    icon: "mingcute:home-3-line",
-    text: "Редактор откроет главную страницу с блоками",
-  },
-  {
-    icon: "mingcute:dots-line",
-    text: "Тяни секции за значок, чтобы поменять порядок",
-  },
-  {
-    icon: "mingcute:edit-2-line",
-    text: "Карандаш меняет заголовок секции",
-  },
-  {
-    icon: "mingcute:eye-close-line",
-    text: "Глаз скрывает секцию, вернуть можно в панели справа",
-  },
 ];
 
 function startEdit(kind: "sidebar" | "topbar" | "home") {

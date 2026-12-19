@@ -1,3 +1,4 @@
+use crate::network::CheckedRequest;
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
@@ -49,7 +50,7 @@ fn open_in_browser(url: &str) {
 
 #[tauri::command]
 pub async fn oauth_device_start(app: AppHandle) -> Result<DeviceInfo, String> {
-    let client = reqwest::Client::new();
+    let client = crate::network::builder().build().expect("HTTP client");
     let resp = client
         .post(DEVICE_CODE_URL)
         .form(&[
@@ -57,7 +58,7 @@ pub async fn oauth_device_start(app: AppHandle) -> Result<DeviceInfo, String> {
             ("device_id", DEVICE_ID),
             ("device_name", DEVICE_NAME),
         ])
-        .send()
+        .send_checked("Данные Яндекс Музыки")
         .await
         .map_err(|e| format!("Сеть недоступна: {e}"))?;
     let data: DeviceCodeResp = resp
@@ -87,7 +88,7 @@ pub async fn oauth_device_start(app: AppHandle) -> Result<DeviceInfo, String> {
     };
 
     tauri::async_runtime::spawn(async move {
-        let client = reqwest::Client::new();
+        let client = crate::network::builder().build().expect("HTTP client");
         let mut interval = poll_interval;
         let mut waited: u64 = 0;
         loop {
@@ -111,7 +112,7 @@ pub async fn oauth_device_start(app: AppHandle) -> Result<DeviceInfo, String> {
                     ("client_id", CLIENT_ID),
                     ("client_secret", CLIENT_SECRET),
                 ])
-                .send()
+                .send_checked("Данные Яндекс Музыки")
                 .await;
             let resp = match resp {
                 Ok(r) => r,

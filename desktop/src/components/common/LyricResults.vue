@@ -7,13 +7,13 @@
     <div v-else-if="loading" class="flex items-center gap-2">
       <q-spinner size="18px" color="primary" /> Ищу совпадения в текстах…
     </div>
-    <div v-else-if="failed" role="alert">
+    <div v-else-if="failed" class="flex flex-wrap items-center gap-3" role="alert">
       Не удалось загрузить тексты.
-      <button class="ml-2 underline" @click="load">Повторить поиск</button>
+      <button type="button" class="action-button" @click="load"><Icon name="ph:arrows-clockwise" :size="16" />Повторить поиск</button>
     </div>
-    <div v-else-if="!rows.length">
+    <div v-else-if="!rows.length" class="flex flex-wrap items-center gap-3">
       Совпадений нет. Попробуй другую строку или более короткую фразу.
-      <button class="ml-2 underline" @click="load">Повторить поиск</button>
+      <button type="button" class="action-button" @click="load"><Icon name="ph:arrows-clockwise" :size="16" />Повторить поиск</button>
     </div>
     <template v-else>
       <h2 class="m-0 mb-3 text-xl tracking-tight font-semibold">Совпадения в текстах</h2>
@@ -26,7 +26,7 @@
             <div class="text-xs text-[var(--fg-dim)] truncate">{{ row.artist }}</div>
           </div>
           <q-spinner v-if="row.status === 'loading'" size="16px" aria-label="Ищу запись" />
-          <button v-else class="text-xs text-[var(--accent)]" @click="emit('catalog', row.artist + ' ' + row.title)">
+          <button v-else type="button" class="action-button" @click="emit('catalog', row.artist + ' ' + row.title)">
             {{ row.status === 'error' ? 'Повторить в каталоге' : 'Найти в Яндекс Музыке' }}
           </button>
         </div>
@@ -45,6 +45,7 @@ import { api } from "@/api/client";
 import type { Track } from "@/api/types";
 import { highlightLine, resolveLines, validLine, type LineResult } from "@/lib/lyricSearch";
 import { usePlayerStore } from "@/stores/player/index";
+import { sourceOrder } from "@/lib/lyricsSource";
 import TrackRow from "./TrackRow.vue";
 
 const props = defineProps<{ query: string }>();
@@ -63,7 +64,7 @@ async function load() {
   loading.value = validLine(props.query);
   if (!loading.value) return;
   try {
-    const hits = await api.searchLine(props.query);
+    const hits = await api.searchLine(props.query,sourceOrder("auto"));
     if (!current()) return;
     rows.value = hits.map(hit => ({
       ...hit,

@@ -104,7 +104,7 @@
           >
             <div class="!rounded-[var(--art-radius)] w-[36px] h-[36px] rounded-[var(--radius-control)] flex-none overflow-hidden bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block" @click="playAll(i)">
               <img v-if="item.cover_url" :src="item.cover_url" loading="lazy" />
-              <Icon v-else name="mingcute:music-line" :size="15" class="text-[color:var(--fg-faint)]" />
+              <Icon v-else name="ph:music-note" :size="15" class="text-[color:var(--fg-faint)]" />
             </div>
             <div class="min-w-0 flex-1 min-w-[0]"  @click="playAll(i)">
               <div class="truncate text-[calc(13px*var(--text-scale,1))]"><TrackTitle :track="item" /></div>
@@ -128,7 +128,7 @@
                     v-close-popup
                     @click="openSource(src, item.id)"
                   >
-                    <Icon name="mingcute:playlist-2-line" :size="16" />
+                    <Icon name="ph:playlist" :size="16" />
                     <span class="truncate">Открыть: {{ src }}</span>
                   </div>
                 </div>
@@ -139,7 +139,7 @@
               {{ formatDuration(item.duration_ms || 0) }}
             </span>
             <div class="flex items-center justify-center text-[color:var(--fg-faint)] cursor-pointer p-0 border-0 appearance-none transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] w-[30px] h-[30px] rounded-[var(--radius-control)]">
-              <Icon name="mingcute:more-2-fill" :size="17" />
+              <Icon name="ph:dots-three-vertical-bold" :size="17" />
               <TrackMenu :track="item" />
             </div>
             <TrackMenu :context-menu="true" :track="item" />

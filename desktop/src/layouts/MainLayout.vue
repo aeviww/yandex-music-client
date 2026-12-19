@@ -4,7 +4,8 @@
     class="bg-[var(--bg)] [--page-title:calc(clamp(23px,2.1vw,30px)*var(--text-scale))] [--section-title:calc(17px*var(--text-scale))] [--release-title:calc(clamp(24px,2.6vw,36px)*var(--text-scale))]"
   >
     <q-header
-      v-if="!panels.hidden && !panels.mini && ui.settings.topbarVisible"
+      :inert="preview || undefined"
+      v-if="showLayout && ui.settings.topbarVisible"
       class="border-0 border-solid !bg-[var(--topbar-bg)] !text-[color:var(--fg)] !fixed !shadow-none pt-[5px] transition-[background,border-color] duration-200"
       :class="[
         !homeMode ? '!border-b !border-[color:var(--line)]' : '!border-b-0',
@@ -33,7 +34,7 @@
               class="flex h-8 w-full items-center gap-2.5 px-3 rounded-[var(--radius)] border border-solid border-[color:var(--line)] bg-[var(--surface)] transition-colors hover:bg-[var(--surface-2)] focus-within:border-[color:var(--accent)]"
             >
               <Icon
-                name="mingcute:search-2-line"
+                name="ph:magnifying-glass"
                 :size="15"
                 class="text-[color:var(--fg-faint)]"
               />
@@ -50,7 +51,7 @@
                 class="flex w-[22px] h-[22px] flex-none items-center justify-center rounded-[calc(var(--radius)*0.5)] text-[color:var(--fg-faint)] cursor-pointer transition-[background,color] duration-200 ease-out hover:bg-[var(--hover)] hover:text-[color:var(--fg)] p-0 border-0 appearance-none"
                 @click="clearSearchQuery"
               >
-                <Icon name="mingcute:close-line" :size="13" />
+                <Icon name="ph:x" :size="13" />
               </div>
             </div>
 
@@ -73,7 +74,7 @@
                   @mousedown.prevent="pickSuggestion(hint)"
                 >
                   <Icon
-                    name="mingcute:search-2-line"
+                    name="ph:magnifying-glass"
                     :size="14"
                     class="text-[color:var(--fg-faint)]"
                   />
@@ -109,7 +110,7 @@
           <span v-if="ui.settings.topbarAccountName" class="min-w-0 max-w-[98px] truncate text-[color:var(--fg)] font-semibold !text-[calc(13px*var(--text-scale,1))]">{{
             accountName
           }}</span>
-          <Icon name="mingcute:down-line" :size="13" class="flex-none text-[color:var(--fg-faint)]" />
+          <Icon name="ph:caret-down" :size="13" class="flex-none text-[color:var(--fg-faint)]" />
           <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
             v-model="profileMenuOpen"
             :offset="[0, 6]"
@@ -168,7 +169,7 @@
               >
                 <Icon
                   v-if="topbarEditMode"
-                  name="mingcute:dots-line"
+                  name="ph:dots-six-vertical"
                   :size="14"
                 />
                 <Icon :name="link.icon" :size="17" />
@@ -183,7 +184,7 @@
                     title="Переименовать или сменить иконку"
                     @click.stop="openTopbarDialog(link.id)"
                   >
-                    <Icon name="mingcute:edit-2-line" :size="13" />
+                    <Icon name="ph:note-pencil" :size="13" />
                   </button>
                   <button
                     v-if="!link.locked"
@@ -192,7 +193,7 @@
                     title="Скрыть ссылку"
                     @click.stop="ui.toggleTopbarLink(link.id)"
                   >
-                    <Icon name="mingcute:eye-close-line" :size="13" />
+                    <Icon name="ph:eye-slash" :size="13" />
                   </button>
                 </span>
               </div>
@@ -204,7 +205,7 @@
                 <div
                   class="mb-[4px] flex items-center gap-[4px] text-[10px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]"
                 >
-                  <Icon name="mingcute:eye-close-line" :size="11" />
+                  <Icon name="ph:eye-slash" :size="11" />
                   Скрытые ссылки
                 </div>
                 <div class="flex min-h-[22px] flex-wrap items-center gap-[4px]">
@@ -231,7 +232,7 @@
               <div class="h-[1px] mx-[6px] my-[4px] bg-[var(--line)]" />
 
               <div class="flex items-center gap-[8px] h-[32px] px-[8px] py-0 rounded-[calc(var(--radius)*0.75)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap transition-[background,color] duration-100 hover:bg-[var(--hover)] hover:text-[color:#f87171] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:#f87171] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis select-none [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis" v-close-popup @click="doLogout">
-                <Icon name="mingcute:exit-line" :size="17" />
+                <Icon name="ph:sign-out" :size="17" />
                 <span>Выйти из аккаунта</span>
               </div>
 
@@ -278,17 +279,17 @@
     </q-header>
 
     <button
-      v-if="!panels.hidden && !panels.mini && !ui.settings.topbarVisible"
+      v-if="!preview && showLayout && !ui.settings.topbarVisible"
       type="button"
       class="fixed right-2 top-[13px] z-[2500] grid h-[26px] w-[26px] place-items-center rounded-[var(--radius-control)] border border-solid border-[var(--line)] bg-[var(--surface)] text-[color:var(--fg-faint)] opacity-60 cursor-pointer transition-[opacity,color,background] duration-150 hover:opacity-100 hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
       title="Показать верхнюю панель"
       @click="ui.set('topbarVisible', true)"
     >
-      <Icon name="mingcute:layout-top-line" :size="14" />
+      <Icon name="ph:layout" :size="14" />
     </button>
 
     <q-drawer
-      v-if="!panels.hidden && !panels.mini"
+      v-if="showLayout"
       :model-value="true"
       show-if-above
       side="left"
@@ -307,11 +308,12 @@
         <div
           v-if="sidebarEditMode"
           class="absolute top-0 right-0 z-[22] h-full w-[6px] cursor-ew-resize bg-[color-mix(in_srgb,var(--accent)_55%,transparent)]"
-          title="Тяни влево или вправо — ширина боковой панели"
+          title="Изменить ширину боковой панели"
           @pointerdown.stop="startChromeResize($event)"
           @contextmenu.prevent
         />
         <div
+          :inert="preview || undefined"
           @mousedown="startWindowDrag" @dblclick="toggleWindowMaximize"
           class="flex items-center gap-1.5 h-[calc(var(--topbar-height)+5px)] pt-[5px] px-3.5 flex-none text-[18px] font-bold tracking-[-0.045em] whitespace-nowrap"
           :class="
@@ -328,10 +330,32 @@
             class="h-[var(--topbar-logo,24px)] w-[var(--topbar-logo,24px)] select-none rounded-[calc(var(--radius)*0.5)]"
           />
           <span v-if="ui.settings.topbarLogoText">mashiro<span class="ml-1 align-top text-[13px] font-medium tracking-normal text-[color:var(--fg-dim)]">β</span></span>
-          <button type="button" class="ml-auto grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] border-0 bg-transparent text-[color:var(--fg-dim)] transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)]" aria-label="Настройки" @mousedown.stop @dblclick.stop @click="router.push('/settings')">
-            <Icon name="mingcute:settings-6-line" :size="17" />
-            <q-tooltip>Настройки</q-tooltip>
-          </button>
+          <div class="ml-auto flex items-center gap-0.5">
+            <button
+              type="button"
+              class="grid size-7 shrink-0 place-items-center rounded-[var(--radius-control)] border-0 bg-transparent p-0 text-[color:var(--fg-dim)] cursor-pointer transition-[background,color,opacity] duration-150 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-35 disabled:pointer-events-none"
+              :disabled="!canGoBack"
+              aria-label="Назад"
+              @mousedown.stop
+              @dblclick.stop
+              @click="goBack"
+            >
+              <Icon name="ph:arrow-left" :size="17" />
+              <q-tooltip>Назад</q-tooltip>
+            </button>
+            <button
+              type="button"
+              class="grid size-7 shrink-0 place-items-center rounded-[var(--radius-control)] border-0 bg-transparent p-0 text-[color:var(--fg-dim)] cursor-pointer transition-[background,color,opacity] duration-150 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-35 disabled:pointer-events-none"
+              :disabled="!canGoForward"
+              aria-label="Вперёд"
+              @mousedown.stop
+              @dblclick.stop
+              @click="goForward"
+            >
+              <Icon name="ph:arrow-right" :size="17" />
+              <q-tooltip>Вперёд</q-tooltip>
+            </button>
+          </div>
         </div>
 
         <div class="pt-1 pb-2 max-h-[48%] overflow-y-auto">
@@ -369,7 +393,7 @@
           >
             <Icon
               v-if="sidebarEditMode"
-              name="mingcute:dots-line"
+              name="ph:dots-six-vertical"
               :size="13"
               class="flex-none text-[color:var(--fg-faint)]"
             />
@@ -385,7 +409,7 @@
                 title="Переименовать или сменить иконку"
                 @click.stop="openSidebarDialog(item.id)"
               >
-                <Icon name="mingcute:edit-2-line" :size="13" />
+                <Icon name="ph:note-pencil" :size="13" />
               </button>
               <button
                 v-if="!item.locked"
@@ -394,7 +418,7 @@
                 title="Скрыть пункт"
                 @click.stop="ui.toggleSidebarItem(item.id)"
               >
-                <Icon name="mingcute:eye-close-line" :size="13" />
+                <Icon name="ph:eye-slash" :size="13" />
               </button>
             </span>
           </div>
@@ -406,7 +430,7 @@
             <div
               class="mb-[4px] flex items-center gap-[4px] text-[10px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]"
             >
-              <Icon name="mingcute:eye-close-line" :size="11" />
+              <Icon name="ph:eye-slash" :size="11" />
               Скрытые
             </div>
             <div class="flex min-h-[22px] flex-wrap items-center gap-[4px]">
@@ -438,7 +462,7 @@
           }}</span>
         </div>
 
-        <q-scroll-area class="min-h-0 flex-1">
+        <q-scroll-area :inert="preview || undefined" class="min-h-0 flex-1">
           <div
             v-for="pl in sidebarPlaylists"
             :key="pl.kind"
@@ -461,7 +485,7 @@
               />
               <Icon
                 v-else
-                name="mingcute:playlist-2-line"
+                name="ph:playlist"
                 :size="14"
                 class="text-[color:var(--fg-faint)]"
               />
@@ -471,7 +495,7 @@
             </div>
             <Icon
               v-if="library.isPinned(pl.kind)"
-              name="mingcute:pin-2-line"
+              name="ph:push-pin"
               :size="13"
               class="text-[color:var(--fg-faint)]"
             />
@@ -487,8 +511,8 @@
                   <Icon
                     :name="
                       library.isPinned(pl.kind)
-                        ? 'gravity-ui:pin-slash'
-                        : 'mingcute:pin-2-line'
+                        ? 'ph:push-pin-slash'
+                        : 'ph:push-pin'
                     "
                     :size="17"
                   />
@@ -501,7 +525,7 @@
                   v-close-popup
                   @click="sidebarEditMode ? undefined : router.push(`/playlists/${pl.kind}`)"
                 >
-                  <Icon name="mingcute:playlist-2-line" :size="17" />
+                  <Icon name="ph:playlist" :size="17" />
                   <span>Открыть плейлист</span>
                 </div>
                 <div class="h-[1px] mx-[6px] my-[4px] bg-[var(--line)]" />
@@ -513,8 +537,8 @@
                   <Icon
                     :name="
                       library.isHidden(pl.kind)
-                        ? 'mingcute:eye-2-line'
-                        : 'mingcute:eye-close-line'
+                        ? 'ph:eye'
+                        : 'ph:eye-slash'
                     "
                     :size="17"
                   />
@@ -538,7 +562,7 @@
                 class="inline-flex items-center flex-none transition-transform duration-150"
                 :class="{ 'rotate-90': showHidden }"
               >
-                <Icon name="mingcute:right-line" :size="12" />
+                <Icon name="ph:caret-right" :size="12" />
               </span>
               <span class="flex-1">Скрытые</span>
               <span
@@ -569,7 +593,7 @@
                 />
                 <Icon
                   v-else
-                  name="mingcute:playlist-2-line"
+                  name="ph:playlist"
                   :size="14"
                   class="text-[color:var(--fg-faint)]"
                 />
@@ -583,7 +607,7 @@
                 title="Вернуть в коллекцию"
                 @click.stop="library.toggleHidden(pl.kind)"
               >
-                <Icon name="mingcute:eye-2-line" :size="14" />
+                <Icon name="ph:eye" :size="14" />
               </button>
             </div>
           </template>
@@ -599,10 +623,11 @@
     </q-drawer>
 
     <q-drawer
-      v-if="!panels.hidden && !panels.mini"
+      v-if="showLayout"
       v-model="rightPanel"
       @hide="queueMounted = rightPanel"
       :overlay="$q.screen.width < 1200"
+      :inert="preview || undefined"
       side="right"
       :width="300"
       :breakpoint="0"
@@ -629,7 +654,7 @@
               v-if="player.current.cover_url"
               :src="player.current.cover_url"
             />
-            <Icon v-else name="mingcute:music-line" :size="30" class="text-[color:var(--fg-faint)]" />
+            <Icon v-else name="ph:music-note" :size="30" class="text-[color:var(--fg-faint)]" />
           </div>
           <div class="mt-4 text-[calc(15px*var(--text-scale,1))] font-semibold truncate">
             <TrackTitle :track="player.current" />
@@ -664,7 +689,7 @@
             title="Пролистать к текущему треку"
             @click="locateCurrent"
           >
-            <Icon name="mingcute:playlist-2-line" :size="13" />
+            <Icon name="ph:playlist" :size="13" />
           </button>
         </div>
 
@@ -698,7 +723,7 @@
               />
               <Icon
                 v-else
-                name="mingcute:music-line"
+                name="ph:music-note"
                 :size="14"
                 class="text-[color:var(--fg-faint)]"
               />
@@ -721,7 +746,7 @@
             <Icon
               v-if="index === player.index"
               :name="
-                player.isPlaying ? 'mingcute:pause-fill' : 'mingcute:play-fill'
+                player.isPlaying ? 'ph:pause-fill' : 'ph:play-fill'
               "
               :size="13"
               class="text-[color:var(--accent)] flex-none"
@@ -736,13 +761,14 @@
     </q-drawer>
 
     <q-page-container
-      v-if="!panels.hidden && !panels.mini"
+      :inert="preview || undefined"
+      v-if="showLayout"
       class="relative"
     >
       <PanelTransition>
         <div v-if="auth.reconnecting" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-[var(--surface-2)] shadow-lg text-sm" role="status">
           {{ auth.error || "Подключаемся к Яндекс Музыке…" }}
-          <button v-if="!auth.loading" class="ml-2 underline" @click="auth.fetchProfile()">Повторить</button>
+          <button v-if="!auth.loading" type="button" class="action-button ml-2" @click="auth.fetchProfile()"><Icon name="ph:arrows-clockwise" :size="16" />Повторить</button>
         </div>
       </PanelTransition>
       <PanelTransition>
@@ -754,7 +780,8 @@
           <button :disabled="library.recovering" @click="library.rememberChange(library.pendingChanges[0].kind)">Забыть</button>
         </div>
       </PanelTransition>
-      <router-view v-slot="{ Component, route: current }">
+      <slot v-if="preview" />
+      <router-view v-else v-slot="{ Component, route: current }">
         <Transition enter-active-class="transition-[opacity,transform] duration-[240ms] ease-out" leave-active-class="pointer-events-none transition-[opacity,transform] duration-150 ease-in" enter-from-class="opacity-0 translate-y-1" leave-to-class="opacity-0 -translate-y-0.5" mode="out-in">
           <component :is="Component" :key="current.fullPath + (current.name === 'local' ? '' : auth.profile?.uid ?? 0)" />
         </Transition>
@@ -767,66 +794,69 @@
       </PanelTransition>
     </q-page-container>
 
-    <div v-if="panels.hidden" class="flex items-center justify-center h-screen text-[color:var(--fg-faint)] text-[13px]">Играет в фоновом режиме</div>
+    <div v-if="!preview && panels.hidden" class="flex items-center justify-center h-screen text-[color:var(--fg-faint)] text-[13px]">Играет в фоновом режиме</div>
 
     <q-footer
-      v-if="!panels.hidden && !panels.mini"
+      :inert="preview || undefined"
+      v-if="showLayout"
       :class="ui.settings.playerEditMode ? '!z-[2600]' : ''"
       class="border-0 !bg-[var(--player-bg)] !text-[color:var(--fg)] border-t border-solid border-[color:var(--line)]"
     >
-      <PlayerBar />
+      <PlayerBar :preview="preview" />
     </q-footer>
 
-    <MiniPlayer v-if="panels.mini && !panels.hidden" />
+      <NavItemEditDialog v-if="!preview || editSidebar"
+        v-model="navDialogOpen"
+        title="Пункт боковой панели"
+        :default-label="editingNav?.label || ''"
+        :current-label="
+          editingNavId ? ui.settings.sidebarLabels?.[editingNavId] || '' : ''
+        "
+        :default-icon="editingNav?.icon || 'ph:dots-six-vertical'"
+        :current-icon="
+          editingNavId ? ui.settings.sidebarIcons?.[editingNavId] || '' : ''
+        "
+        :can-edit-icon="true"
+        :can-edit-label="true"
+        @save="saveSidebarDialog"
+      />
+    <template v-if="!preview">
+      <MiniPlayer v-if="panels.mini && !panels.hidden" />
 
-    <NeuroPlayer />
+      <NeuroPlayer />
 
-    <TogetherDock />
-    <FullscreenPlayer />
-    <TrackLyricsDialog />
-    <TrailerDialog />
-    <QuickSearch ref="quick" />
-    <ShareTrackDialog />
-    <AppDialog />
-    <NavItemEditDialog
-      v-model="navDialogOpen"
-      title="Пункт боковой панели"
-      :default-label="editingNav?.label || ''"
-      :current-label="
-        editingNavId ? ui.settings.sidebarLabels?.[editingNavId] || '' : ''
-      "
-      :default-icon="editingNav?.icon || 'mingcute:dots-line'"
-      :current-icon="
-        editingNavId ? ui.settings.sidebarIcons?.[editingNavId] || '' : ''
-      "
-      :can-edit-icon="true"
-      :can-edit-label="true"
-      @save="saveSidebarDialog"
-    />
-    <NavItemEditDialog
-      v-model="topbarDialogOpen"
-      title="Ссылка верхнего меню"
-      :default-label="editingTopbar?.label || ''"
-      :current-label="
-        editingTopbarId ? ui.settings.topbarLabels?.[editingTopbarId] || '' : ''
-      "
-      :default-icon="editingTopbar?.icon || 'mingcute:dots-line'"
-      :current-icon="
-        editingTopbarId ? ui.settings.topbarIcons?.[editingTopbarId] || '' : ''
-      "
-      :can-edit-icon="true"
-      :can-edit-label="true"
-      @save="saveTopbarDialog"
-    />
-    <PanelTransition>
-      <SidebarEditor v-if="sidebarEditMode" />
-    </PanelTransition>
-    <PanelTransition>
-      <TopbarEditor v-if="topbarEditMode" />
-    </PanelTransition>
-    <PanelTransition>
-      <HomeEditor v-if="homeEditMode" />
-    </PanelTransition>
+      <TogetherDock />
+      <FullscreenPlayer />
+      <TrackLyricsDialog />
+      <TrailerDialog />
+      <QuickSearch ref="quick" />
+      <ShareTrackDialog />
+      <AppDialog />
+      <NavItemEditDialog
+        v-model="topbarDialogOpen"
+        title="Ссылка верхнего меню"
+        :default-label="editingTopbar?.label || ''"
+        :current-label="
+          editingTopbarId ? ui.settings.topbarLabels?.[editingTopbarId] || '' : ''
+        "
+        :default-icon="editingTopbar?.icon || 'ph:dots-six-vertical'"
+        :current-icon="
+          editingTopbarId ? ui.settings.topbarIcons?.[editingTopbarId] || '' : ''
+        "
+        :can-edit-icon="true"
+        :can-edit-label="true"
+        @save="saveTopbarDialog"
+      />
+      <PanelTransition>
+        <SidebarEditor v-if="sidebarEditMode" />
+      </PanelTransition>
+      <PanelTransition>
+        <TopbarEditor v-if="topbarEditMode" />
+      </PanelTransition>
+      <PanelTransition>
+        <HomeEditor v-if="homeEditMode" />
+      </PanelTransition>
+    </template>
   </q-layout>
 </template>
 
@@ -886,14 +916,43 @@ import type { NavItemId, TopbarLinkId } from "@/stores/ui/index";
 import { ALL_NAV_ITEMS, ALL_PROFILE_LINKS } from "@/constants/navigation";
 import { api } from "@/api/client";
 
+const props = defineProps<{ preview?: boolean; editSidebar?: boolean; previewScale?: number }>();
 const route = useRoute();
 const router = useRouter();
-const homeMode = computed(() => route.path === "/");
+const homeMode = computed(() => props.preview || route.path === "/");
+
+const canGoBack = ref(false);
+const canGoForward = ref(false);
+
+function syncHistoryNav() {
+  const state = window.history.state as
+    | { back?: unknown; forward?: unknown }
+    | null;
+  canGoBack.value = state?.back != null;
+  canGoForward.value = state?.forward != null;
+}
+
+function goBack() {
+  if (canGoBack.value) router.back();
+}
+
+function goForward() {
+  if (canGoForward.value) router.forward();
+}
+
+watch(
+  () => route.fullPath,
+  () => {
+    void nextTick(syncHistoryNav);
+  },
+  { immediate: true },
+);
 const auth = useAuthStore();
 const player = usePlayerStore();
 const library = useLibraryStore();
 const ui = useUiStore();
 const panels = usePanelsStore();
+const showLayout = computed(() => props.preview || (!panels.hidden && !panels.mini));
 const hotkeys = useHotkeysStore();
 
 const avatarError = ref(false);
@@ -1054,6 +1113,7 @@ let queueAuto = false;
 watch(
   () => route.path,
   (to, from) => {
+    if (props.preview) return;
     const onSettings = to.startsWith("/settings");
     const wasSettings = (from ?? "").startsWith("/settings");
     if (onSettings === wasSettings) return;
@@ -1106,7 +1166,7 @@ watch(
   },
 );
 
-const lyricsVisible = computed(() => player.showLyrics && !!player.current);
+const lyricsVisible = computed(() => !props.preview && player.showLyrics && !!player.current);
 
 
 
@@ -1124,7 +1184,7 @@ const nav = computed(() =>
     .filter((x): x is NonNullable<typeof x> => Boolean(x)),
 );
 
-const sidebarEditMode = computed(() => ui.settings.sidebarEditMode);
+const sidebarEditMode = computed(() => props.preview ? props.editSidebar : ui.settings.sidebarEditMode);
 const topbarEditMode = computed(() => ui.settings.topbarEditMode);
 const homeEditMode = computed(() => ui.settings.homeEditMode);
 
@@ -1146,7 +1206,7 @@ const sidebarDragId = ref<NavItemId | null>(null);
 const sidebarOver = ref<{ id: NavItemId; after: boolean } | null>(null);
 
 function startSidebarDrag(id: NavItemId, event: DragEvent) {
-  if (!ui.settings.sidebarEditMode) {
+  if (!sidebarEditMode.value) {
     event.preventDefault();
     return;
   }
@@ -1266,8 +1326,8 @@ function startChromeResize(event: PointerEvent) {
   const startWidth = ui.settings.sidebarWidth;
   const move = (e: PointerEvent) => {
     const next = Math.max(
-      200,
-      Math.min(320, Math.round(startWidth + e.clientX - startX)),
+      184,
+      Math.min(320, Math.round(startWidth + (e.clientX - startX) / (props.previewScale || 1))),
     );
     if (next !== ui.settings.sidebarWidth) ui.set("sidebarWidth", next);
   };
@@ -1368,80 +1428,83 @@ const hotkeyHandlers = {
   queue: () => panels.toggleQueue(),
 };
 
-watch(() => auth.profile?.uid, (uid) => {
-  if (uid) {
-    void library.init();
-    if (player.pendingResume && ui.settings.resumeAutoplay) void player.toggle();
-  }
-});
-
-onMounted(() => {
-  hotkeys.load();
-  bindLocalHotkeys((signature) => hotkeys.resolve(signature), hotkeyHandlers);
-  void bindGlobalHotkeyEvents(hotkeyHandlers);
-  void hotkeys.applyGlobal();
-  if (auth.profile) void library.init();
-  void setCloseToTray(ui.settings.minimizeToTray);
-  if (ui.settings.resumeLastSession) {
-    void player.restoreSession(ui.settings.resumeAutoplay, !auth.profile);
-  }
-  void bindTrayEvents({
-    onToggle: () => player.toggle(),
-    onNext: () => {
-      void player.next(false);
-    },
-    onPrev: () => {
-      void player.prev();
-    },
-    onLike: () => {
-      void player.like();
-    },
-    onHidden: () => {
-      panels.queueOpen = false;
-      panels.hidden = true;
-      player.releaseMemory();
-    },
-    onShown: () => {
-      panels.hidden = false;
-    },
+// Only the primary window owns playback, shortcuts, tray bindings and routing effects.
+if (!props.preview) {
+  watch(() => auth.profile?.uid, (uid) => {
+    if (uid) {
+      void library.init();
+      if (player.pendingResume && ui.settings.resumeAutoplay) void player.toggle();
+    }
   });
-});
 
-watch(
-  () => ui.settings,
-  () => {
-    ui.apply();
-    void player.syncPresence();
+  onMounted(() => {
+    hotkeys.load();
+    bindLocalHotkeys((signature) => hotkeys.resolve(signature), hotkeyHandlers);
+    void bindGlobalHotkeyEvents(hotkeyHandlers);
+    void hotkeys.applyGlobal();
+    if (auth.profile) void library.init();
     void setCloseToTray(ui.settings.minimizeToTray);
-  },
-  { deep: true, immediate: true },
-);
+    if (ui.settings.resumeLastSession) {
+      void player.restoreSession(ui.settings.resumeAutoplay, !auth.profile);
+    }
+    void bindTrayEvents({
+      onToggle: () => player.toggle(),
+      onNext: () => {
+        void player.next(false);
+      },
+      onPrev: () => {
+        void player.prev();
+      },
+      onLike: () => {
+        void player.like();
+      },
+      onHidden: () => {
+        panels.queueOpen = false;
+        panels.hidden = true;
+        player.releaseMemory();
+      },
+      onShown: () => {
+        panels.hidden = false;
+      },
+    });
+  });
 
-function onWindowFocus() {
-  releaseStuckPointer();
+  watch(
+    () => ui.settings,
+    () => {
+      ui.apply();
+      void player.syncPresence();
+      void setCloseToTray(ui.settings.minimizeToTray);
+    },
+    { deep: true, immediate: true },
+  );
+
+  function onWindowFocus() {
+    releaseStuckPointer();
+  }
+
+  watch(
+    () => route.fullPath,
+    () => {
+      player.closeLyrics();
+      trackLyricsDialog.open = false;
+      if (trailerDialog.open) player.stopPreview();
+      trailerDialog.open = false;
+      document.documentElement.dataset.route = route.path.startsWith("/settings")
+        ? "settings"
+        : route.path.replace(/^\//, "").split("/")[0] || "home";
+    },
+    { immediate: true },
+  );
+
+  window.addEventListener("focus", onWindowFocus);
+
+  onBeforeUnmount(() => {
+    clearTimeout(suggestTimer);
+    clearTimeout(blurTimer);
+    window.removeEventListener("focus", onWindowFocus);
+    unbindLocalHotkeys();
+    unbindGlobalHotkeyEvents();
+  });
 }
-
-watch(
-  () => route.fullPath,
-  () => {
-    player.closeLyrics();
-    trackLyricsDialog.open = false;
-    if (trailerDialog.open) player.stopPreview();
-    trailerDialog.open = false;
-    document.documentElement.dataset.route = route.path.startsWith("/settings")
-      ? "settings"
-      : route.path.replace(/^\//, "").split("/")[0] || "home";
-  },
-  { immediate: true },
-);
-
-window.addEventListener("focus", onWindowFocus);
-
-onBeforeUnmount(() => {
-  clearTimeout(suggestTimer);
-  clearTimeout(blurTimer);
-  window.removeEventListener("focus", onWindowFocus);
-  unbindLocalHotkeys();
-  unbindGlobalHotkeyEvents();
-});
 </script>

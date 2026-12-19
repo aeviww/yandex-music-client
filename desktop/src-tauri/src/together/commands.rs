@@ -69,6 +69,7 @@ pub fn together_host(
 ) -> Result<TogetherStatus, String> {
     shutdown(&app);
 
+    crate::network::enabled(true)?;
     let port = port.unwrap_or(DEFAULT_PORT);
     tlog(&app, "host", &format!("создаём комнату на порту {port}"));
 
@@ -110,13 +111,15 @@ pub fn together_host(
 }
 
 #[tauri::command]
-pub fn together_join(
+pub async fn together_join(
     app: AppHandle,
     address: String,
     nick: String,
 ) -> Result<TogetherStatus, String> {
     tlog(&app, "guest", &format!("запрошено подключение к {address}"));
 
+    crate::network::enabled(true)?;
+    crate::network::network_access(format!("tcp://{}", address.trim()), "Вход в комнату".into()).await?;
     let target = normalize_address(&address)?;
 
     shutdown(&app);

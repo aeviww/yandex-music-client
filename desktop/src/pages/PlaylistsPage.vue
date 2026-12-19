@@ -6,7 +6,7 @@
           <div class="text-[length:var(--page-title)] font-semibold tracking-[-0.045em] leading-[1.12]">Коллекция</div>
           <div class="min-w-0 flex-1" />
           <button class="inline-flex h-8 items-center justify-center px-4 py-0 border-0 rounded-[var(--radius-control)] !bg-[var(--accent)] text-[color:var(--on-accent)] cursor-pointer text-[calc(12px*var(--text-scale,1))] font-medium gap-[7px] select-none transition-opacity duration-200 ease-out hover:opacity-[0.85] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none" type="button" @click="createPlaylist">
-            <Icon name="mingcute:add-line" :size="15" />
+            <Icon name="ph:plus" :size="15" />
             <span>Новый плейлист</span>
           </button>
         </div>
@@ -30,14 +30,14 @@
                   v-if="pl.cover_url"
                   :src="pl.cover_url"
                 />
-                <Icon v-else name="mingcute:playlist-2-line" :size="26" class="text-[color:var(--fg-faint)]" />
+                <Icon v-else name="ph:playlist" :size="26" class="text-[color:var(--fg-faint)]" />
                 <button
                   class="absolute right-[8px] bottom-[8px] flex w-[40px] h-[40px] items-center justify-center p-0 border-0 rounded-full bg-[var(--accent)] text-[color:var(--on-accent)] cursor-pointer opacity-0 translate-y-[6px] transition-[opacity,transform,background] duration-[160ms,300ms,150ms] ease-[ease,cubic-bezier(0.34,1.56,0.64,1),ease] hover:bg-[color-mix(in_srgb,var(--accent)_88%,white)] active:scale-[0.88] group-hover/card:opacity-100 group-hover/card:translate-y-0"
                   type="button"
                   title="Слушать плейлист"
                   @click.stop="playPlaylist(pl)"
                 >
-                  <Icon name="mingcute:play-fill" :size="18" />
+                  <Icon name="ph:play-fill" :size="18" />
                 </button>
               </div>
               <div class="flex items-center flex-nowrap mt-2 gap-[6px]">
@@ -48,7 +48,7 @@
                   @click.stop="library.togglePin(pl.kind)"
                 >
                   <Icon
-                    :name="library.isPinned(pl.kind) ? 'gravity-ui:pin-slash' : 'mingcute:pin-2-line'"
+                    :name="library.isPinned(pl.kind) ? 'ph:push-pin-slash' : 'ph:push-pin'"
                     :size="14"
                   />
                   <q-tooltip>{{
@@ -68,7 +68,7 @@
                     @click="library.togglePin(pl.kind)"
                   >
                     <Icon
-                      :name="library.isPinned(pl.kind) ? 'gravity-ui:pin-slash' : 'mingcute:pin-2-line'"
+                      :name="library.isPinned(pl.kind) ? 'ph:push-pin-slash' : 'ph:push-pin'"
                       :size="17"
                     />
                     <span>{{
@@ -80,7 +80,7 @@
                     v-close-popup
                     @click="router.push(`/playlists/${pl.kind}`)"
                   >
-                    <Icon name="mingcute:playlist-2-line" :size="17" />
+                    <Icon name="ph:playlist" :size="17" />
                     <span>Открыть плейлист</span>
                   </div>
                   <div
@@ -88,11 +88,11 @@
                     v-close-popup
                     @click="playPlaylistWave(pl)"
                   >
-                    <Icon name="mingcute:wave-line" :size="17" />
+                    <Icon name="ph:waves" :size="17" />
                     <span>Волна по плейлисту</span>
                   </div>
                   <div class="h-[1px] mx-[6px] my-[4px] bg-[var(--line)]" />
-                  <div class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis" v-close-popup @click="rename(pl)">                    <Icon name="mingcute:pencil-line" :size="17" />
+                  <div class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis" v-close-popup @click="rename(pl)">                    <Icon name="ph:pencil" :size="17" />
                     <span>Переименовать</span>
                   </div>
                   <div
@@ -100,11 +100,11 @@
                     v-close-popup
                     @click="copyPlaylistLink(pl)"
                   >
-                    <Icon name="mingcute:share-2-line" :size="17" />
+                    <Icon name="ph:share-network" :size="17" />
                     <span>Скопировать ссылку</span>
                   </div>
                   <div class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis" v-close-popup @click="share(pl, true)">
-                    <Icon name="mingcute:share-2-line" :size="17" />
+                    <Icon name="ph:share-network" :size="17" />
                     <span>Сделать публичным</span>
                   </div>
                   <div
@@ -112,7 +112,7 @@
                     v-close-popup
                     @click="share(pl, false)"
                   >
-                    <Icon name="mingcute:user-2-line" :size="17" />
+                    <Icon name="ph:users-three" :size="17" />
                     <span>Сделать личным</span>
                   </div>
                   <div class="h-[1px] mx-[6px] my-[4px] bg-[var(--line)]" />
@@ -122,7 +122,7 @@
                     @click="library.toggleHidden(pl.kind)"
                   >
                     <Icon
-                      :name="library.isHidden(pl.kind) ? 'mingcute:eye-2-line' : 'mingcute:eye-close-line'"
+                      :name="library.isHidden(pl.kind) ? 'ph:eye' : 'ph:eye-slash'"
                       :size="17"
                     />
                     <span>{{
@@ -132,7 +132,7 @@
                     }}</span>
                   </div>
                   <div class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis" v-close-popup @click="clearTracks(pl)">
-                    <Icon name="mingcute:filter-line" :size="17" />
+                    <Icon name="ph:funnel-simple" :size="17" />
                     <span>Очистить треки</span>
                   </div>
                   <div
@@ -140,7 +140,7 @@
                     v-close-popup
                     @click="removePlaylist(pl)"
                   >
-                    <Icon name="mingcute:delete-2-line" :size="17" />
+                    <Icon name="ph:trash" :size="17" />
                     <span>Удалить плейлист</span>
                   </div>
                 </div>
@@ -164,7 +164,7 @@
                   v-if="al.cover_url"
                   :src="al.cover_url"
                 />
-                <Icon v-else name="mingcute:album-line" :size="26" class="text-[color:var(--fg-faint)]" />
+                <Icon v-else name="ph:images" :size="26" class="text-[color:var(--fg-faint)]" />
                 <div class="absolute left-[8px] bottom-[8px] px-[8px] py-[2px] rounded-full bg-[color-mix(in_srgb,var(--accent)_88%,black)] text-[color:#fff] font-semibold tracking-[0.02em] text-[calc(11px*var(--text-scale,1))]">Альбом</div>
               </div>
               <div class="flex items-center flex-nowrap mt-2 gap-[6px]">
@@ -173,7 +173,7 @@
                   class="flex-none flex items-center justify-center text-[color:var(--fg-faint)] cursor-pointer p-0 border-0 appearance-none transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] w-[22px] h-[22px] rounded-[calc(var(--radius)*0.5)]"
                   @click.stop="library.removeAlbumLike(al.id)"
                 >
-                  <Icon name="mingcute:heart-fill" :size="14" />
+                  <Icon name="ph:heart-fill" :size="14" />
                   <q-tooltip>Убрать из коллекции</q-tooltip>
                 </div>
               </div>
@@ -186,7 +186,7 @@
                     v-close-popup
                     @click="router.push(`/album/${al.id}`)"
                   >
-                    <Icon name="mingcute:album-line" :size="17" />
+                    <Icon name="ph:images" :size="17" />
                     <span>Открыть альбом</span>
                   </div>
                   <div
@@ -194,7 +194,7 @@
                     v-close-popup
                     @click="copyAlbumLink(al.id)"
                   >
-                    <Icon name="mingcute:share-2-line" :size="17" />
+                    <Icon name="ph:share-network" :size="17" />
                     <span>Скопировать ссылку</span>
                   </div>
                   <div
@@ -202,7 +202,7 @@
                     v-close-popup
                     @click="library.removeAlbumLike(al.id)"
                   >
-                    <Icon name="mingcute:heart-crack-line" :size="17" />
+                    <Icon name="ph:heart-break" :size="17" />
                     <span>Убрать из коллекции</span>
                   </div>
                 </div>
@@ -246,7 +246,7 @@
                       loading="lazy"
                       decoding="async"
                     />
-                    <Icon v-else name="mingcute:playlist-2-line" :size="26" class="text-[color:var(--fg-faint)]" />
+                    <Icon v-else name="ph:playlist" :size="26" class="text-[color:var(--fg-faint)]" />
                   </div>
 
                   <div class="flex items-center flex-nowrap mt-2">
@@ -257,7 +257,7 @@
                       title="Вернуть в коллекцию"
                       @click="library.toggleHidden(pl.kind)"
                     >
-                      <Icon name="mingcute:eye-2-line" :size="15" />
+                      <Icon name="ph:eye" :size="15" />
                     </button>
                   </div>
                   <div class="text-[color:var(--fg-faint)] text-[calc(11px*var(--text-scale,1))]">
@@ -271,7 +271,7 @@
                         v-close-popup
                         @click="library.toggleHidden(pl.kind)"
                       >
-                        <Icon name="mingcute:eye-2-line" :size="17" />
+                        <Icon name="ph:eye" :size="17" />
                         <span>Вернуть в коллекцию</span>
                       </div>
                       <div
@@ -279,7 +279,7 @@
                         v-close-popup
                         @click="router.push(`/playlists/${pl.kind}`)"
                       >
-                        <Icon name="mingcute:playlist-2-line" :size="17" />
+                        <Icon name="ph:playlist" :size="17" />
                         <span>Открыть плейлист</span>
                       </div>
                       <div
@@ -287,7 +287,7 @@
                         v-close-popup
                         @click="playPlaylistWave(pl)"
                       >
-                        <Icon name="mingcute:wave-line" :size="17" />
+                        <Icon name="ph:waves" :size="17" />
                         <span>Волна по плейлисту</span>
                       </div>
                       <div class="h-[1px] mx-[6px] my-[4px] bg-[var(--line)]" />                    <div
@@ -295,7 +295,7 @@
                         v-close-popup
                         @click="removePlaylist(pl)"
                       >
-                        <Icon name="mingcute:delete-2-line" :size="17" />
+                        <Icon name="ph:trash" :size="17" />
                         <span>Удалить плейлист</span>
                       </div>
                     </div>

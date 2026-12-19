@@ -9,7 +9,7 @@
           <span
             class="grid h-9 w-9 place-items-center rounded-[calc(var(--radius)*0.6667)] border border-[var(--line)] bg-transparent text-[color:var(--fg-dim)]"
           >
-            <Icon name="mingcute:settings-5-line" :size="18" />
+            <Icon name="ph:gear" :size="18" />
           </span>
           <h1
             class="m-0 text-[calc(15px*var(--text-scale,1))] font-bold leading-tight tracking-[-0.02em] text-[var(--fg)]"
@@ -23,7 +23,7 @@
             class="flex h-9 items-center gap-2 rounded-[calc(var(--radius)*0.6667)] border border-[var(--line)] bg-transparent px-3 transition duration-150 focus-within:border-[color-mix(in_srgb,var(--accent)_45%,var(--line))]"
           >
             <Icon
-              name="mingcute:search-2-line"
+              name="ph:magnifying-glass"
               :size="14"
               class="text-[color:var(--fg-faint)]"
             />
@@ -41,7 +41,7 @@
               title="Очистить"
               @click="query = ''"
             >
-              <Icon name="mingcute:close-line" :size="12" />
+              <Icon name="ph:x" :size="12" />
             </button>
           </label>
         </div>
@@ -53,7 +53,7 @@
           aria-label="Закрыть настройки"
           @click="close"
         >
-          <Icon name="mingcute:close-line" :size="19" />
+          <Icon name="ph:x" :size="19" />
         </button>
       </header>
 
@@ -118,7 +118,7 @@
               class="flex h-9 w-full items-center justify-center gap-2 rounded-[calc(var(--radius)*0.6667)] border border-[color-mix(in_srgb,#ff5d5d_35%,var(--line))] text-[calc(12px*var(--text-scale,1))] font-medium text-[#ff8080] transition duration-150 hover:bg-[color-mix(in_srgb,#ff5d5d_10%,transparent)] hover:text-[#ff5d5d]"
               @click="reset"
             >
-              <Icon name="mingcute:delete-2-line" :size="15" />
+              <Icon name="ph:trash" :size="15" />
               Сбросить всё
             </button>
           </div>
@@ -139,6 +139,7 @@
 </template>
 
 <script setup lang="ts">
+import PermissionsSection from "@/components/settings/sections/PermissionsSection.vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Notify } from "quasar";
@@ -179,7 +180,7 @@ const sections = [
   {
     id: "theme",
     label: "Оформление",
-    icon: "mingcute:computer-line",
+    icon: "ph:monitor",
     group: "Основное",
     hint: "тема цвет акцент шрифт фон оформление пресеты мои темы прозрачность контраст обложка плеер",
     component: AppearanceSection,
@@ -187,15 +188,15 @@ const sections = [
   {
     id: "layout",
     label: "Интерфейс",
-    icon: "mingcute:layout-left-line",
+    icon: "ph:sidebar",
     group: "Основное",
-    hint: "макет сайдбар панели очередь",
+    hint: "макет сайдбар панели очередь кнопки настройки карандаш настроить плеер главное",
     component: LayoutSection,
   },
   {
     id: "behavior",
     label: "Поведение",
-    icon: "mingcute:settings-5-line",
+    icon: "ph:gear",
     group: "Основное",
     hint: "трей запуск закрытие окно",
     component: BehaviorSection,
@@ -203,7 +204,7 @@ const sections = [
   {
     id: "player",
     label: "Плеер",
-    icon: "mingcute:play-fill",
+    icon: "ph:play-fill",
     group: "Плеер",
     hint: "качество громкость воспроизведение",
     component: PlayerSection,
@@ -211,7 +212,7 @@ const sections = [
   {
     id: "mini",
     label: "Мини-плеер",
-    icon: "mingcute:miniplayer-fill",
+    icon: "ph:picture-in-picture",
     group: "Плеер",
     hint: "маленькое окно поверх всех",
     component: MiniPlayerSection,
@@ -219,7 +220,7 @@ const sections = [
   {
     id: "equalizer",
     label: "Эквалайзер",
-    icon: "mingcute:wave-line",
+    icon: "ph:waves",
     group: "Плеер",
     hint: "звук басы частоты",
     component: EqualizerSection,
@@ -227,7 +228,7 @@ const sections = [
   {
     id: "lyrics",
     label: "Текст песни",
-    icon: "mingcute:subtitle-line",
+    icon: "ph:closed-captioning",
     group: "Плеер",
     hint: "слова караоке строки",
     component: LyricsSection,
@@ -235,7 +236,7 @@ const sections = [
   {
     id: "playlists",
     label: "Плейлисты",
-    icon: "mingcute:book-2-line",
+    icon: "ph:book-open",
     group: "Библиотека",
     hint: "скрытые сортировка главное",
     component: PlaylistToolsSection,
@@ -243,7 +244,7 @@ const sections = [
   {
     id: "downloads",
     label: "Загрузки",
-    icon: "mingcute:download-2-line",
+    icon: "ph:download",
     group: "Библиотека",
     hint: "скачивание папка файлы",
     component: DownloadsSection,
@@ -251,15 +252,23 @@ const sections = [
   {
     id: "cache",
     label: "Кеш",
-    icon: "mingcute:delete-2-line",
+    icon: "ph:trash",
     group: "Библиотека",
     hint: "очистка место обложки",
     component: CacheSection,
   },
   {
+    id: "permissions",
+    label: "Разрешения",
+    icon: "ph:shield-check",
+    group: "Сеть",
+    hint: "домены блокировка белый чёрный список аналитика телеметрия сеть доступ",
+    component: PermissionsSection,
+  },
+  {
     id: "share",
     label: "Поделиться",
-    icon: "mingcute:share-2-line",
+    icon: "ph:share-network",
     group: "Сеть",
     hint: "поделиться mp3 ссылка сервер токен публикация",
     component: ShareSection,
@@ -267,7 +276,7 @@ const sections = [
   {
     id: "together",
     label: "Слушать вместе",
-    icon: "mingcute:user-2-line",
+    icon: "ph:users-three",
     group: "Сеть",
     hint: "комната радмин локалка синхрон",
     component: TogetherSection,
@@ -275,7 +284,7 @@ const sections = [
   {
     id: "genius",
     label: "Genius",
-    icon: "mingcute:music-line",
+    icon: "ph:music-note",
     group: "Сеть",
     hint: "genius тексты токен",
     component: GeniusSection,
@@ -291,7 +300,7 @@ const sections = [
   {
     id: "hotkeys",
     label: "Горячие клавиши",
-    icon: "mingcute:key-2-line",
+    icon: "ph:key",
     group: "Система",
     hint: "кнопки сочетания глобальные",
     component: HotkeysSection,
@@ -299,9 +308,9 @@ const sections = [
   {
     id: "about",
     label: "О проекте",
-    icon: "mingcute:information-line",
+    icon: "ph:info",
     group: "Система",
-    hint: "версия github автор",
+    hint: "версия github автор мастер настройки туториал обучение",
     component: AboutSection,
   },
 ];

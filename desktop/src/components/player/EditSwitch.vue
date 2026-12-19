@@ -1,7 +1,9 @@
 <template>
   <button
     type="button"
-    class="flex w-full items-center justify-between gap-[10px] rounded-[var(--radius-control)] border-0 bg-transparent px-[6px] py-[4px] text-left text-[color:var(--fg-dim)] text-[11px] cursor-pointer transition-[color] duration-[120ms] hover:text-[color:var(--fg)]"
+    role="switch"
+    :aria-checked="modelValue"
+    class="flex w-full items-center justify-between gap-[10px] rounded-[var(--radius-control)] border-0 bg-transparent px-[6px] py-1.5 text-left text-[color:var(--fg-dim)] text-xs cursor-pointer transition-[color] duration-[120ms] hover:text-[color:var(--fg)]"
     :class="{
       'text-[color:var(--fg)] [&>span:last-child]:bg-[color-mix(in_srgb,var(--accent)_70%,transparent)] [&>span>i]:translate-x-[11px] [&>span>i]:bg-[#fff] [&>span>i]:opacity-100':
         modelValue,

@@ -7,12 +7,9 @@
     :aria-label="'Сортировка: ' + label"
     title="Сортировка"
   >
-    <svg class="shrink-0" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M2 4h7M2 8h5M2 12h3" />
-      <path class="origin-[12px_8px] transition-transform duration-200" :class="{ 'rotate-180': direction === 'asc' }" d="M12 3v10m-3-3 3 3 3-3" />
-    </svg>
+    <Icon class="shrink-0" :size="16" :name="direction === 'asc' ? 'ph:sort-ascending' : 'ph:sort-descending'" aria-hidden="true" />
     <span class="truncate">{{ label }}</span>
-    <Icon name="mingcute:down-line" :size="13" class="shrink-0 transition-transform duration-200" :class="{ 'rotate-180': open }" />
+    <Icon name="ph:caret-down" :size="13" class="shrink-0 transition-transform duration-200" :class="{ 'rotate-180': open }" />
     <q-menu v-model="open" anchor="bottom right" self="top right" :offset="[0, 6]" transition-show="fade" transition-hide="fade" :transition-duration="160">
       <div class="min-w-[198px] p-1" role="menu" aria-label="Сортировка">
         <button
@@ -26,7 +23,7 @@
           @click="$emit('update:modelValue', option.id)"
         >
           {{ option.label }}
-          <Icon v-if="modelValue === option.id" name="mingcute:check-line" :size="15" class="text-[color:var(--accent)]" />
+          <Icon v-if="modelValue === option.id" name="ph:check" :size="15" class="text-[color:var(--accent)]" />
         </button>
         <div v-if="direction" class="mt-1 grid grid-cols-2 gap-1 border-0 border-t border-solid border-[color:var(--line)] pt-1">
           <button v-for="dir in directions" :key="dir" v-close-popup type="button"

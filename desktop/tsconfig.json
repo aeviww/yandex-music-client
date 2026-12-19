@@ -12,7 +12,7 @@
     "allowJs": true,
     "skipLibCheck": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": ["vite/client"],
+    "types": ["vite/client", "@nuxt/icon/client"],
     "baseUrl": ".",
     "paths": {
       "#q-app/wrappers": ["node_modules/@quasar/app-vite/types/app-wrappers.d.ts"],

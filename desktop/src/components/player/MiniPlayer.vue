@@ -20,7 +20,7 @@
             :src="player.current.cover_url"
             decoding="async"
           />
-          <Icon v-else name="mingcute:music-line" :size="18" class="text-[color:var(--fg-faint)]" />
+          <Icon v-else name="ph:music-note" :size="18" class="text-[color:var(--fg-faint)]" />
         </Transition>
       </div>
 
@@ -56,7 +56,7 @@
         aria-label="Вернуться в обычный вид"
         @click.stop="leaveMini()"
       >
-        <Icon name="mingcute:restore-line" :size="15" />
+        <Icon name="ph:copy" :size="15" />
         <q-tooltip>Обычное окно (Esc)</q-tooltip>
       </button>
     </div>
@@ -82,7 +82,7 @@
               v-else
               :key="player.isPlaying ? 'pause' : 'play'"
               :name="
-                player.isPlaying ? 'mingcute:pause-fill' : 'mingcute:play-fill'
+                player.isPlaying ? 'ph:pause-fill' : 'ph:play-fill'
               "
               :size="16"
             />
@@ -97,7 +97,7 @@
           aria-label="Предыдущий трек"
           @click.stop="player.prev()"
         >
-          <Icon name="mingcute:skip-previous-fill" :size="16" />
+          <Icon name="ph:skip-back-fill" :size="16" />
           <q-tooltip>Предыдущий трек</q-tooltip>
         </button>
 
@@ -109,7 +109,7 @@
           aria-label="Следующий трек"
           @click.stop="player.next(false)"
         >
-          <Icon name="mingcute:fast-forward-fill" :size="16" />
+          <Icon name="ph:skip-forward-fill" :size="16" />
           <q-tooltip>Следующий трек</q-tooltip>
         </button>
 
@@ -121,7 +121,7 @@
           aria-label="Перемешать"
           @click.stop="player.toggleShuffle()"
         >
-          <Icon name="mingcute:shuffle-line" :size="15" />
+          <Icon name="ph:shuffle" :size="15" />
           <q-tooltip>Перемешать</q-tooltip>
         </button>
 
@@ -136,8 +136,8 @@
           <Icon
             :name="
               player.repeat === 'one'
-                ? 'mingcute:repeat-one-line'
-                : 'mingcute:repeat-line'
+                ? 'ph:repeat-once'
+                : 'ph:repeat'
             "
             :size="15"
           />
@@ -153,7 +153,7 @@
           @click.stop="player.current && player.like()"
         >
           <Icon
-            :name="isLiked ? 'mingcute:heart-fill' : 'mingcute:heart-line'"
+            :name="isLiked ? 'ph:heart-fill' : 'ph:heart'"
             :size="15"
           />
           <q-tooltip>Нравится</q-tooltip>
@@ -167,7 +167,7 @@
           aria-label="Не нравится"
           @click.stop="player.current && player.dislike()"
         >
-          <Icon name="mingcute:heart-crack-line" :size="15" />
+          <Icon name="ph:heart-break" :size="15" />
           <q-tooltip>Не нравится</q-tooltip>
         </button>
 
@@ -179,7 +179,7 @@
           aria-label="Текст песни"
           @click.stop="player.current && player.toggleLyrics()"
         >
-          <Icon name="maki:karaoke" :size="15" />
+          <Icon name="ph:microphone-stage" :size="15" />
           <q-tooltip>Текст песни</q-tooltip>
         </button>
 
@@ -353,8 +353,8 @@ const volumePercent = computed(() =>
 
 const volumeIcon = computed(() =>
   player.muted || player.volume <= 0.001
-    ? "mingcute:volume-off-line"
-    : "mingcute:volume-line",
+    ? "ph:speaker-x"
+    : "ph:speaker-high",
 );
 
 function openVolume() {

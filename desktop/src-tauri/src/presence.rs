@@ -1,3 +1,4 @@
+use crate::network::CheckedRequest;
 use serde::{Deserialize, Serialize};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::State;
@@ -587,7 +588,7 @@ pub async fn validate_discord_app(application_id: String) -> Result<String, Stri
         "https"
     );
 
-    let client = match reqwest::Client::builder()
+    let client = match crate::network::builder()
         .connect_timeout(Duration::from_secs(2))
         .timeout(Duration::from_secs(3))
         .build()
@@ -598,7 +599,7 @@ pub async fn validate_discord_app(application_id: String) -> Result<String, Stri
 
     let res = client
         .get(&url)
-        .send()
+        .send_checked("Проверка Discord")
         .await
         .map_err(|e| format!("Серверы Discord недоступны (возможна блокировка сети): {e}"))?;
 

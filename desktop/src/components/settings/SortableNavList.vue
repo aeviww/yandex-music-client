@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-4">
+  <div class="nav-list space-y-4">
     <div>
       <div class="flex items-center justify-between pb-2 px-1">
         <div class="flex items-center gap-2">
@@ -24,7 +24,7 @@
             title="Вернуть стандартный порядок пунктов"
             @click="emit('resetOrder')"
           >
-            <Icon name="mingcute:refresh-1-line" :size="12" />
+            <Icon name="ph:arrow-counter-clockwise" :size="12" />
             <span>Сбросить порядок</span>
           </button>
 
@@ -37,7 +37,7 @@
             :title="canEditIcon ? 'Вернуть стандартные названия и иконки' : 'Вернуть стандартные названия'"
             @click="emit('resetAppearance')"
           >
-            <Icon name="mingcute:refresh-1-line" :size="12" />
+            <Icon name="ph:arrow-counter-clockwise" :size="12" />
             <span>{{ appearanceResetLabel }}</span>
           </button>
         </div>
@@ -82,7 +82,7 @@
             class="flex items-center justify-center text-[color:var(--fg-faint)] cursor-grab active:cursor-grabbing hover:text-[color:var(--fg)] p-0.5 -ml-1 transition-colors"
             title="Перетащите для изменения порядка"
           >
-            <Icon name="mingcute:menu-line" :size="15" />
+            <Icon name="ph:list" :size="15" />
           </div>
 
           <div
@@ -109,12 +109,12 @@
                 class="text-[10px] text-[color:var(--fg-faint)] flex items-center gap-0.5"
                 title="Обязательный пункт навигации"
               >
-                <Icon name="mingcute:lock-line" :size="11" />
+                <Icon name="ph:lock" :size="11" />
               </span>
             </div>
             <div
               v-if="item.description"
-              class="text-[11px] text-[color:var(--fg-faint)] truncate mt-0.5"
+              class="item-description text-[11px] text-[color:var(--fg-faint)] truncate mt-0.5"
             >
               {{ item.description }}
             </div>
@@ -128,7 +128,7 @@
               :disabled="index === 0"
               @click="moveItem(index, index - 1)"
             >
-              <Icon name="mingcute:up-line" :size="13" />
+              <Icon name="ph:caret-up" :size="13" />
             </button>
             <button
               type="button"
@@ -137,7 +137,7 @@
               :disabled="index === activeItems.length - 1"
               @click="moveItem(index, index + 1)"
             >
-              <Icon name="mingcute:down-line" :size="13" />
+              <Icon name="ph:caret-down" :size="13" />
             </button>
           </div>
 
@@ -148,7 +148,7 @@
             title="Настроить название и иконку"
             @click="openEditDialog(item)"
           >
-            <Icon name="mingcute:pencil-line" :size="15" />
+            <Icon name="ph:pencil" :size="15" />
           </button>
 
           <button
@@ -158,7 +158,7 @@
             :disabled="item.locked"
             @click="hideItem(item.id)"
           >
-            <Icon name="mingcute:eye-close-line" :size="15" />
+            <Icon name="ph:eye-slash" :size="15" />
           </button>
         </div>
       </div>
@@ -215,7 +215,7 @@
             class="flex items-center justify-center text-[color:var(--fg-faint)] cursor-grab active:cursor-grabbing hover:text-[color:var(--fg)] p-0.5 -ml-1 transition-colors"
             title="Перетащите в активный список"
           >
-            <Icon name="mingcute:menu-line" :size="14" />
+            <Icon name="ph:list" :size="14" />
           </div>
 
           <div
@@ -236,7 +236,7 @@
             class="inline-flex items-center gap-1.5 h-[26px] px-2.5 rounded-[calc(var(--radius)*0.5)] border border-solid border-[color:var(--line)] bg-[var(--surface-2)] text-[11.5px] text-[color:var(--fg-dim)] hover:text-[color:var(--fg)] hover:border-[var(--accent)] cursor-pointer transition-colors"
             @click="showItem(item.id)"
           >
-            <Icon name="mingcute:add-line" :size="13" />
+            <Icon name="ph:plus" :size="13" />
             <span>Добавить</span>
           </button>
         </div>
@@ -248,7 +248,7 @@
       :title="`Редактировать пункт: ${editingItem?.label ?? ''}`"
       :default-label="editingItem?.label ?? ''"
       :current-label="editingCurrentLabel"
-      :default-icon="editingItem?.icon ?? 'mingcute:dots-line'"
+      :default-icon="editingItem?.icon ?? 'ph:dots-six-vertical'"
       :current-icon="editingCurrentIcon"
       :can-edit-icon="canEditIcon"
       :can-edit-label="canEditLabel"
@@ -345,7 +345,7 @@ function getItemLabel(item: NavCatalogEntry<T>): string {
 }
 
 function getItemIcon(item: NavCatalogEntry<T>): string {
-  return props.customIcons?.[item.id] || item.icon || "mingcute:dots-line";
+  return props.customIcons?.[item.id] || item.icon || "ph:dots-six-vertical";
 }
 
 function isItemCustomized(item: NavCatalogEntry<T>): boolean {

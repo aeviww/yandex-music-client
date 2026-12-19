@@ -65,7 +65,7 @@
         :title="shown ? 'Скрыть адрес' : 'Показать адрес'"
         @click="shown = !shown"
       >
-        <Icon :name="shown ? 'mingcute:eye-close-line' : 'mingcute:eye-2-line'" :size="14" />
+        <Icon :name="shown ? 'ph:eye-slash' : 'ph:eye'" :size="14" />
       </button>
 
       <button
@@ -74,7 +74,7 @@
         title="Скопировать адрес"
         @click="copyInvite"
       >
-        <Icon name="mingcute:copy-2-line" :size="14" />
+        <Icon name="ph:copy" :size="14" />
       </button>
     </div>
 

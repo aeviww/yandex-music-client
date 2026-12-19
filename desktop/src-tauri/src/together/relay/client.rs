@@ -88,6 +88,8 @@ async fn serve(
     let secrets = crypto::secrets(&options.invite)?;
 
     note(app, format!("подключаемся к {}", options.address));
+    crate::network::enabled(true)?;
+    crate::network::network_access(options.address.clone(), "Совместное прослушивание".into()).await?;
     let (mut socket, _) = connect_async(options.address.clone())
         .await
         .map_err(|error| format!("не удалось подключиться к серверу: {error}"))?;

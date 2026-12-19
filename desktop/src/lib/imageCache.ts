@@ -1,3 +1,4 @@
+import { convertFileSrc, isTauri } from "@tauri-apps/api/core";
 const PREFIX = "mashiro.imgcache.";
 const TTL = 1000 * 60 * 60 * 24 * 30;
 
@@ -44,8 +45,8 @@ export async function loadCachedImage(
   const hit = read(key);
   if (hit) return hit.data;
   try {
-    const response = await fetch(url);
-    if (!response.ok) return url;
+    const response = await fetch(isTauri() ? convertFileSrc(url, "mshimage") : url);
+    if (!response.ok) return "";
     const blob = await response.blob();
     const data = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
@@ -56,6 +57,6 @@ export async function loadCachedImage(
     write(key, data);
     return data;
   } catch {
-    return url;
+    return "";
   }
 }

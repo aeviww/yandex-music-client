@@ -27,7 +27,7 @@
     />
 
     <div
-      class="relative z-[3] grid items-center flex-none gap-[14px] h-[70px] border-0 border-b border-solid border-white/10 px-[var(--space)] [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)]"
+      class="relative z-[3] grid items-center flex-none gap-[14px] h-[60px] px-[var(--space)] [grid-template-columns:minmax(0,1fr)_auto]"
       @mousedown="onHeadDrag"
     >
       <div class="flex items-center min-w-0 gap-[10px]">
@@ -42,7 +42,7 @@
           />
           <Icon
             v-else
-            name="mingcute:music-line"
+            name="ph:music-note"
             :size="16"
             class="text-[color:var(--fg-faint)]"
           />
@@ -65,21 +65,6 @@
         </div>
       </div>
 
-      <div
-        class="flex items-center gap-[2px] p-[3px] border border-solid border-[color:rgba(255,255,255,0.08)] rounded-full bg-[rgba(255,255,255,0.06)] justify-self-center backdrop-blur-[18px]"
-      >
-        <button
-          v-for="opt in sources"
-          :key="opt.id"
-          type="button"
-          :class="sourceBtnClass(pick === opt.id)"
-          :disabled="!player.current"
-          @click="choose(opt.id)"
-        >
-          {{ opt.label }}
-        </button>
-      </div>
-
       <div class="flex items-center justify-end gap-[2px]">
         <div
           class="flex items-center justify-center text-[color:var(--fg-faint)] cursor-pointer p-0 border-0 appearance-none transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] w-[30px] h-[30px] rounded-[calc(var(--radius)*1.5)]"
@@ -87,7 +72,7 @@
           data-no-drag
           @click="player.loadLyrics(true)"
         >
-          <Icon name="mingcute:repeat-line" :size="16" />
+          <Icon name="ph:repeat" :size="16" />
           <q-tooltip>Загрузить текст заново</q-tooltip>
         </div>
         <div
@@ -96,7 +81,7 @@
           :class="iconBtnClass()"
           data-no-drag
         >
-          <Icon name="mingcute:more-2-fill" :size="18" />
+          <Icon name="ph:dots-three-vertical-bold" :size="18" />
           <TrackMenu :track="player.current" />
         </div>
         <div
@@ -105,7 +90,7 @@
           data-no-drag
           @click="showSettings = !showSettings"
         >
-          <Icon name="mingcute:settings-5-line" :size="17" />
+          <Icon name="ph:gear" :size="17" />
           <q-tooltip>Вид текста</q-tooltip>
         </div>
         <div
@@ -117,8 +102,8 @@
           <Icon
             :name="
               player.lyricsFullscreen
-                ? 'mingcute:restore-line'
-                : 'mingcute:square-line'
+                ? 'ph:copy'
+                : 'ph:square'
             "
             :size="15"
           />
@@ -136,7 +121,7 @@
           data-no-drag
           @click="player.openFullscreen()"
         >
-          <Icon name="mingcute:album-line" :size="17" />
+          <Icon name="ph:images" :size="17" />
           <q-tooltip>Большая обложка</q-tooltip>
         </div>
         <div
@@ -145,7 +130,7 @@
           data-no-drag
           @click="player.toggleLyrics()"
         >
-          <Icon name="mingcute:close-line" :size="18" />
+          <Icon name="ph:x" :size="18" />
         </div>
       </div>
     </div>
@@ -159,54 +144,11 @@
       class="flex items-center justify-center flex-auto flex-col gap-[8px] p-[24px] text-[color:rgba(255,255,255,0.62)] text-center relative z-[1]"
     >
       <q-spinner size="24px" color="primary" />
-      <div class="max-w-[380px] text-[color:rgba(255,255,255,0.46)] text-[12.5px] leading-[1.5]">
-        Ищем текст в {{ searchingIn }}…
-      </div>
-    </div>
-
-    <div
-      v-else-if="!lines.length"
-      class="flex items-center justify-center flex-auto flex-col gap-[8px] p-[24px] text-[color:rgba(255,255,255,0.62)] text-center relative z-[1]"
-    >
-      <Icon name="maki:karaoke" :size="26" />
-      <div class="text-[color:rgba(255,255,255,0.92)] text-[17px] font-[620] tracking-[-0.01em]">
-        {{ player.lyricsError || "Текста для этого трека нет" }}
-      </div>
-      <div class="max-w-[380px] text-[color:rgba(255,255,255,0.46)] text-[12.5px] leading-[1.5]">
-        Можно поискать в другом источнике: LRCLIB даёт строки с таймингами,
-        Яндекс - официальный текст с таймингами или без, Genius - полный текст с
-        авторами.
-      </div>
-      <div class="flex flex-wrap justify-center gap-[6px] mt-[8px]">
-        <button
-          type="button"
-          class="px-[13px] py-[6px] border border-solid border-[color:rgba(255,255,255,0.12)] rounded-[calc(var(--radius)*1.5)] bg-[rgba(255,255,255,0.06)] text-[color:rgba(255,255,255,0.82)] text-[11.5px] cursor-pointer transition-[background,color] duration-[150ms] ease-[ease] hover:bg-[rgba(255,255,255,0.13)] hover:text-[color:#fff] select-none"
-          @click="choose('lrclib', true)"
-        >
-          Искать в LRCLIB
-        </button>
-        <button
-          type="button"
-          class="px-[13px] py-[6px] border border-solid border-[color:rgba(255,255,255,0.12)] rounded-[calc(var(--radius)*1.5)] bg-[rgba(255,255,255,0.06)] text-[color:rgba(255,255,255,0.82)] text-[11.5px] cursor-pointer transition-[background,color] duration-[150ms] ease-[ease] hover:bg-[rgba(255,255,255,0.13)] hover:text-[color:#fff] select-none"
-          @click="choose('yandex', true)"
-        >
-          Искать в Яндексе
-        </button>
-        <button
-          type="button"
-          class="px-[13px] py-[6px] border border-solid border-[color:rgba(255,255,255,0.12)] rounded-[calc(var(--radius)*1.5)] bg-[rgba(255,255,255,0.06)] text-[color:rgba(255,255,255,0.82)] text-[11.5px] cursor-pointer transition-[background,color] duration-[150ms] ease-[ease] hover:bg-[rgba(255,255,255,0.13)] hover:text-[color:#fff] select-none"
-          @click="choose('genius', true)"
-        >
-          Искать в Genius
-        </button>
-        <button
-          type="button"
-          class="px-[13px] py-[6px] border border-solid border-[color:rgba(255,255,255,0.12)] rounded-[calc(var(--radius)*1.5)] bg-[rgba(255,255,255,0.06)] text-[color:rgba(255,255,255,0.82)] text-[11.5px] cursor-pointer transition-[background,color] duration-[150ms] ease-[ease] hover:bg-[rgba(255,255,255,0.13)] hover:text-[color:#fff] select-none"
-          @click="choose('auto', true)"
-        >
-          Автоматически
-        </button>
-      </div>
+      <button
+        type="button"
+        class="mt-2 cursor-pointer rounded-lg border-0 bg-white/10 px-4 py-2 text-sm text-white transition-colors hover:bg-white/20"
+        @click="player.setLyricsSource('auto', true)"
+      >Поискать ещё раз</button>
     </div>
 
     <template v-else>
@@ -224,7 +166,7 @@
           class="flex justify-center flex-col min-w-0 min-h-0 overflow-hidden max-[980px]:hidden"
         >
           <div
-            class="group/artwork relative w-[min(100%,400px)] rounded-[var(--radius-card)] cursor-pointer aspect-square transition-transform duration-[800ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] [&_img]:relative [&_img]:z-[1] [&_img]:w-full [&_img]:h-full [&_img]:rounded-[inherit] [&_img]:object-cover"
+            class="group/artwork relative w-[min(100%,400px,46vh)] rounded-[var(--radius-card)] cursor-pointer aspect-square transition-transform duration-[800ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] [&_img]:relative [&_img]:z-[1] [&_img]:w-full [&_img]:h-full [&_img]:rounded-[inherit] [&_img]:object-cover"
             :class="
               player.isPlaying && s.motion
                 ? '[transform:scale(1)]'
@@ -243,7 +185,7 @@
               >
                 <Icon
                   :name="
-                    isLiked ? 'mingcute:heart-fill' : 'mingcute:heart-line'
+                    isLiked ? 'ph:heart-fill' : 'ph:heart'
                   "
                   :size="17"
                 />
@@ -256,7 +198,7 @@
                 :class="laBtnClass()"
                 @click.stop="player.openFullscreen()"
               >
-                <Icon name="mingcute:album-line" :size="17" />
+                <Icon name="ph:images" :size="17" />
                 <q-tooltip>Большая обложка</q-tooltip>
               </button>
             </div>
@@ -269,7 +211,7 @@
                 :class="laBtnClass(player.shuffle)"
                 @click.stop="player.toggleShuffle()"
               >
-                <Icon name="mingcute:shuffle-line" :size="16" />
+                <Icon name="ph:shuffle" :size="16" />
                 <q-tooltip>Перемешать</q-tooltip>
               </button>
               <button
@@ -278,7 +220,7 @@
                 :disabled="!player.hasPrev"
                 @click.stop="player.prev()"
               >
-                <Icon name="mingcute:skip-previous-fill" :size="18" />
+                <Icon name="ph:skip-back-fill" :size="18" />
               </button>
               <button
                 type="button"
@@ -288,8 +230,8 @@
                 <Icon
                   :name="
                     player.isPlaying
-                      ? 'mingcute:pause-fill'
-                      : 'mingcute:play-fill'
+                      ? 'ph:pause-fill'
+                      : 'ph:play-fill'
                   "
                   :size="22"
                 />
@@ -300,7 +242,7 @@
                 :disabled="!player.hasNext"
                 @click.stop="player.next()"
               >
-                <Icon name="mingcute:fast-forward-fill" :size="18" />
+                <Icon name="ph:skip-forward-fill" :size="18" />
               </button>
               <button
                 type="button"
@@ -310,8 +252,8 @@
                 <Icon
                   :name="
                     player.repeat === 'one'
-                      ? 'mingcute:repeat-one-line'
-                      : 'mingcute:repeat-line'
+                      ? 'ph:repeat-once'
+                      : 'ph:repeat'
                   "
                   :size="16"
                 />
@@ -319,7 +261,7 @@
               </button>
             </div>
           </div>
-          <div class="w-[min(100%,400px)] mt-[18px]">
+          <div class="w-[min(100%,400px,46vh)] mt-[18px]">
             <div
               class="overflow-hidden text-[color:rgba(255,255,255,0.94)] text-[15px] font-[620] tracking-[-0.01em] text-ellipsis whitespace-nowrap"
             >
@@ -333,14 +275,15 @@
 
         <q-scroll-area
           ref="scroller"
-          class="h-full min-h-0 min-w-0 overscroll-contain [&_.q-scrollarea__container]:overscroll-contain"
+          class="[container-type:size] [&_.q-scrollarea__container]:[overflow-anchor:none] h-full min-h-0 min-w-0 overscroll-contain [&_.q-scrollarea__container]:overscroll-contain"
           :class="
-            artworkVisible
+            [synced && '[mask-image:linear-gradient(to_bottom,transparent,black_12%,black_86%,transparent)]', artworkVisible
               ? 'max-[980px]:w-[min(760px,100%)] max-[980px]:mx-auto'
-              : 'w-[min(860px,92%)] max-[980px]:w-[min(860px,92%)] max-[980px]:mx-auto'
+              : 'w-[min(860px,92%)] max-[980px]:mx-auto']
           "
         >
           <div
+            ref="lyricsBody"
             class="min-h-full pr-[12px] pl-0"
             :class="[
               s.align === 'center'
@@ -348,65 +291,45 @@
                 : s.align === 'right'
                   ? 'text-right'
                   : '',
-              !synced ? 'pt-[24px] pb-[72px]' : 'pt-[34vh] pb-[44vh]',
+              !synced ? 'pt-[24px] pb-[72px]' : 'py-[50cqh]',
             ]"
           >
-            <template v-if="synced">
+            <div v-if="synced" class="relative">
               <div
                 v-if="introDots"
+                key="intro"
+                ref="introLine"
                 class="w-full px-0 py-[7px] text-[color:#fff] text-[length:var(--lyrics-size)] leading-[var(--lyrics-line-height,1.15)]"
               >
-                <span :class="dotsClass(true, dotsOut)">
-                  <i
-                    v-for="n in 3"
-                    :key="n"
-                     :data-level="dotLevel(n - 1)"
-                  />
-                </span>
+                <LyricsDots :progress="dotProgress" :motion="s.motion" />
               </div>
               <button
                 v-for="(line, i) in lines"
                 :key="i"
                 :ref="(el) => setLineRef(el, i)"
                 :class="lineClass(i)"
-                class="[--lp:calc(attr(data-fill_number)*1%)]" :data-fill="i === player.activeLine ? fill : 0"
                 @click="seekTo(line.time_ms)"
                 @contextmenu.stop.prevent="onLineMenu($event, i)"
               >
                 <span :class="annotationTextClass(i, i === player.activeLine)"
-                  ><template v-if="translateReplace && lineTranslation(i)">{{
-                    lineTranslation(i)
-                  }}</template
-                  ><template v-else-if="karaokeWordActive(i)"
-                    ><span
-                      v-for="(w, wi) in activeWords"
-                      :key="wi"
-                      class="whitespace-pre-wrap text-transparent [box-decoration-break:clone] [-webkit-box-decoration-break:clone] [background-image:linear-gradient(90deg,#fff_0%,#fff_var(--wp,0%),rgba(255,255,255,calc(var(--lyrics-inactive,0.32)_+_0.18))_var(--wp,0%),rgba(255,255,255,calc(var(--lyrics-inactive,0.32)_+_0.18))_100%)] [background-clip:text] [-webkit-background-clip:text] [--wp:calc(attr(data-fill_number)*1%)]"
-                      :data-fill="wordFill(wi)"
-                      >{{ w }}</span
-                    ></template
-                  ><template v-else-if="line.text">{{ line.text }}</template
-                  ><span
+                  ><KaraokeText
+                    v-if="karaoke && i === player.activeLine && line.text"
+                    :text="(translateReplace && lineTranslation(i)) || line.text"
+                    :progress="lineProgress"
+                  /><template v-else-if="line.text">{{ (translateReplace && lineTranslation(i)) || line.text }}</template
+                  ><LyricsDots
                     v-else-if="dotsAllowed(i)"
-                    :class="
-                      dotsClass(
-                        i === player.activeLine,
-                        i === player.activeLine && dotsOut,
-                        synced && i < player.activeLine,
-                      )
-                    "
-                    ><i
-                      v-for="n in 3"
-                      :key="n"
-                      :data-level="lineDotLevel(i, n - 1)"
-                  /></span> </span
+                    :progress="i === player.activeLine ? dotProgress : undefined"
+                    :motion="s.motion"
+                    :class="{ 'opacity-0': i < player.activeLine }"
+                  /></span
                 ><span
                   v-if="lineAnnotations[i]"
                   :class="noteClass()"
                   title="Разбор строки"
                   @click.stop="openAnnotation(lineAnnotations[i])"
                 >
-                  <Icon name="mingcute:information-line" :size="10" />
+                  <Icon name="ph:info" :size="10" />
                 </span>
                 <span
                   v-if="!translateReplace && lineTranslation(i)"
@@ -414,7 +337,7 @@
                   >{{ lineTranslation(i) }}</span
                 >
               </button>
-            </template>
+            </div>
             <div
               v-else
               class="max-w-[700px] text-[color:rgba(255,255,255,0.88)] text-[clamp(16px,var(--lyrics-size)*0.56,26px)] font-[number:var(--lyrics-weight,480)] tracking-[-0.012em] leading-[calc(var(--lyrics-line-height,1.18)*1.32)] select-text [font-family:var(--lyrics-font,inherit)]"
@@ -455,7 +378,7 @@
                   title="Разбор строки"
                   @click.stop="openAnnotation(lineAnnotations[i])"
                 >
-                  <Icon name="mingcute:information-line" :size="10" />
+                  <Icon name="ph:info" :size="10" />
                 </span>
                 <span
                   v-if="
@@ -477,7 +400,7 @@
         class="relative z-[2] flex items-center flex-none flex-wrap gap-y-[6px] gap-x-[16px] pt-[8px] px-[clamp(36px,6vw,104px)] pb-[14px] text-[color:rgba(255,255,255,0.34)] text-[11.5px] leading-[1.5] [&_b]:text-[color:rgba(255,255,255,0.56)] [&_b]:font-[560]"
       >
         <span v-if="originTag && ui.settings.lyricsShowOrigin"
-          >Источник: <b>{{ originTag }}</b></span
+          ><b>{{ originTag }}</b></span
         >
 
         <template v-if="creditsVisible">
@@ -515,7 +438,7 @@
         :data-x="hint.x" :data-y="hint.y"
         @click.stop="openHint"
       >
-        <Icon name="mingcute:information-line" :size="14" />
+        <Icon name="ph:info" :size="14" />
         <span>Разбор строки</span>
       </button>
     </PanelTransition>
@@ -535,7 +458,7 @@
             :class="iconBtnClass()"
             @click="annotationOpen = false"
           >
-            <Icon name="mingcute:close-line" :size="16" />
+            <Icon name="ph:x" :size="16" />
           </div>
         </div>
         <div
@@ -584,6 +507,8 @@ import { lyricTime, seekTime } from "@/lib/lyricsTiming";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import type { QScrollArea } from "quasar";
 import { useRoute, useRouter } from "vue-router";
+import LyricsDots from "./LyricsDots.vue";
+import KaraokeText from "./KaraokeText.vue";
 import LyricsSettingsPanel from "@/components/player/LyricsSettingsPanel.vue";
 import TrackMenu from "@/components/common/TrackMenu.vue";
 import { api } from "@/api/client";
@@ -600,7 +525,6 @@ import { useUiStore } from "@/stores/ui/index";
 
 type Credit = { id: number; name: string; role: string; image: string };
 
-type SourcePick = "auto" | "lrclib" | "genius" | "yandex";
 
 const player = usePlayerStore();
 const router = useRouter();
@@ -622,7 +546,7 @@ const s = computed(() => ({
   highlight: ui.settings.lyricsHighlight,
   glow: ui.settings.lyricsGlow,
   showArtwork: ui.settings.lyricsShowArtwork,
-  motion: ui.settings.lyricsMotion,
+  motion: ui.settings.lyricsMotion && ui.settings.animations,
   annotations: ui.settings.lyricsAnnotations,
   annotationMark: ui.settings.lyricsAnnotationMark,
 }));
@@ -633,6 +557,8 @@ const markMode = computed(() =>
 
 const showSettings = ref(false);
 const scroller = ref<QScrollArea | null>(null);
+const lyricsBody = ref<HTMLElement | null>(null);
+const introLine = ref<HTMLElement | null>(null);
 const lineRefs = ref<Array<HTMLElement | null>>([]);
 
 const ARTWORK_MIN_WIDTH = 900;
@@ -809,7 +735,7 @@ function openUrl(url: string) {
 watch(
   () => [player.showLyrics, player.current?.id] as const,
   ([shown, id]) => {
-    if (shown && id && genius.ready) void genius.fetchSong(player.current);
+    if (shown && id && genius.ready && ui.settings.lyricsProviders.includes("genius")) void genius.fetchSong(player.current);
   },
   { immediate: true },
 );
@@ -823,24 +749,6 @@ function partLabel(text: string): string {
   const value = (text || "").trim();
   return isPart(value) ? value.slice(1, -1).trim() : text;
 }
-
-const sources: Array<{ id: SourcePick; label: string }> = [
-  { id: "auto", label: "Авто" },
-  { id: "lrclib", label: "LRCLIB" },
-  { id: "yandex", label: "Яндекс" },
-  { id: "genius", label: "Genius" },
-];
-
-const pick = computed<SourcePick>(
-  () => (player.lyricsPick as SourcePick | null) ?? "auto",
-);
-
-const searchingIn = computed(() => {
-  if (pick.value === "lrclib") return "LRCLIB";
-  if (pick.value === "yandex") return "Яндексе";
-  if (pick.value === "genius") return "Genius";
-  return "LRCLIB, Яндексе и Genius";
-});
 
 const originTag = computed(() => {
   const origin = player.lyricsOrigin;
@@ -859,12 +767,6 @@ const footVisible = computed(
     creditsVisible.value ||
     (ui.settings.lyricsShowOrigin && Boolean(originTag.value)),
 );
-
-async function choose(id: SourcePick, force = false) {
-  await player.setLyricsSource(id === "auto" ? null : id, force);
-}
-
-
 
 const vizCanvas = ref<HTMLCanvasElement | null>(null);
 const ambientOn = computed(
@@ -890,46 +792,36 @@ function lineTranslation(i: number): string {
   return trimmed;
 }
 
-watch(
-  () => [
-    ui.settings.lyricsTranslate,
-    ui.settings.lyricsTranslateTarget,
-    player.lyrics?.track_id ?? null,
-  ],
-  () => {
-    if (ui.settings.lyricsTranslate) void player.loadTranslation(true);
-  },
-  { immediate: true },
-);
-
 const fill = ref(0);
 const karaoke = computed(
   () => s.value.highlight === "karaoke" && synced.value && player.showLyrics,
 );
 
-const wordKaraoke = computed(
-  () => karaoke.value && ui.settings.lyricsKaraokeWord,
-);
+const lineProgress = () => fill.value;
+const lineEffect = computed(() => {
+  if (!s.value.motion) return "";
+  if (!karaoke.value) return "motion-safe:transition-[color,filter,opacity,transform] duration-[420ms] ease-out";
+  switch (ui.settings.lyricsLineEffect) {
+    case "spring":
+      return "motion-safe:transition-[color,filter,opacity,transform] duration-[540ms] ease-[cubic-bezier(0.22,1.45,0.36,1)]";
+    case "slide":
+      return "motion-safe:transition-[color,filter,opacity,transform] duration-[380ms] ease-out";
+    case "fade":
+      return "motion-safe:transition-[color,filter,opacity] duration-[360ms] ease-in-out";
+  }
+});
 
 const DOTS_MIN_GAP = 4000;
 const DOTS_LEAD = 700;
-const DOTS_TAIL = 450;
+const DOTS_TAIL = 780;
 
 const dotsFill = ref(0);
-const dotsOut = computed(() => dotsFill.value >= 100);
+const dotProgress = () => dotsFill.value;
 
 function gapProgress(elapsed: number, total: number): number {
   const usable = total - DOTS_LEAD - DOTS_TAIL;
   if (usable <= 0) return 0;
-  return Math.min(100, Math.max(0, ((elapsed - DOTS_LEAD) / usable) * 100));
-}
-
-function dotLevel(n: number): number {
-  return Math.min(1, Math.max(0, (dotsFill.value / 100) * 3 - n));
-}
-
-function lineDotLevel(i: number, n: number): number {
-  return i === player.activeLine ? dotLevel(n) : 0;
+  return Math.max(0, ((elapsed - DOTS_LEAD) / usable) * 100);
 }
 
 function dotsAllowed(i: number): boolean {
@@ -938,7 +830,11 @@ function dotsAllowed(i: number): boolean {
   return !!next && next.time_ms - list[i].time_ms >= DOTS_MIN_GAP;
 }
 
-const tickOn = computed(() => player.showLyrics && synced.value);
+const tickOn = computed(() =>
+  player.showLyrics && synced.value && (karaoke.value || (player.activeLine < 0
+    ? introDots.value
+    : !lines.value[player.activeLine]?.text && dotsAllowed(player.activeLine))),
+);
 
 const introDots = computed(
   () =>
@@ -946,39 +842,6 @@ const introDots = computed(
     player.activeLine < 0 &&
     (lines.value[0]?.time_ms ?? 0) >= DOTS_MIN_GAP,
 );
-
-const activeWords = computed<string[]>(() => {
-  if (!wordKaraoke.value) return [];
-  const line = lines.value[player.activeLine];
-  return (line?.text || "").match(/\S+\s*/gu) ?? [];
-});
-
-const wordBounds = computed<Array<[number, number]>>(() => {
-  const words = activeWords.value;
-  const total = words.reduce((sum, w) => sum + w.length, 0) || 1;
-  let acc = 0;
-  return words.map((w) => {
-    const start = acc / total;
-    acc += w.length;
-    return [start, acc / total] as [number, number];
-  });
-});
-
-function wordFill(index: number): number {
-  const bounds = wordBounds.value[index];
-  if (!bounds) return 0;
-  const [start, end] = bounds;
-  const p = fill.value / 100;
-  if (p <= start) return 0;
-  if (p >= end) return 100;
-  return ((p - start) / (end - start || 1)) * 100;
-}
-
-function karaokeWordActive(i: number): boolean {
-  return (
-    wordKaraoke.value && i === player.activeLine && activeWords.value.length > 0
-  );
-}
 
 let raf = 0;
 
@@ -990,30 +853,29 @@ function tick() {
   if (line) {
     const start = line.time_ms;
     const end = list[index + 1]?.time_ms ?? start + 4200;
-    const span = Math.max(320, end - start);
-    fill.value = Math.min(100, Math.max(0, ((now - start) / span) * 100));
+    const span = Math.max(1, end - start);
+    fill.value = Math.min(1, Math.max(0, (now - start) / span));
     dotsFill.value = line.text ? 0 : gapProgress(now - start, end - start);
   } else {
     fill.value = 0;
     const first = list[0]?.time_ms ?? 0;
     dotsFill.value = first > 0 ? gapProgress(now, first) : 0;
   }
-  raf = requestAnimationFrame(tick);
+  raf = player.isPlaying ? requestAnimationFrame(tick) : 0;
 }
 
 function stopTick() {
-  if (!raf) return;
-  cancelAnimationFrame(raf);
+  if (raf) cancelAnimationFrame(raf);
   raf = 0;
   fill.value = 0;
   dotsFill.value = 0;
 }
 
 watch(
-  tickOn,
-  (on) => {
-    if (on && !raf) raf = requestAnimationFrame(tick);
-    if (!on) stopTick();
+  [tickOn, () => player.isPlaying, () => player.isPlaying ? null : player.progress, () => player.lyricsDelay, () => player.activeLine],
+  ([on]) => {
+    stopTick();
+    if (on) tick();
   },
   { immediate: true },
 );
@@ -1052,15 +914,6 @@ function iconBtnClass(active = false) {
     : `${ICON_BTN_BASE} text-[color:var(--fg-faint)] hover:text-[color:var(--fg)]`;
 }
 
-const SRC_BTN_BASE =
-  "relative px-[13px] py-[5px] border-0 rounded-[calc(var(--radius)*1.5)] text-[11.5px] font-[560] tracking-[0.01em] whitespace-nowrap cursor-pointer transition-[background,color] duration-[160ms] ease-[ease] disabled:cursor-default disabled:opacity-[0.34] select-none";
-
-function sourceBtnClass(active: boolean) {
-  return active
-    ? `${SRC_BTN_BASE} on bg-[rgba(255,255,255,0.92)] text-[color:#101014] hover:text-[color:#101014]`
-    : `${SRC_BTN_BASE} bg-transparent text-[color:rgba(255,255,255,0.6)] hover:text-[color:#fff]`;
-}
-
 const LA_BTN_BASE =
   "grid w-[38px] h-[38px] rounded-[calc(var(--radius)*1.5)] bg-[rgba(255,255,255,0.16)] cursor-pointer place-items-center border-0 backdrop-blur-[8px] transition-[background,transform] duration-[160ms] ease-[ease] enabled:hover:bg-[rgba(255,255,255,0.28)] enabled:hover:[transform:scale(1.06)] disabled:opacity-[0.35] disabled:cursor-default select-none";
 
@@ -1074,32 +927,10 @@ const LA_BTN_MAIN_CLASS =
   "grid w-[52px] h-[52px] rounded-[calc(var(--radius)*2.5)] bg-[#fff] text-[color:#111] cursor-pointer place-items-center border-0 backdrop-blur-[8px] transition-[background,transform] duration-[160ms] ease-[ease] enabled:hover:bg-[#fff] enabled:hover:[transform:scale(1.06)] disabled:opacity-[0.35] disabled:cursor-default select-none";
 
 const LINE_BASE =
-  "group/line block w-full m-0 px-0 py-[7px] border-0 [outline:0] [overflow-wrap:anywhere] bg-transparent cursor-pointer text-[length:var(--lyrics-size)] font-[number:var(--lyrics-weight,700)] tracking-[-0.03em] leading-[var(--lyrics-line-height,1.15)] [font-family:var(--lyrics-font,inherit)] [transition:color_0.42s_ease,filter_0.42s_ease,opacity_0.42s_ease,transform_0.52s_cubic-bezier(0.2,0.8,0.2,1)]";
+  "group/line block w-full m-0 px-0 py-[0.29em] border-0 focus-visible:outline-white/50 motion-reduce:transition-none [overflow-wrap:anywhere] bg-transparent cursor-pointer text-[length:var(--lyrics-size)] font-[number:var(--lyrics-weight,700)] tracking-[-0.03em] leading-[var(--lyrics-line-height,1.15)] [font-family:var(--lyrics-font,inherit)]";
 
 const NOTE_BASE =
   "inline-flex items-center justify-center w-[0.72em] h-[0.72em] ml-[0.18em] mr-[-0.9em] rounded-full text-current cursor-pointer [vertical-align:0.14em] transition-[opacity,background] duration-[180ms] ease-[ease] hover:bg-[rgba(255,255,255,0.14)]";
-
-const DOTS_BASE =
-  "inline-flex items-center gap-[0.3em] h-[1em] align-middle [--dots-delay:0.35s] transition-opacity duration-[400ms] ease-[ease] [&_i]:w-[0.34em] [&_i]:h-[0.34em] [&_i]:rounded-full [&_i]:bg-[#fff] [&_i]:opacity-[calc(0.28_+_0.72_*_var(--f))] [&_i]:[transform:scale(calc(0.8_+_0.2_*_var(--f)))] [&_i]:[--f:attr(data-level_number,0)] [&_i]:transition-[opacity,transform] [&_i]:duration-[120ms] [&_i]:ease-linear";
-
-function dotsOrigin() {
-  return s.value.align === "center"
-    ? "[transform-origin:center_center]"
-    : s.value.align === "right"
-      ? "[transform-origin:right_center]"
-      : "[transform-origin:left_center]";
-}
-
-function dotsClass(live: boolean, out: boolean, hidden = false) {
-  return [
-    DOTS_BASE,
-    dotsOrigin(),
-    out ? "opacity-0 scale-75" : live ? "motion-safe:animate-pulse" : "",
-    hidden ? "opacity-0" : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-}
 
 function noteClass() {
   if (markMode.value === "off") return `${NOTE_BASE} hidden`;
@@ -1130,97 +961,26 @@ function annotationTextClass(i: number, active: boolean) {
 
 function lineClass(i: number) {
   const active = player.activeLine;
-  const isOn = i === active;
-  const isPast = synced.value && i < active;
-  const isNear = synced.value && Math.abs(i - active) === 1;
-  const isFar = synced.value && active >= 0 && Math.abs(i - active) > 1;
-  const align =
-    s.value.align === "center"
-      ? "text-center [transform-origin:center_center]"
-      : s.value.align === "right"
-        ? "text-right [transform-origin:right_center]"
-        : "text-left [transform-origin:left_center]";
-  const hoverBase = "hover:opacity-100 hover:[filter:none]";
-
-  if (isOn) {
-    const glow = s.value.glow
-      ? s.value.highlight === "accent"
-        ? "[text-shadow:0_6px_34px_color-mix(in_srgb,var(--accent)_45%,transparent)]"
-        : "[text-shadow:0_6px_34px_rgba(255,255,255,0.16)]"
-      : "";
-    const motion =
-      s.value.motion && synced.value ? "scale-[1.015] transition-transform duration-300" : "";
-    const onBase = "opacity-100 [filter:none] [transform:scale(1.02)]";
-
-    if (s.value.highlight === "karaoke") {
-      const karaokeClass = karaokeWordActive(i)
-        ? "text-[color:#fff]"
-        : "text-transparent [background-image:linear-gradient(90deg,#fff_0%,#fff_var(--lp,0%),rgba(255,255,255,calc(var(--lyrics-inactive,0.32)_+_0.18))_var(--lp,0%),rgba(255,255,255,calc(var(--lyrics-inactive,0.32)_+_0.18))_100%)] [background-clip:text] [-webkit-background-clip:text]";
-      return [
-        LINE_BASE,
-        align,
-        onBase,
-        karaokeClass,
-        hoverBase,
-        glow,
-        motion,
-      ]
-        .filter(Boolean)
-        .join(" ");
-    }
-
-    const accent = s.value.highlight === "accent";
-    return [
-      LINE_BASE,
-      align,
-      onBase,
-      accent
-        ? "text-[color:var(--accent)]"
-        : "text-[color:#fff] hover:text-[color:rgba(255,255,255,0.86)]",
-      hoverBase,
-      glow,
-      motion,
-    ]
-      .filter(Boolean)
-      .join(" ");
-  }
-
-  const hoverColor = "hover:text-[color:rgba(255,255,255,0.86)]";
-  if (isFar) {
-    return [
-      LINE_BASE,
-      align,
-      "opacity-[0.74] [filter:blur(var(--lyrics-line-blur))]",
-      "text-[color:rgba(255,255,255,var(--lyrics-inactive,0.32))]",
-      hoverBase,
-      hoverColor,
-    ].join(" ");
-  }
-  if (isNear) {
-    return [
-      LINE_BASE,
-      align,
-      "text-[color:rgba(255,255,255,calc(var(--lyrics-inactive,0.32)_+_0.14))] [filter:blur(calc(var(--lyrics-line-blur)_*_0.45))]",
-      hoverBase,
-      hoverColor,
-    ].join(" ");
-  }
-  if (isPast) {
-    return [
-      LINE_BASE,
-      align,
-      "text-[color:rgba(255,255,255,calc(var(--lyrics-inactive,0.32)_*_0.62))]",
-      hoverBase,
-      hoverColor,
-    ].join(" ");
-  }
+  const distance = synced.value && active >= 0 ? Math.abs(i - active) : Infinity;
+  const on = distance === 0;
+  const align = s.value.align === "center" ? "text-center origin-center"
+    : s.value.align === "right" ? "text-right origin-right" : "text-left origin-left";
+  const effect = karaoke.value ? ui.settings.lyricsLineEffect : null;
   return [
     LINE_BASE,
     align,
-    "text-[color:rgba(255,255,255,var(--lyrics-inactive,0.32))]",
-    hoverBase,
-    hoverColor,
-  ].join(" ");
+    lineEffect.value,
+    s.value.motion && on && !effect && "motion-safe:scale-[1.015]",
+    s.value.motion && on && effect === "spring" && "motion-safe:scale-[1.035]",
+    s.value.motion && !on && effect === "slide" && "motion-safe:translate-x-2",
+    s.value.motion && !on && effect === "fade" && "motion-safe:opacity-75 hover:opacity-100",
+    on && s.value.glow && "[text-shadow:0_3px_22px_rgba(255,255,255,0.24)]",
+    on ? (s.value.highlight === "accent" ? "text-[color:var(--accent)]" : "text-white")
+      : !synced.value ? "text-white/80"
+      : distance === 1 ? "text-[color:rgba(255,255,255,calc(var(--lyrics-inactive,0.32)_+_0.18))]"
+      : "text-[color:rgba(255,255,255,var(--lyrics-inactive,0.32))] [filter:blur(var(--lyrics-line-blur))]",
+    !on && "hover:text-white hover:[filter:none] focus-visible:text-white focus-visible:[filter:none]",
+  ];
 }
 
 function onStageWheel(event: WheelEvent) {
@@ -1238,17 +998,35 @@ function onStageWheel(event: WheelEvent) {
   target.scrollTop = Math.min(max, Math.max(0, target.scrollTop + step));
 }
 
+function centerLine(animate = false) {
+  const viewport = scroller.value?.getScrollTarget() as HTMLElement | undefined;
+  if (!viewport || !synced.value) return;
+  const i = player.activeLine;
+  const line = i < 0 ? introLine.value ?? lineRefs.value[0] : lineRefs.value[i];
+  if (!line || !viewport.clientHeight) return;
+  const bounds = line.getBoundingClientRect();
+  const offset = bounds.top + bounds.height / 2
+    - viewport.getBoundingClientRect().top - viewport.clientHeight / 2;
+  const smooth = animate && s.value.motion && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  viewport.scrollTo({ top: viewport.scrollTop + offset, behavior: smooth ? "smooth" : "instant" });
+}
+
 watch(
-  () => player.activeLine,
-  (i) => {
-    if (!synced.value || i < 0) return;
-    const el = lineRefs.value[i];
-    const area = scroller.value;
-    if (!el || !area) return;
-    const target = Math.max(0, el.offsetTop - area.$el.clientHeight * 0.42);
-    area.setScrollPosition("vertical", target, s.value.motion ? 520 : 0);
+  [() => player.activeLine, scroller, lines, karaoke],
+  ([i, area, list, mode], previous) => {
+    centerLine(previous?.[1] === area && previous[2] === list && previous[3] === mode && previous[0] !== i);
   },
+  { flush: "post" },
 );
+
+watch([scroller, lyricsBody], ([area, body], _, onCleanup) => {
+  const viewport = area?.getScrollTarget();
+  if (!viewport || !body || typeof ResizeObserver === "undefined") return;
+  const observer = new ResizeObserver(() => centerLine());
+  observer.observe(viewport);
+  observer.observe(body);
+  onCleanup(() => observer.disconnect());
+}, { flush: "post" });
 
 watch(
   () => route.fullPath,

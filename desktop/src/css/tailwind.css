@@ -1,6 +1,48 @@
 @tailwind base;
 @tailwind components;
 
+/* Preflight is disabled. Clear the browser bevel without overriding themed borders. */
+:where(button) {
+  border-width: 0;
+  border-style: solid;
+}
+
+.action-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 7px 13px;
+  border-radius: calc(var(--radius) * 0.75);
+  background: color-mix(in srgb, var(--fg) 9%, transparent);
+  color: var(--fg);
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background-color 160ms, transform 140ms;
+}
+.action-button:hover {
+  background: color-mix(in srgb, var(--fg) 15%, transparent);
+}
+.action-button.enable-service {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.action-button.enable-service:hover {
+  background: color-mix(in srgb, var(--accent) 88%, var(--fg));
+}
+.action-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .action-button:active {
+    transform: scale(0.97);
+  }
+}
+
 /* Bundled UI fonts (variable, latin + cyrillic subsets) */
 @font-face {
   font-family: "Manrope";
@@ -103,3 +145,7 @@
 }
 
 @tailwind utilities;
+
+.ic-solid > [fill="none"] {
+  fill: currentColor;
+}

@@ -15,14 +15,14 @@
           />
           <Icon
             v-else
-            name="mingcute:music-2-line"
+            name="ph:music-notes"
             :size="26"
             class="absolute inset-0 m-auto text-[color:var(--fg-faint)]"
           />
           <div
             class="absolute -right-[7px] -bottom-[7px] flex h-[24px] w-[24px] items-center justify-center rounded-full border border-solid border-[color:var(--line)] bg-[var(--surface-2)] text-[color:var(--fg-dim)]"
           >
-            <Icon name="mingcute:volume-line" :size="14" />
+            <Icon name="ph:speaker-high" :size="14" />
           </div>
         </div>
 
@@ -44,7 +44,7 @@
           title="Закрыть"
           @click="open = false"
         >
-          <Icon name="mingcute:close-line" :size="17" />
+          <Icon name="ph:x" :size="17" />
         </button>
       </div>
 
@@ -80,7 +80,7 @@
               />
               <Icon
                 v-else
-                name="mingcute:music-2-line"
+                name="ph:music-notes"
                 :size="18"
                 class="absolute inset-0 m-auto text-[color:var(--fg-faint)]"
               />
@@ -95,8 +95,8 @@
                 <Icon
                   :name="
                     isCurrent(index) && player.isPlaying
-                      ? 'mingcute:pause-fill'
-                      : 'mingcute:play-fill'
+                      ? 'ph:pause-fill'
+                      : 'ph:play-fill'
                   "
                   :size="18"
                   class="text-white"
@@ -123,7 +123,7 @@
               @click.stop="library.toggleLike(track)"
             >
               <Icon
-                :name="liked(track.id) ? 'mingcute:heart-fill' : 'mingcute:heart-line'"
+                :name="liked(track.id) ? 'ph:heart-fill' : 'ph:heart'"
                 :size="17"
               />
             </button>
@@ -146,7 +146,7 @@
           :disabled="!trailerDialog.playFull || !trailers.length"
           @click="playFull"
         >
-          <Icon name="mingcute:play-fill" :size="15" />
+          <Icon name="ph:play-fill" :size="15" />
           <span>Слушать полностью</span>
         </button>
       </div>

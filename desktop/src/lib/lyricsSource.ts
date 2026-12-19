@@ -1,3 +1,5 @@
+import { askEnable } from "./network";
+import { computed } from "vue";
 import { api } from "@/api/client";
 import type { Lyrics, Track } from "@/api/types";
 import { artistNames } from "@/lib/format";
@@ -5,7 +7,7 @@ import { useGeniusStore } from "@/stores/genius";
 import type { LyricsSource } from "@/stores/ui/defaults";
 import { useUiStore } from "@/stores/ui/index";
 
-export type LyricsOrigin = "lrclib" | "genius" | "yandex";
+export type LyricsOrigin = Exclude<LyricsSource, "auto">;
 
 export interface LyricsResult {
   lyrics: Lyrics;
@@ -13,26 +15,37 @@ export interface LyricsResult {
 }
 
 export const ORIGIN_LABEL: Record<LyricsOrigin, string> = {
-  lrclib: "lrclib",
-  genius: "genius",
-  yandex: "яндекс",
+  lrclib: "LRCLIB",
+  netease: "NetEase",
+  ovh: "Lyrics.ovh",
+  genius: "Genius",
+  yandex: "Яндекс",
 };
+
+export async function ensureLyricsEnabled() {
+  const ui = useUiStore();
+  if (ui.settings.lyricsProviders.length) return true;
+  if (!(await askEnable("lyrics"))) return false;
+  ui.set("lyricsProviders", ["yandex"]);
+  ui.set("lyricsSource", "auto");
+  return true;
+}
 
 export function lyricsMode(): LyricsSource {
   return useUiStore().settings.lyricsSource;
 }
 
+export const providerOrder: LyricsOrigin[] = ["lrclib","yandex","netease","genius","ovh"];
 export function sourceOrder(mode: LyricsSource): LyricsOrigin[] {
-  switch (mode) {
-    case "lrclib":
-      return ["lrclib"];
-    case "genius":
-      return ["genius"];
-    case "yandex":
-      return ["yandex"];
-    default:
-      return ["lrclib", "yandex", "genius"];
-  }
+  const enabled = useUiStore().settings.lyricsProviders;
+  return providerOrder.filter(id=>enabled.includes(id) && (mode==="auto"||mode===id));
+}
+export const lyricsSources = computed(() => (["auto", ...sourceOrder("auto")] as LyricsSource[]).map(value => ({
+  value,
+  label: value === "auto" ? "Авто" : ORIGIN_LABEL[value],
+})));
+export function lyricsCacheKey(id:string,mode:LyricsSource){
+  return "lyrics."+id+"."+mode+"."+sourceOrder(mode).join("-");
 }
 
 export function hasText(value: Lyrics | null | undefined): value is Lyrics {
@@ -43,17 +56,19 @@ function mainArtist(track: Track): string {
   return track.artists?.[0]?.name || artistNames(track.artists || []);
 }
 
-async function fromLrclib(
+async function fromCatalog(
+  source: "lrclib" | "netease" | "ovh",
   track: Track,
   force: boolean,
 ): Promise<Lyrics | null> {
-  const found = await api.lrclibLookup({
+  const query = {
     title: track.title,
     artist: mainArtist(track),
-    album: track.album_title,
     duration: track.duration_ms ? Math.round(track.duration_ms / 1000) : null,
-    force,
-  });
+  };
+  const found = source === "lrclib"
+    ? await api.lrclibLookup({ ...query, album: track.album_title, force })
+    : await api.extraLyrics({ ...query, source });
   if (!found) return null;
 
   const lyrics: Lyrics = {
@@ -97,21 +112,23 @@ export async function loadTrackLyrics(
   force = false,
 ): Promise<LyricsResult | null> {
   let lastError: unknown = null;
+  let plain: LyricsResult | null = null;
 
   for (const origin of sourceOrder(mode)) {
+    if (!useUiStore().settings.lyricsProviders.includes(origin)) continue;
     try {
-      const lyrics =
-        origin === "lrclib"
-          ? await fromLrclib(track, force)
-          : origin === "genius"
-            ? await fromGenius(track, force)
-            : await fromYandex(track);
-      if (lyrics) return { lyrics, origin };
+      if (plain && (origin === "genius" || origin === "ovh")) break;
+      const lyrics = origin === "yandex" ? await fromYandex(track)
+        : origin === "genius" ? await fromGenius(track, force)
+        : await fromCatalog(origin, track, force);
+      if (lyrics?.synced) return { lyrics, origin };
+      if (lyrics) plain ??= { lyrics, origin };
     } catch (error) {
       lastError = error;
     }
   }
 
+  if (plain) return plain;
   if (lastError) throw lastError;
   return null;
 }

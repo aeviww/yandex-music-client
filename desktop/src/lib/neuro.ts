@@ -201,7 +201,7 @@ export async function startNeuro(item: NeuroItem) {
       );
       Notify.create({
         type: "warning",
-        message: "Стрим не отвечает — нажми play ещё раз",
+        message: "Стрим не отвечает. Попробуй включить ещё раз.",
       });
     }, 10_000);
     console.log("[neuro] stream started", stream.title);

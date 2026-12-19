@@ -21,7 +21,7 @@ export const trackHeights: Record<Density, number> = {
 export type CoverStyle = "square" | "soft" | "rounded";
 export type AutoWaveSource = "playlist" | "personal";
 
-export type LyricsSource = "auto" | "lrclib" | "genius" | "yandex";
+export type LyricsSource = "auto" | "lrclib" | "genius" | "yandex" | "netease" | "ovh";
 
 export type LyricsFont = "sans" | "serif" | "mono" | "custom";
 export type AppFont =
@@ -76,9 +76,9 @@ export const defaultSidebarItems: NavItemId[] = [
 
 export const defaultHomeSections: HomeSectionId[] = [
   "playlists",
-  "waves",
   "picks",
   "releases",
+  "waves",
   "neuro",
   "recent",
 ];
@@ -186,6 +186,8 @@ export interface InterfaceSettings {
   lyricsBackdrop: LyricsBackdrop;
   lyricsHighlight: LyricsHighlight;
   lyricsKaraokeWord: boolean;
+  lyricsLineEffect: "spring" | "slide" | "fade";
+  lyricsWordEffect: "fill" | "drop" | "wave";
   lyricsGlow: boolean;
   lyricsShowArtwork: boolean;
   lyricsMotion: boolean;
@@ -194,6 +196,7 @@ export interface InterfaceSettings {
   lyricsShowOrigin: boolean;
   lyricsAnnotations: boolean;
   lyricsAnnotationMark: LyricsAnnotationMark;
+  lyricsProviders: Exclude<LyricsSource,"auto">[];
   lyricsSource: LyricsSource;
   lyricsTranslate: boolean;
   lyricsTranslateTarget: string;
@@ -226,6 +229,10 @@ export interface InterfaceSettings {
   resumeAutoplay: boolean;
   topbarLinks: TopbarLinkId[];
   sidebarItems: NavItemId[];
+  showSidebarEditButton: boolean;
+  showHomeEditButton: boolean;
+  homeWave: boolean;
+  homeResume: boolean;
   homeSections: HomeSectionId[];
   sidebarLabels: Partial<Record<NavItemId, string>>;
   sidebarIcons: Partial<Record<NavItemId, string>>;
@@ -235,7 +242,7 @@ export interface InterfaceSettings {
 }
 
 export const defaultInterfaceSettings: InterfaceSettings = {
-  theme: "black",
+  theme: "oled",
   accent: "#ffb59e",
   customBackground: "#09090b",
   customSurface: "#151518",
@@ -323,6 +330,8 @@ export const defaultInterfaceSettings: InterfaceSettings = {
   lyricsBackdrop: "cover",
   lyricsHighlight: "white",
   lyricsKaraokeWord: true,
+  lyricsLineEffect: "spring",
+  lyricsWordEffect: "drop",
   lyricsGlow: false,
   lyricsShowArtwork: true,
   lyricsMotion: true,
@@ -331,6 +340,7 @@ export const defaultInterfaceSettings: InterfaceSettings = {
   lyricsShowOrigin: true,
   lyricsAnnotations: true,
   lyricsAnnotationMark: "underline",
+  lyricsProviders: ["lrclib","yandex","netease","genius","ovh"],
   lyricsSource: "auto",
   lyricsTranslate: false,
   lyricsTranslateTarget: "ru",
@@ -363,6 +373,10 @@ export const defaultInterfaceSettings: InterfaceSettings = {
   resumeAutoplay: true,
   topbarLinks: [...defaultTopbarLinks],
   sidebarItems: [...defaultSidebarItems],
+  showSidebarEditButton: true,
+  showHomeEditButton: true,
+  homeWave: true,
+  homeResume: true,
   homeSections: [...defaultHomeSections],
   sidebarLabels: {},
   sidebarIcons: {},

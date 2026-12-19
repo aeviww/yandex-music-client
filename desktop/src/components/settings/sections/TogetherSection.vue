@@ -3,8 +3,16 @@
     id="settings-together"
     title="Слушать вместе"
     description="Синхронное прослушивание по локальной сети, через VPN (radmin, hamachi, zerotier) или сервер-ретранслятор. По сети идут только трек и позиция - звук каждый грузит из своего аккаунта."
-    icon="mingcute:user-2-line"
+    icon="ph:users-three"
   >
+    <SettingsCard v-if="!networkSettings.together">
+      <SettingsRow label="Совместное прослушивание выключено">
+        <button type="button" class="action-button enable-service" @click="askEnable('together')">
+          <Icon name="ph:power" :size="16" /> Включить
+        </button>
+      </SettingsRow>
+    </SettingsCard>
+    <template v-else>
     <SettingsCard>
       <SettingsRow
         label="Имя в комнате"
@@ -40,7 +48,7 @@
             :disabled="together.active"
             @click="setTransport('local')"
           >
-            <Icon name="mingcute:wave-line" :size="15" />
+            <Icon name="ph:waves" :size="15" />
             <span>Локально</span>
           </button>
 
@@ -55,7 +63,7 @@
             :disabled="together.active"
             @click="setTransport('server')"
           >
-            <Icon name="mingcute:earth-2-line" :size="15" />
+            <Icon name="ph:globe" :size="15" />
             <span>Через сервер</span>
           </button>
         </div>
@@ -145,10 +153,12 @@
     <q-slide-transition>
       <TogetherLog v-if="showLog" class="mt-4" />
     </q-slide-transition>
+    </template>
   </SettingsSection>
 </template>
 
 <script setup lang="ts">
+import { askEnable, settings as networkSettings } from "@/lib/network";
 import { onMounted, ref } from "vue";
 import SettingToggle from "@/components/settings/SettingToggle.vue";
 import SettingsCard from "@/components/settings/SettingsCard.vue";
