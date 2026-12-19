@@ -13,7 +13,7 @@
           class="flex items-center justify-center w-[28px] h-[28px] rounded-[calc(var(--radius)*0.5833)] border-0 bg-transparent text-[color:var(--fg-dim)] cursor-pointer hover:bg-[var(--hover)] hover:text-[color:var(--fg)] transition-colors"
           @click="close"
         >
-          <Icon name="mingcute:close-line" :size="16" />
+          <Icon name="ph:x" :size="16" />
         </button>
       </div>
 
@@ -64,7 +64,7 @@
             title="Очистить"
             @click="inputLabel = ''"
           >
-            <Icon name="mingcute:close-circle-fill" :size="14" />
+            <Icon name="ph:x-circle" :size="14" />
           </button>
         </div>
         <span class="text-[10.5px] text-[color:var(--fg-faint)]">
@@ -86,7 +86,7 @@
           class="flex items-center gap-[8px] h-[34px] px-[10px] rounded-[calc(var(--radius)*0.6667)] bg-[var(--surface-2)] border border-solid border-[color:var(--line)] transition-colors focus-within:border-[var(--accent)]"
         >
           <Icon
-            name="mingcute:search-2-line"
+            name="ph:magnifying-glass"
             :size="14"
             class="text-[color:var(--fg-faint)] flex-none"
           />
@@ -102,7 +102,7 @@
             class="p-0 border-0 bg-transparent text-[color:var(--fg-faint)] hover:text-[color:var(--fg)] cursor-pointer"
             @click="iconQuery = ''"
           >
-            <Icon name="mingcute:close-circle-fill" :size="13" />
+            <Icon name="ph:x-circle" :size="13" />
           </button>
         </div>
 
@@ -128,7 +128,7 @@
             v-if="!filteredIcons.length"
             class="col-span-8 py-[18px] text-center text-[12px] text-[color:var(--fg-faint)]"
           >
-            Ничего не нашлось. Введите имя иконки в поиск, например mingcute:music-line.
+            Ничего не нашлось. Введите имя иконки в поиск, например ph:music-note.
           </div>
         </div>
       </div>
@@ -182,7 +182,7 @@ const props = withDefaults(
   {
     title: "",
     currentLabel: "",
-    defaultIcon: "mingcute:dots-line",
+    defaultIcon: "ph:dots-six-vertical",
     currentIcon: "",
     canEditIcon: true,
     canEditLabel: true,
@@ -203,14 +203,14 @@ watch(
   (isOpen) => {
     if (!isOpen) return;
     inputLabel.value = props.currentLabel || "";
-    selectedIcon.value = props.currentIcon || props.defaultIcon || "mingcute:dots-line";
+    selectedIcon.value = props.currentIcon || props.defaultIcon || "ph:dots-six-vertical";
     iconQuery.value = "";
   },
   { immediate: true },
 );
 
 const previewLabel = computed(() => inputLabel.value.trim());
-const previewIcon = computed(() => selectedIcon.value || props.defaultIcon || "mingcute:dots-line");
+const previewIcon = computed(() => selectedIcon.value || props.defaultIcon || "ph:dots-six-vertical");
 
 const filteredIcons = computed(() => searchNavIcons(iconQuery.value));
 
@@ -234,7 +234,7 @@ function close() {
 
 function resetToDefault() {
   inputLabel.value = "";
-  selectedIcon.value = props.defaultIcon || "mingcute:dots-line";
+  selectedIcon.value = props.defaultIcon || "ph:dots-six-vertical";
 }
 
 function save() {

@@ -13,7 +13,7 @@
               <router-link to="/playlists" class="hidden px-2 text-xs !text-[color:var(--fg-dim)] hover:!text-[color:var(--fg)] lg:block">Коллекция</router-link>
               <router-link to="/search" class="hidden px-2 text-xs !text-[color:var(--fg-dim)] hover:!text-[color:var(--fg)] lg:block">Поиск</router-link>
               <button v-if="ui.settings.showHomeEditButton" type="button" class="flex h-8 items-center gap-1.5 rounded-[var(--radius-control)] border-0 bg-[var(--surface)] px-3 text-xs transition-colors hover:bg-[var(--hover)]" :aria-expanded="homeEditMode" @click="ui.toggleHomeEdit()">
-                <Icon name="mingcute:edit-2-line" :size="14" />{{ homeEditMode ? "Готово" : "Настроить" }}
+                <Icon name="ph:note-pencil" :size="14" />{{ homeEditMode ? "Готово" : "Настроить" }}
               </button>
             </div>
           </header>
@@ -22,7 +22,7 @@
             <div v-if="feature" class="flex min-w-0 items-center gap-[var(--space)]">
               <button type="button" class="group relative grid aspect-square w-[min(40%,var(--card-size),19vh)] shrink-0 place-items-center overflow-hidden rounded-[var(--art-radius)] border-0 bg-[var(--surface)] p-0" :aria-label="resumeLabel" @click="resume">
                 <img v-if="feature.cover_url" :src="feature.cover_url" alt="" decoding="async" class="absolute inset-0 size-full object-cover" />
-                <Icon v-else name="mingcute:music-line" :size="32" />
+                <Icon v-else name="ph:music-note" :size="32" />
                 <span class="absolute inset-0 grid place-items-center bg-black/40 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"><Icon :name="resumeIcon" :size="30" /></span>
               </button>
               <div class="min-w-0">
@@ -36,7 +36,7 @@
             <div v-if="ui.settings.homeWave" class="relative isolate flex min-h-[clamp(120px,19vh,184px)] min-w-0 items-center justify-center">
               <WaveBackdrop :artwork="player.current?.cover_url || feature?.cover_url" :playing="player.isPlaying" />
               <button type="button" class="relative flex items-center gap-2 border-0 bg-transparent p-2 text-[clamp(20px,2vw,28px)] font-semibold tracking-[-0.03em] transition-transform duration-200 hover:scale-[1.04] active:scale-95" @click="openWave">
-                <Icon :name="player.waveActive && player.isPlaying ? 'mingcute:wave-line' : 'mingcute:play-fill'" :size="24" />Моя волна
+                <Icon :name="player.waveActive && player.isPlaying ? 'ph:waves' : 'ph:play-fill'" :size="24" />Моя волна
               </button>
             </div>
           </div>
@@ -69,7 +69,7 @@
             class="mt-[26px] flex items-center gap-[8px] rounded-[var(--radius-item)] border border-dashed border-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] bg-[color-mix(in_srgb,var(--surface-2)_72%,transparent)] px-[10px] py-[7px]"
           >
             <Icon
-              name="mingcute:dots-line"
+              name="ph:dots-six-vertical"
               :size="14"
               class="flex-none cursor-grab text-[color:var(--fg-faint)]"
             />
@@ -85,7 +85,7 @@
                 title="Переименовать секцию"
                 @click.stop="openSectionDialog(sectionId)"
               >
-                <Icon name="mingcute:edit-2-line" :size="14" />
+                <Icon name="ph:note-pencil" :size="14" />
               </button>
               <button
                 type="button"
@@ -93,7 +93,7 @@
                 title="Скрыть секцию"
                 @click.stop="ui.toggleHomeSection(sectionId)"
               >
-                <Icon name="mingcute:eye-close-line" :size="14" />
+                <Icon name="ph:eye-slash" :size="14" />
               </button>
             </span>
           </div>
@@ -121,7 +121,7 @@
                   />
                   <Icon
                     v-else
-                    name="mingcute:playlist-2-line"
+                    name="ph:playlist"
                     :size="24"
                     class="text-[color:var(--fg-dim)]"
                   />
@@ -132,7 +132,7 @@
                     title="Слушать"
                     @click.stop="playPlaylist(pl)"
                   >
-                    <Icon name="mingcute:play-fill" :size="15" />
+                    <Icon name="ph:play-fill" :size="15" />
                   </button>
 
                   <span
@@ -140,7 +140,7 @@
                     class="pointer-events-none absolute left-0 top-0 group-hover:hidden flex h-[24px] w-[24px] items-center justify-center rounded-full bg-black/55 text-[color:var(--fg)]"
                     title="Закреплён в боковой панели"
                   >
-                    <Icon name="mingcute:pin-2-line" :size="11" />
+                    <Icon name="ph:push-pin" :size="11" />
                   </span>
                 </div>
 
@@ -169,7 +169,7 @@
                       v-close-popup
                       @click="playPlaylist(pl)"
                     >
-                      <Icon name="mingcute:play-fill" :size="17" />
+                      <Icon name="ph:play-fill" :size="17" />
                       <span>Слушать</span>
                     </div>
                     <div
@@ -177,7 +177,7 @@
                       v-close-popup
                       @click="router.push(`/playlists/${pl.kind}`)"
                     >
-                      <Icon name="mingcute:playlist-2-line" :size="17" />
+                      <Icon name="ph:playlist" :size="17" />
                       <span>Открыть плейлист</span>
                     </div>
                     <div
@@ -188,8 +188,8 @@
                       <Icon
                         :name="
                           library.isPinned(pl.kind)
-                            ? 'gravity-ui:pin-slash'
-                            : 'mingcute:pin-2-line'
+                            ? 'ph:push-pin-slash'
+                            : 'ph:push-pin'
                         "
                         :size="17"
                       />
@@ -205,7 +205,7 @@
                       v-close-popup
                       @click="rename(pl)"
                     >
-                      <Icon name="mingcute:pencil-line" :size="17" />
+                      <Icon name="ph:pencil" :size="17" />
                       <span>Переименовать</span>
                     </div>
                     <div
@@ -213,7 +213,7 @@
                       v-close-popup
                       @click="library.setPlaylistPublic(pl.kind, true)"
                     >
-                      <Icon name="mingcute:share-2-line" :size="17" />
+                      <Icon name="ph:share-network" :size="17" />
                       <span>Сделать публичным</span>
                     </div>
                     <div
@@ -221,7 +221,7 @@
                       v-close-popup
                       @click="library.setPlaylistPublic(pl.kind, false)"
                     >
-                      <Icon name="mingcute:user-2-line" :size="17" />
+                      <Icon name="ph:users-three" :size="17" />
                       <span>Сделать личным</span>
                     </div>
 
@@ -232,7 +232,7 @@
                       v-close-popup
                       @click="removePlaylist(pl)"
                     >
-                      <Icon name="mingcute:delete-2-line" :size="17" />
+                      <Icon name="ph:trash" :size="17" />
                       <span>Удалить плейлист</span>
                     </div>
                   </div>
@@ -274,7 +274,7 @@
                     />
                     <Icon
                       v-else
-                      name="mingcute:album-line"
+                      name="ph:images"
                       :size="22"
                       class="text-[color:var(--fg-faint)]"
                     />
@@ -285,7 +285,7 @@
                       title="Слушать"
                       @click.stop="playRecent(r)"
                     >
-                      <Icon name="mingcute:play-fill" :size="15" />
+                      <Icon name="ph:play-fill" :size="15" />
                     </button>
                   </div>
                   <div
@@ -333,7 +333,7 @@
                     />
                     <Icon
                       v-else
-                      name="mingcute:album-line"
+                      name="ph:images"
                       :size="22"
                       class="text-[color:var(--fg-dim)]"
                     />
@@ -344,7 +344,7 @@
                       title="Слушать"
                       @click.stop="playAlbum(a.id)"
                     >
-                      <Icon name="mingcute:play-fill" :size="15" />
+                      <Icon name="ph:play-fill" :size="15" />
                     </button>
                   </div>
                   <div
@@ -389,8 +389,8 @@
                     v-else
                     :name="
                       p.kind === 'artist'
-                        ? 'mingcute:user-2-line'
-                        : 'mingcute:album-line'
+                        ? 'ph:users-three'
+                        : 'ph:images'
                     "
                     :size="22"
                     class="text-[color:var(--fg-dim)]"
@@ -402,7 +402,7 @@
                     title="Слушать"
                     @click.stop="playPick(p)"
                   >
-                    <Icon name="mingcute:play-fill" :size="15" />
+                    <Icon name="ph:play-fill" :size="15" />
                   </button>
                 </div>
 
@@ -433,7 +433,7 @@
                       v-close-popup
                       @click="playPick(p)"
                     >
-                      <Icon name="mingcute:play-fill" :size="17" />
+                      <Icon name="ph:play-fill" :size="17" />
                       <span>Слушать</span>
                     </div>
                     <div
@@ -444,8 +444,8 @@
                       <Icon
                         :name="
                           p.kind === 'artist'
-                            ? 'mingcute:mic-line'
-                            : 'mingcute:album-line'
+                            ? 'ph:microphone-stage'
+                            : 'ph:images'
                         "
                         :size="17"
                       />
@@ -460,7 +460,7 @@
                       v-close-popup
                       @click="waveFrom(p)"
                     >
-                      <Icon name="mingcute:wave-line" :size="17" />
+                      <Icon name="ph:waves" :size="17" />
                       <span>Волна по этому</span>
                     </div>
                   </div>
@@ -491,13 +491,13 @@
                   />
                   <Icon
                     v-else
-                    name="mingcute:wave-line"
+                    name="ph:waves"
                     :size="20"
                     class="text-[color:var(--fg-dim)]"
                   />
 
                   <span class="absolute inset-0 grid place-items-center border-0 bg-black/50 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100" title="Запустить">
-                    <Icon name="mingcute:play-fill" :size="15" />
+                    <Icon name="ph:play-fill" :size="15" />
                   </span>
                 </div>
 
@@ -526,7 +526,7 @@
                       v-close-popup
                       @click="playWave(w)"
                     >
-                      <Icon name="mingcute:play-fill" :size="17" />
+                      <Icon name="ph:play-fill" :size="17" />
                       <span>Запустить волну</span>
                     </div>
                     <div
@@ -534,7 +534,7 @@
                       v-close-popup
                       @click="router.push('/wave')"
                     >
-                      <Icon name="mingcute:wave-line" :size="17" />
+                      <Icon name="ph:waves" :size="17" />
                       <span>Открыть страницу волны</span>
                     </div>
                   </div>
@@ -605,8 +605,8 @@
                   <Icon
                     :name="
                       neuro.item?.id === n.id && neuro.playing
-                        ? 'mingcute:pause-fill'
-                        : 'mingcute:play-fill'
+                        ? 'ph:pause-fill'
+                        : 'ph:play-fill'
                     "
                     :size="16"
                     class="flex-none"
@@ -622,7 +622,7 @@
                 title="Назад"
                 @click="scrollNeuro(-1)"
               >
-                <Icon name="mingcute:arrow-left-line" :size="18" />
+                <Icon name="ph:arrow-left" :size="18" />
               </button>
 
               <button
@@ -632,7 +632,7 @@
                 title="Дальше"
                 @click="scrollNeuro(1)"
               >
-                <Icon name="mingcute:arrow-right-line" :size="18" />
+                <Icon name="ph:arrow-right" :size="18" />
               </button>
             </div>
           </template>
@@ -903,7 +903,7 @@ const feature = computed(() => {
   return recent.value[0] ?? null;
 });
 const resumeLabel = computed(() => player.current && player.isPlaying ? "Пауза" : "Продолжить");
-const resumeIcon = computed(() => player.current && player.isPlaying ? "mingcute:pause-fill" : "mingcute:play-fill");
+const resumeIcon = computed(() => player.current && player.isPlaying ? "ph:pause-fill" : "ph:play-fill");
 function resume() {
   if (player.current) void player.toggle();
   else if (recent.value[0]) void playRecent(recent.value[0]);

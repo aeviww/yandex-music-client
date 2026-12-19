@@ -1,3 +1,5 @@
+import { NuxtIconBundle } from "@nuxt/icon/vite";
+import { iconNames } from "./scripts/generate-icons.mjs";
 import { defineConfig } from "#q-app/wrappers";
 import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -14,7 +16,7 @@ function gitInfo() {
   }
 }
 
-export default defineConfig(() => {
+export default defineConfig((ctx) => {
   const commit = gitInfo();
 
   return {
@@ -47,6 +49,12 @@ export default defineConfig(() => {
           __APP_COMMIT_DATE__: JSON.stringify(commit.date),
         };
         cfg.plugins = cfg.plugins ?? [];
+        // Watch templates and TS catalogs during HMR. In production, require
+        // every explicit icon to resolve locally or fail the build.
+        cfg.plugins.push(NuxtIconBundle({
+          icons: iconNames(),
+          scan: ctx.dev ? { globInclude: ["src/**/*.{vue,ts,js}"] } : false,
+        }));
         cfg.plugins.push({
           name: "app-version-endpoint",
           configureServer(server) {

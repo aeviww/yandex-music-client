@@ -13,7 +13,7 @@
         </header>
         <div class="relative w-full">
           <div class="group flex h-10 items-center gap-2.5 rounded-[var(--radius)] border border-solid border-[color:var(--line)] bg-[var(--surface)] px-4 transition-colors duration-200 focus-within:border-[color:var(--accent)]">
-            <Icon name="mingcute:search-2-line" :size="17" class="shrink-0 text-[color:var(--fg-dim)] transition-colors group-focus-within:text-[color:var(--accent)]" />
+            <Icon name="ph:magnifying-glass" :size="17" class="shrink-0 text-[color:var(--fg-dim)] transition-colors group-focus-within:text-[color:var(--accent)]" />
             <input
               v-model="text"
               class="h-full min-w-0 flex-1 border-0 bg-transparent text-[calc(13px*var(--text-scale,1))] text-[color:var(--fg)] !outline-none placeholder:text-[color:var(--fg-faint)]"
@@ -37,7 +37,7 @@
               title="Очистить"
               @click="clearQuery"
             >
-              <Icon name="mingcute:close-line" :size="13" />
+              <Icon name="ph:x" :size="13" />
             </button>
           </div>
 
@@ -53,7 +53,7 @@
                 type="button"
                 @mousedown.prevent @click="pick(hint)"
               >
-                <Icon name="mingcute:search-2-line" :size="14" class="text-[color:var(--fg-faint)]" />
+                <Icon name="ph:magnifying-glass" :size="14" class="text-[color:var(--fg-faint)]" />
                 <span class="truncate">{{ hint }}</span>
               </button>
             </div>
@@ -69,11 +69,11 @@
             <div class="flex flex-wrap gap-2">
               <div v-for="term in recent" :key="term" class="flex max-w-full items-center rounded-full bg-[var(--surface)] transition-colors hover:bg-[var(--surface-2)]">
                 <button class="flex min-w-0 items-center gap-2 border-0 py-2 pl-3 pr-1 text-[calc(12px*var(--text-scale,1))]" @click="pick(term)">
-                  <Icon name="mingcute:history-line" :size="14" class="shrink-0 text-[color:var(--fg-dim)]" />
+                  <Icon name="ph:clock-counter-clockwise" :size="14" class="shrink-0 text-[color:var(--fg-dim)]" />
                   <span class="truncate">{{ term }}</span>
                 </button>
                 <button class="grid size-8 shrink-0 place-items-center border-0 text-[color:var(--fg-faint)] hover:text-[color:var(--fg)]" :aria-label="'Удалить запрос ' + term" @click="updateRecent(recent.filter(value => value !== term))">
-                  <Icon name="mingcute:close-line" :size="13" />
+                  <Icon name="ph:x" :size="13" />
                 </button>
               </div>
             </div>
@@ -89,7 +89,7 @@
                 @click="entry.path ? router.push(entry.path) : pick(entry.title)">
                 <span class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-[var(--art-radius)] bg-[var(--surface-2)]">
                   <img v-if="entry.cover" :src="entry.cover" alt="" class="size-full object-cover transition-transform duration-300 group-hover:scale-105" />
-                  <Icon v-else name="mingcute:music-line" :size="18" />
+                  <Icon v-else name="ph:music-note" :size="18" />
                 </span>
                 <span class="min-w-0 flex-1">
                   <span class="block truncate text-[calc(13px*var(--text-scale,1))] font-medium">{{ entry.title }}</span>
@@ -114,9 +114,9 @@
           <q-spinner size="24px" color="primary" />
         </div>
 
-        <div v-else-if="searchFailed" class="mt-6" role="alert">
+        <div v-else-if="searchFailed" class="mt-6 flex flex-wrap items-center gap-3" role="alert">
           Не удалось загрузить результаты.
-          <button type="button" class="ml-2 underline" @click="run">Повторить поиск</button>
+          <button type="button" class="action-button" @click="run"><Icon name="ph:arrows-clockwise" :size="16" />Повторить поиск</button>
         </div>
 
         <template v-else-if="result">
@@ -150,7 +150,7 @@
                       decoding="async"
                       :src="avatarOf(a) ?? undefined"
                     />
-                    <Icon v-else name="mingcute:user-2-line" :size="24" class="text-[color:var(--fg-faint)]" />
+                    <Icon v-else name="ph:users-three" :size="24" class="text-[color:var(--fg-faint)]" />
                   </div>
                   <div v-copyable class="text-[calc(13px*var(--text-scale,1))] font-medium truncate mt-2">{{ a.name }}</div>
                 </div>
@@ -173,7 +173,7 @@
                       decoding="async"
                       :src="p.image"
                     />
-                    <Icon v-else name="mingcute:user-2-line" :size="24" class="text-[color:var(--fg-faint)]" />
+                    <Icon v-else name="ph:users-three" :size="24" class="text-[color:var(--fg-faint)]" />
                   </div>
                   <div v-copyable class="text-[calc(13px*var(--text-scale,1))] font-medium truncate mt-2">{{ p.name }}</div>
                   <div class="text-[color:var(--fg-faint)] text-[calc(11px*var(--text-scale,1))]">
@@ -199,7 +199,7 @@
                       v-if="al.cover_url"
                       :src="al.cover_url"
                     />
-                    <Icon v-else name="mingcute:album-line" :size="24" class="text-[color:var(--fg-faint)]" />
+                    <Icon v-else name="ph:images" :size="24" class="text-[color:var(--fg-faint)]" />
                   </div>
                   <div v-copyable class="text-[calc(13px*var(--text-scale,1))] font-medium truncate mt-2">{{ al.title }}</div>
                   <div class="text-[color:var(--fg-faint)] text-[calc(11px*var(--text-scale,1))]">{{ al.year || "" }}</div>

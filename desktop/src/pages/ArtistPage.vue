@@ -29,12 +29,12 @@
               />
               <Icon
                 v-else
-                name="mingcute:user-2-line"
+                name="ph:users-three"
                 :size="56"
                 class="text-[color:var(--fg-faint)]"
               />
               <div v-if="coverImages.length" class="absolute inset-0 flex items-center justify-center bg-black/30 text-white opacity-0 transition-opacity group-hover/zoom:opacity-100">
-                <Icon name="mingcute:square-line" :size="22" />
+                <Icon name="ph:square" :size="22" />
               </div>
               <div v-if="coverImages.length > 1" class="absolute right-2 bottom-2 bg-black/60 rounded-[var(--radius-control)] px-2 py-1 text-xs text-white">
                 {{ coverImages.length }} фото
@@ -97,7 +97,7 @@
                   :disabled="!popular.length"
                   @click="playPopular(0)"
                 >
-                  <Icon name="mingcute:play-fill" :size="15" />
+                  <Icon name="ph:play-fill" :size="15" />
                   <span>Слушать</span>
                 </button>
 
@@ -107,7 +107,7 @@
                   :disabled="!popular.length"
                   @click="shufflePlay"
                 >
-                  <Icon name="mingcute:shuffle-line" :size="15" />
+                  <Icon name="ph:shuffle" :size="15" />
                   <span>Перемешать</span>
                 </button>
 
@@ -116,7 +116,7 @@
                   type="button"
                   @click="playArtistWave"
                 >
-                  <Icon name="mingcute:wave-line" :size="15" />
+                  <Icon name="ph:waves" :size="15" />
                   <span>Волна по артисту</span>
                 </button>
 
@@ -134,7 +134,7 @@
                   type="button"
                   title="Ещё"
                 >
-                  <Icon name="mingcute:more-2-fill" :size="18" />
+                  <Icon name="ph:dots-three-vertical-bold" :size="18" />
                   <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
                     class="bg-[var(--surface-2)] border border-solid border-[var(--line)] rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]"
                     anchor="bottom left"
@@ -149,7 +149,7 @@
                         v-close-popup
                         @click="enqueuePopular"
                       >
-                        <Icon name="mingcute:add-circle-line" :size="17" />
+                        <Icon name="ph:plus-circle" :size="17" />
                         <span>Популярное в очередь</span>
                       </div>
                       <div
@@ -157,7 +157,7 @@
                         v-close-popup
                         @click="openAllTracks"
                       >
-                        <Icon name="mingcute:book-2-line" :size="17" />
+                        <Icon name="ph:book-open" :size="17" />
                         <span>Все треки артиста</span>
                       </div>
                       <div
@@ -165,7 +165,7 @@
                         v-close-popup
                         @click="copyTitle"
                       >
-                        <Icon name="mingcute:copy-2-line" :size="17" />
+                        <Icon name="ph:copy" :size="17" />
                         <span>Скопировать имя</span>
                       </div>
                       <div
@@ -173,7 +173,7 @@
                         v-close-popup
                         @click="copyLink"
                       >
-                        <Icon name="mingcute:share-2-line" :size="17" />
+                        <Icon name="ph:share-network" :size="17" />
                         <span>Скопировать ссылку</span>
                       </div>
                       <div
@@ -182,7 +182,7 @@
                         v-close-popup
                         @click="openViewer"
                       >
-                        <Icon name="mingcute:square-line" :size="17" />
+                        <Icon name="ph:square" :size="17" />
                         <span>{{
                           coverImages.length > 1
                             ? "Все фото артиста"
@@ -204,7 +204,7 @@
                 >
                   <span>Ссылки и соцсети</span>
                   <span class="bg-[var(--surface-2)] text-xs px-1.5 rounded-[var(--radius-control)]">{{ normalizedLinks.length }}</span>
-                  <Icon name="mingcute:down-line" :size="12" />
+                  <Icon name="ph:caret-down" :size="12" />
 
                   <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
                     class="bg-[var(--surface-2)] border border-solid border-[var(--line)] rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]"
@@ -280,7 +280,7 @@
                 @click="openAllTracks"
               >
                 <span>Все треки</span>
-                <Icon name="mingcute:right-line" :size="15" />
+                <Icon name="ph:caret-right" :size="15" />
               </button>
             </div>
 
@@ -326,7 +326,7 @@
               >
                 <span>{{ showAllConcerts ? "Свернуть" : `Все ${concerts.length}` }}</span>
                 <Icon
-                  :name="showAllConcerts ? 'mingcute:up-line' : 'mingcute:down-line'"
+                  :name="showAllConcerts ? 'ph:caret-up' : 'ph:caret-down'"
                   :size="15"
                 />
               </button>
@@ -353,7 +353,7 @@
               >
                 <span>{{ showAllConcerts ? "Свернуть концерты" : `Ещё ${concerts.length - INITIAL_CONCERT_LIMIT}...` }}</span>
                 <Icon
-                  :name="showAllConcerts ? 'mingcute:up-line' : 'mingcute:down-line'"
+                  :name="showAllConcerts ? 'ph:caret-up' : 'ph:caret-down'"
                   :size="14"
                 />
               </button>
@@ -391,7 +391,7 @@
                     />
                     <Icon
                       v-else
-                      name="mingcute:album-line"
+                      name="ph:images"
                       :size="26"
                       class="text-[color:var(--fg-faint)]"
                     />
@@ -409,7 +409,7 @@
                       title="Слушать альбом"
                       @click.stop="playAlbum(album.id)"
                     >
-                      <Icon name="mingcute:play-fill" :size="16" />
+                      <Icon name="ph:play-fill" :size="16" />
                     </button>
                   </div>
 
@@ -438,7 +438,7 @@
                         v-close-popup
                         @click="playAlbum(album.id)"
                       >
-                        <Icon name="mingcute:play-fill" :size="17" />
+                        <Icon name="ph:play-fill" :size="17" />
                         <span>Слушать альбом</span>
                       </div>
                       <div
@@ -446,7 +446,7 @@
                         v-close-popup
                         @click="router.push(`/album/${album.id}`)"
                       >
-                        <Icon name="mingcute:album-line" :size="17" />
+                        <Icon name="ph:images" :size="17" />
                         <span>Открыть альбом</span>
                       </div>
                     </div>
@@ -636,12 +636,12 @@ const socialIcons: Record<string, string> = {
   facebook: "simple-icons:facebook",
   soundcloud: "simple-icons:soundcloud",
   spotify: "simple-icons:spotify",
-  apple: "mingcute:earth-2-line",
-  itunes: "mingcute:earth-2-line",
+  apple: "ph:globe",
+  itunes: "ph:globe",
   bandcamp: "simple-icons:bandcamp",
   twitch: "simple-icons:twitch",
-  dzen: "mingcute:sparkles-line",
-  zen: "mingcute:sparkles-line",
+  dzen: "ph:sparkle",
+  zen: "ph:sparkle",
   ok: "simple-icons:odnoklassniki",
   odnoklassniki: "simple-icons:odnoklassniki",
   discord: "simple-icons:discord",
@@ -662,11 +662,11 @@ const hostIcons: Array<[string, string]> = [
   ["fb.com", "simple-icons:facebook"],
   ["soundcloud", "simple-icons:soundcloud"],
   ["spotify", "simple-icons:spotify"],
-  ["apple", "mingcute:earth-2-line"],
+  ["apple", "ph:globe"],
   ["bandcamp", "simple-icons:bandcamp"],
   ["twitch", "simple-icons:twitch"],
-  ["dzen.ru", "mingcute:sparkles-line"],
-  ["zen.yandex", "mingcute:sparkles-line"],
+  ["dzen.ru", "ph:sparkle"],
+  ["zen.yandex", "ph:sparkle"],
   ["ok.ru", "simple-icons:odnoklassniki"],
   ["discord", "simple-icons:discord"],
 ];
@@ -676,7 +676,7 @@ function iconForLink(link: { network?: string; href: string }): string {
   if (network && socialIcons[network]) return socialIcons[network]!;
   const host = hostOf(link.href).toLowerCase();
   const hit = hostIcons.find(([needle]) => host.includes(needle));
-  return hit ? hit[1] : "mingcute:earth-2-line";
+  return hit ? hit[1] : "ph:globe";
 }
 
 const normalizedLinks = computed(() => {

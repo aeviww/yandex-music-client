@@ -24,7 +24,7 @@
               </button>
             </div>
             <button class="inline-flex h-8 items-center justify-center px-3.5 py-0 border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] cursor-pointer text-[calc(12px*var(--text-scale,1))] font-medium gap-[6px] transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none" type="button" @click="clear">
-              <Icon name="mingcute:delete-2-line" :size="14" />
+              <Icon name="ph:trash" :size="14" />
               <span>Очистить</span>
             </button>
           </div>
@@ -41,7 +41,7 @@
               <time class="text-xs tabular-nums text-[color:var(--fg-dim)]">{{ item.time }}</time>
               <span class="relative grid size-9 place-items-center overflow-hidden rounded-[var(--art-radius)] bg-[var(--surface-2)]">
                 <img v-if="item.cover" :src="item.cover" alt="" class="absolute inset-0 size-full object-cover group-hover:opacity-25">
-                <Icon name="mingcute:play-fill" class="relative opacity-0 group-hover:opacity-100" />
+                <Icon name="ph:play-fill" class="relative opacity-0 group-hover:opacity-100" />
               </span>
               <span class="min-w-0 flex-1 truncate font-medium">{{ item.title }}</span>
               <span class="w-1/3 truncate text-[color:var(--fg-dim)]">{{ item.artist }}</span>
@@ -160,7 +160,7 @@
             </div>
 
             <div v-else class="flex min-h-[96px] flex-col items-center justify-center gap-[8px] text-center">
-              <Icon name="mingcute:chart-bar-line" :size="22" class="text-[color:var(--fg-faint)]" />
+              <Icon name="ph:chart-bar" :size="22" class="text-[color:var(--fg-faint)]" />
               <span class="text-[color:var(--fg-faint)] text-[calc(13px*var(--text-scale,1))]"
                 >Пока нечего показать за этот период.</span
               >
@@ -188,7 +188,7 @@
 
             <div class="flex flex-col gap-[2px] p-[10px] cursor-default transition-[background] duration-[160ms] ease-[ease] hover:bg-[var(--surface)] rounded-[var(--radius-card)]">
               <div v-if="!topTracks.length" class="flex min-h-[96px] flex-col items-center justify-center gap-[8px] text-center">
-                <Icon name="mingcute:music-line" :size="20" class="text-[color:var(--fg-faint)]" />
+                <Icon name="ph:music-note" :size="20" class="text-[color:var(--fg-faint)]" />
                 <span class="text-[color:var(--fg-faint)] text-[calc(13px*var(--text-scale,1))]"
                   >Пока пусто - послушай что-нибудь.</span
                 >
@@ -204,7 +204,7 @@
                 </span>
                 <div class="!rounded-[var(--art-radius)] w-[36px] h-[36px] flex-none rounded-[var(--radius-control)] overflow-hidden bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block">
                   <img v-if="row.cover" :src="row.cover" decoding="async" />
-                  <Icon v-else name="mingcute:music-line" :size="14" class="text-[color:var(--fg-faint)]" />
+                  <Icon v-else name="ph:music-note" :size="14" class="text-[color:var(--fg-faint)]" />
                 </div>
                 <div class="flex min-w-0 flex-auto flex-col gap-[4px]">
                   <div class="truncate text-[calc(13px*var(--text-scale,1))]">{{ row.label }}</div>
@@ -234,7 +234,7 @@
 
             <div class="flex flex-col gap-[2px] p-[10px] cursor-default transition-[background] duration-[160ms] ease-[ease] hover:bg-[var(--surface)] rounded-[var(--radius-card)]">
               <div v-if="!topArtists.length" class="flex min-h-[96px] flex-col items-center justify-center gap-[8px] text-center">
-                <Icon name="mingcute:mic-line" :size="20" class="text-[color:var(--fg-faint)]" />
+                <Icon name="ph:microphone-stage" :size="20" class="text-[color:var(--fg-faint)]" />
                 <span class="text-[color:var(--fg-faint)] text-[calc(13px*var(--text-scale,1))]">Пока пусто.</span>
               </div>
 
@@ -248,7 +248,7 @@
                 </span>
                 <div class="w-[36px] h-[36px] flex-none rounded-full overflow-hidden bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block">
                   <img v-if="row.cover" :src="row.cover" decoding="async" />
-                  <Icon v-else name="mingcute:mic-line" :size="14" class="text-[color:var(--fg-faint)]" />
+                  <Icon v-else name="ph:microphone-stage" :size="14" class="text-[color:var(--fg-faint)]" />
                 </div>
                 <div class="flex min-w-0 flex-auto flex-col gap-[4px]">
                   <div class="truncate text-[calc(13px*var(--text-scale,1))]">{{ row.label }}</div>

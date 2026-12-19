@@ -24,9 +24,9 @@
                 decoding="async"
                 :src="person.image"
               />
-              <Icon v-else name="mingcute:user-2-line" :size="56" class="text-[color:var(--fg-faint)]" />
+              <Icon v-else name="ph:users-three" :size="56" class="text-[color:var(--fg-faint)]" />
               <div v-if="photos.length" class="absolute flex items-center justify-center rounded-[inherit] bg-[rgba(0,0,0,0.32)] text-[color:#fff] inset-0 opacity-[0] transition-opacity duration-[160ms] ease-[ease] group-hover/cover:opacity-[1]">
-                <Icon name="mingcute:square-line" :size="22" />
+                <Icon name="ph:square" :size="22" />
               </div>
               <div v-if="photos.length > 1" class="absolute right-[6px] bottom-[6px] px-[8px] py-[2px] rounded-[var(--radius-item)] bg-[rgba(0,0,0,0.6)] text-[color:#fff] text-[11px] font-medium pointer-events-none">
                 {{ photos.length }} фото
@@ -42,7 +42,7 @@
                   class="inline-flex items-center ml-[7px] text-[color:#ffd400] align-middle"
                   title="Подтверждённый аккаунт"
                 >
-                  <Icon name="mingcute:check-line" :size="15" />
+                  <Icon name="ph:check" :size="15" />
                 </span>
               </div>
 
@@ -73,22 +73,22 @@
                   type="button"
                   @click="open(person.url)"
                 >
-                  <Icon name="mingcute:earth-2-line" :size="15" />
+                  <Icon name="ph:globe" :size="15" />
                   <span class="max-[760px]:hidden">Открыть на Genius</span>
                 </button>
 
                 <button class="inline-flex h-8 items-center justify-center px-3.5 py-0 border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] cursor-pointer text-[calc(12px*var(--text-scale,1))] font-medium gap-[7px] select-none whitespace-nowrap transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none max-[760px]:px-[12px]" type="button" @click="load(true)">
-                  <Icon name="mingcute:repeat-line" :size="15" />
+                  <Icon name="ph:repeat" :size="15" />
                   <span class="max-[760px]:hidden">Обновить</span>
                 </button>
 
                 <button class="inline-flex h-8 items-center justify-center px-3.5 py-0 border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] cursor-pointer text-[calc(12px*var(--text-scale,1))] font-medium gap-[7px] select-none whitespace-nowrap transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none max-[760px]:px-[12px]" type="button" @click="goBack">
-                  <Icon name="mingcute:left-line" :size="15" />
+                  <Icon name="ph:caret-left" :size="15" />
                   <span class="max-[760px]:hidden">Назад</span>
                 </button>
 
                 <button class="flex w-[30px] h-[30px] items-center justify-center p-0 border-0 rounded-[var(--radius-control)] appearance-none text-[color:var(--fg-faint)] cursor-pointer select-none transition-[background,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default" type="button" title="Ещё">
-                  <Icon name="mingcute:more-2-fill" :size="18" />
+                  <Icon name="ph:dots-three-vertical-bold" :size="18" />
                   <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180" class="select-none overflow-x-hidden max-w-[268px] !rounded-[var(--radius)] border border-solid border-[color:var(--line)] bg-[var(--surface-2)] shadow-[var(--elev-1)]" anchor="bottom left" self="top left">
                     <div class="p-[4px] max-w-[260px] overflow-x-hidden select-none min-w-[224px]">
                       <div
@@ -96,11 +96,11 @@
                         v-close-popup
                         @click="open(person.url)"
                       >
-                        <Icon name="mingcute:earth-2-line" :size="17" />
+                        <Icon name="ph:globe" :size="17" />
                         <span>Открыть на Genius</span>
                       </div>
                       <div class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis" v-close-popup @click="copyLink">
-                        <Icon name="mingcute:copy-2-line" :size="17" />
+                        <Icon name="ph:copy" :size="17" />
                         <span>Скопировать ссылку</span>
                       </div>
                       <div
@@ -109,7 +109,7 @@
                         v-close-popup
                         @click="openViewer"
                       >
-                        <Icon name="mingcute:square-line" :size="17" />
+                        <Icon name="ph:square" :size="17" />
                         <span>{{
                           photos.length > 1 ? "Все фото" : "Открыть фото"
                         }}</span>
@@ -127,7 +127,7 @@
                 >
                   <span>Ссылки и соцсети</span>
                   <span class="px-[5px] py-0 rounded-[var(--radius-control)] bg-[var(--surface-2)] text-[color:var(--fg-dim)] text-[10px] font-semibold">{{ person.socials.length }}</span>
-                  <Icon name="mingcute:down-line" :size="12" />
+                  <Icon name="ph:caret-down" :size="12" />
 
                   <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180" class="select-none overflow-x-hidden max-w-[268px] !rounded-[var(--radius)] border border-solid border-[color:var(--line)] bg-[var(--surface-2)] shadow-[var(--elev-1)]" anchor="bottom left" self="top left">
                     <div class="p-[4px] min-w-[236px] max-w-[260px] overflow-x-hidden overflow-y-auto max-h-[340px] select-none">
@@ -158,7 +158,7 @@
                   <span class="px-[5px] py-0 rounded-[var(--radius-control)] bg-[var(--surface-2)] text-[color:var(--fg-dim)] text-[10px] font-semibold">{{
                     person.alternate_names.length
                   }}</span>
-                  <Icon name="mingcute:down-line" :size="12" />
+                  <Icon name="ph:caret-down" :size="12" />
 
                   <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180" class="select-none overflow-x-hidden max-w-[268px] !rounded-[var(--radius)] border border-solid border-[color:var(--line)] bg-[var(--surface-2)] shadow-[var(--elev-1)]" anchor="bottom left" self="top left">
                     <div class="p-[4px] min-w-[236px] max-w-[260px] overflow-x-hidden overflow-y-auto max-h-[340px] select-none">
@@ -192,7 +192,7 @@
                   @click="openAllSongs"
                 >
                   <span>Показать все ({{ person.songs.length }})</span>
-                  <Icon name="mingcute:right-line" :size="15" />
+                  <Icon name="ph:caret-right" :size="15" />
                 </button>
                 <button
                   class="inline-flex items-center p-0 border-0 bg-transparent text-[color:var(--fg-faint)] cursor-pointer text-[12px] gap-[4px] whitespace-nowrap appearance-none transition-colors duration-[120ms] ease-[ease] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.6]"
@@ -200,7 +200,7 @@
                   @click="open(person.url)"
                 >
                   <span>Всё на Genius</span>
-                  <Icon name="mingcute:right-line" :size="15" />
+                  <Icon name="ph:caret-right" :size="15" />
                 </button>
               </div>
             </div>
@@ -218,7 +218,7 @@
                       decoding="async"
                       :src="song.art"
                     />
-                    <Icon v-else name="mingcute:music-line" :size="26" class="text-[color:var(--fg-faint)]" />
+                    <Icon v-else name="ph:music-note" :size="26" class="text-[color:var(--fg-faint)]" />
 
                     <button
                       class="absolute right-[8px] bottom-[8px] flex w-[34px] h-[34px] items-center justify-center p-0 border-0 rounded-[calc(var(--radius)*1.5)] bg-[var(--accent)] text-[color:var(--on-accent)] cursor-pointer select-none opacity-[0] translate-y-[6px] transition-[opacity,transform] duration-[140ms] ease-[ease] group-hover/card:opacity-[1] group-hover/card:translate-y-0"
@@ -226,7 +226,7 @@
                       title="Открыть на Genius"
                       @click.stop="open(song.url)"
                     >
-                      <Icon name="mingcute:earth-2-line" :size="15" />
+                      <Icon name="ph:globe" :size="15" />
                     </button>
                   </div>
 
@@ -242,7 +242,7 @@
                         v-close-popup
                         @click="open(song.url)"
                       >
-                        <Icon name="mingcute:earth-2-line" :size="17" />
+                        <Icon name="ph:globe" :size="17" />
                         <span>Открыть разбор на Genius</span>
                       </div>
                       <div
@@ -250,7 +250,7 @@
                         v-close-popup
                         @click="searchInApp(song)"
                       >
-                        <Icon name="mingcute:search-2-line" :size="17" />
+                        <Icon name="ph:magnifying-glass" :size="17" />
                         <span>Найти в Яндекс Музыке</span>
                       </div>
                     </div>
@@ -326,7 +326,7 @@ const SOCIAL_ICONS: Record<string, string> = {
 };
 
 function iconFor(kind: string): string {
-  return SOCIAL_ICONS[kind.toLowerCase()] ?? "mingcute:earth-2-line";
+  return SOCIAL_ICONS[kind.toLowerCase()] ?? "ph:globe";
 }
 
 async function load(force = false) {

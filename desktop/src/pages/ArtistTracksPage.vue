@@ -5,7 +5,7 @@
         <div class="flex items-end justify-between pt-1 mx-0 mb-[var(--space)] gap-[12px]">
           <div>
             <button class="inline-flex items-center p-0 border-0 bg-transparent text-[color:var(--fg-faint)] cursor-pointer text-[12px] gap-[4px] whitespace-nowrap appearance-none transition-colors hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.6]" type="button" @click="back">
-              <Icon name="mingcute:left-line" :size="14" />
+              <Icon name="ph:caret-left" :size="14" />
               <span>{{ name || "Артист" }}</span>
             </button>
             <div class="mt-2 text-[length:var(--page-title)] font-semibold tracking-[-0.045em] leading-[1.12]">Все треки</div>
@@ -21,7 +21,7 @@
               :disabled="!tracks.length"
               @click="playFrom(0)"
             >
-              <Icon name="mingcute:play-fill" :size="15" />
+              <Icon name="ph:play-fill" :size="15" />
               <span>Слушать</span>
             </button>
 
@@ -31,7 +31,7 @@
               :disabled="!tracks.length"
               @click="shufflePlay"
             >
-              <Icon name="mingcute:shuffle-line" :size="15" />
+              <Icon name="ph:shuffle" :size="15" />
               <span>Перемешать</span>
             </button>
 
@@ -41,7 +41,7 @@
               :disabled="!tracks.length"
               @click="enqueueAll"
             >
-              <Icon name="mingcute:add-circle-line" :size="15" />
+              <Icon name="ph:plus-circle" :size="15" />
               <span>В очередь</span>
             </button>
           </div>

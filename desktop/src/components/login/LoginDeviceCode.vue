@@ -23,7 +23,7 @@
         @click="$emit('copy')"
       >
         <Icon
-          :name="copied ? 'mingcute:check-line' : 'mingcute:copy-2-line'"
+          :name="copied ? 'ph:check' : 'ph:copy'"
           :size="20"
         />
       </button>

@@ -20,7 +20,7 @@
           <img loading="lazy" decoding="async" v-if="cover" :src="cover" />
           <Icon
             v-else
-            name="mingcute:playlist-2-line"
+            name="ph:playlist"
             :size="42"
             class="text-[color:var(--fg-faint)]"
           />
@@ -28,7 +28,7 @@
             v-if="tracks.length"
             class="absolute right-[10px] bottom-[10px] flex w-[44px] h-[44px] items-center justify-center rounded-full bg-[var(--accent)] text-[color:var(--on-accent)] opacity-[0] cursor-pointer translate-y-[6px] [transition:opacity_0.14s_ease,transform_0.3s_cubic-bezier(0.34,1.56,0.64,1)] active:scale-95 group-hover:opacity-[1] group-hover:translate-y-0"
           >
-            <Icon name="mingcute:play-fill" :size="20" />
+            <Icon name="ph:play-fill" :size="20" />
           </div>
         </div>
 
@@ -41,7 +41,7 @@
               v-if="isPinned"
               class="inline-flex items-center ml-[8px] text-[color:var(--fg-faint)] gap-[4px]"
             >
-              <Icon name="mingcute:pin-2-line" :size="12" />
+              <Icon name="ph:push-pin" :size="12" />
               закреплён
             </span>
           </div>
@@ -68,7 +68,7 @@
             <span v-copyable>{{ title }}</span>
             <Icon
               class="flex-none text-[color:var(--fg-faint)] opacity-[0] transition-opacity duration-200 ease-out group-hover:opacity-[1]"
-              name="mingcute:pencil-line"
+              name="ph:pencil"
               :size="20"
             />
           </button>
@@ -91,7 +91,7 @@
               :disabled="!tracks.length"
               @click="playFrom(0)"
             >
-              <Icon name="mingcute:play-fill" :size="15" />
+              <Icon name="ph:play-fill" :size="15" />
               <span>Слушать</span>
             </button>
 
@@ -101,7 +101,7 @@
               :disabled="!tracks.length"
               @click="shufflePlay"
             >
-              <Icon name="mingcute:shuffle-line" :size="15" />
+              <Icon name="ph:shuffle" :size="15" />
               <span>Перемешать</span>
             </button>
 
@@ -124,7 +124,7 @@
             >
               <q-spinner size="15px" />
               <span>{{ downloadLabel }}</span>
-              <Icon name="mingcute:close-line" :size="14" />
+              <Icon name="ph:x" :size="14" />
             </button>
 
             <button
@@ -147,8 +147,8 @@
               <Icon
                 :name="
                   fullyDownloaded
-                    ? 'mingcute:check-line'
-                    : 'mingcute:download-2-line'
+                    ? 'ph:check'
+                    : 'ph:download'
                 "
                 :size="15"
               />
@@ -160,7 +160,7 @@
               type="button"
               @click="playPlaylistWave"
             >
-              <Icon name="mingcute:wave-line" :size="15" />
+              <Icon name="ph:waves" :size="15" />
               <span>Волна</span>
             </button>
 
@@ -169,7 +169,7 @@
               type="button"
               title="Ещё"
             >
-              <Icon name="mingcute:more-2-fill" :size="18" />
+              <Icon name="ph:dots-three-vertical-bold" :size="18" />
               <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
                 class="select-none bg-[var(--surface-2)] border border-solid border-[var(--line)] !rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]"
                 anchor="bottom left"
@@ -183,7 +183,7 @@
                     v-close-popup
                     @click="beginEdit"
                   >
-                    <Icon name="mingcute:pencil-line" :size="17" />
+                    <Icon name="ph:pencil" :size="17" />
                     <span>Переименовать</span>
                   </div>
 
@@ -192,7 +192,7 @@
                     v-close-popup
                     @click="copyTitle"
                   >
-                    <Icon name="mingcute:copy-2-line" :size="17" />
+                    <Icon name="ph:copy" :size="17" />
                     <span>Скопировать название</span>
                   </div>
 
@@ -201,7 +201,7 @@
                     v-close-popup
                     @click="copyLink"
                   >
-                    <Icon name="mingcute:share-2-line" :size="17" />
+                    <Icon name="ph:share-network" :size="17" />
                     <span>Скопировать ссылку</span>
                   </div>
 
@@ -213,7 +213,7 @@
                       'opacity-[0.4] pointer-events-none': !tracks.length,
                     }"
                   >
-                    <Icon name="mingcute:add-circle-line" :size="17" />
+                    <Icon name="ph:plus-circle" :size="17" />
                     <span>Добавить всё в очередь</span>
                   </div>
 
@@ -225,8 +225,8 @@
                     <Icon
                       :name="
                         isPinned
-                          ? 'gravity-ui:pin-slash'
-                          : 'mingcute:pin-2-line'
+                          ? 'ph:push-pin-slash'
+                          : 'ph:push-pin'
                       "
                       :size="17"
                     />
@@ -242,7 +242,7 @@
                     }"
                     @click="downloadAll"
                   >
-                    <Icon name="mingcute:download-2-line" :size="17" />
+                    <Icon name="ph:download" :size="17" />
                     <span>{{
                       fullyDownloaded ? "Уже скачано" : "Скачать всё"
                     }}</span>
@@ -254,7 +254,7 @@
                     v-close-popup
                     @click="cancelDownload"
                   >
-                    <Icon name="mingcute:close-line" :size="17" />
+                    <Icon name="ph:x" :size="17" />
                     <span>Отменить загрузку</span>
                   </div>
 
@@ -263,11 +263,11 @@
                     v-close-popup
                     @click="playRecommended"
                   >
-                    <Icon name="mingcute:wave-line" :size="17" />
+                    <Icon name="ph:waves" :size="17" />
                     <span>Моя волна по плейлисту</span>
                   </div>
 
-                  <div class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:text-[color:var(--fg-faint)] [&_svg]:flex-none [&_svg]:[transition:color_0.1s_ease] [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis" v-close-popup @click="playRecommended">                    <Icon name="mingcute:wave-line" :size="17" />
+                  <div class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:text-[color:var(--fg-faint)] [&_svg]:flex-none [&_svg]:[transition:color_0.1s_ease] [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis" v-close-popup @click="playRecommended">                    <Icon name="ph:waves" :size="17" />
                     <span>Похожее на плейлист</span>
                   </div>
 
@@ -278,7 +278,7 @@
                     v-close-popup
                     @click="setPublic(true)"
                   >
-                    <Icon name="mingcute:share-2-line" :size="17" />
+                    <Icon name="ph:share-network" :size="17" />
                     <span>Сделать публичным</span>
                   </div>
 
@@ -287,7 +287,7 @@
                     v-close-popup
                     @click="setPublic(false)"
                   >
-                    <Icon name="mingcute:user-2-line" :size="17" />
+                    <Icon name="ph:users-three" :size="17" />
                     <span>Сделать личным</span>
                   </div>
 
@@ -298,7 +298,7 @@
                     v-close-popup
                     @click="clearTracks"
                   >
-                    <Icon name="mingcute:filter-line" :size="17" />
+                    <Icon name="ph:funnel-simple" :size="17" />
                     <span>Очистить плейлист</span>
                   </div>
 
@@ -307,7 +307,7 @@
                     v-close-popup
                     @click="removePlaylist"
                   >
-                    <Icon name="mingcute:delete-2-line" :size="17" />
+                    <Icon name="ph:trash" :size="17" />
                     <span>Удалить плейлист</span>
                   </div>
                 </div>
@@ -336,7 +336,7 @@
           >
             <Icon
               v-if="allVisibleSelected"
-              name="mingcute:check-line"
+              name="ph:check"
               :size="13"
             />
           </button>
@@ -354,7 +354,7 @@
               :disabled="!selectedIds.length"
               @click="playRowSelection"
             >
-              <Icon name="mingcute:play-fill" :size="14" />
+              <Icon name="ph:play-fill" :size="14" />
               <span>Слушать</span>
             </button>
 
@@ -364,7 +364,7 @@
               :disabled="!selectedIds.length"
               @click="enqueueRowSelection"
             >
-              <Icon name="mingcute:add-circle-line" :size="14" />
+              <Icon name="ph:plus-circle" :size="14" />
               <span>В очередь</span>
             </button>
 
@@ -373,7 +373,7 @@
               type="button"
               :disabled="!selectedIds.length"
             >
-              <Icon name="mingcute:classify-add-line" :size="14" />
+              <Icon name="ph:list-plus" :size="14" />
               <span>В плейлист</span>
               <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
                 class="select-none bg-[var(--surface-2)] border border-solid border-[var(--line)] !rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]"
@@ -407,7 +407,7 @@
                       />
                       <Icon
                         v-else
-                        name="mingcute:playlist-2-line"
+                        name="ph:playlist"
                         :size="14"
                         class="text-[color:var(--fg-faint)]"
                       />
@@ -424,7 +424,7 @@
               :disabled="!selectedIds.length || downloading"
               @click="downloadRowSelection"
             >
-              <Icon name="mingcute:download-2-line" :size="14" />
+              <Icon name="ph:download" :size="14" />
               <span>Скачать</span>
             </button>
 
@@ -435,7 +435,7 @@
               :disabled="!selectedIds.length"
               @click="removeRowSelection"
             >
-              <Icon name="mingcute:delete-2-line" :size="14" />
+              <Icon name="ph:trash" :size="14" />
               <span>Удалить</span>
             </button>
 
@@ -445,7 +445,7 @@
               title="Снять выделение"
               @click="clearRowSelection"
             >
-              <Icon name="mingcute:close-line" :size="15" />
+              <Icon name="ph:x" :size="15" />
             </button>
           </div>
         </div>
@@ -464,7 +464,7 @@
             class="w-[240px] !h-[34px] flex-none flex items-center gap-[8px] px-[12px] rounded-[var(--radius-item)] bg-[var(--surface)] border border-solid border-transparent transition-[border-color,background] duration-[140ms] focus-within:border-[color:color-mix(in_srgb,var(--fg)_22%,transparent)] focus-within:bg-[var(--surface-2)] [&_input]:flex-1 [&_input]:min-w-0 [&_input]:border-0 [&_input]:bg-transparent [&_input]:outline-none [&_input]:text-[color:var(--fg)] [&_input]:text-[13px] [&_input::placeholder]:text-[color:var(--fg-faint)] [&_select]:w-full [&_select]:border-0 [&_select]:bg-transparent [&_select]:outline-none [&_select]:text-[color:var(--fg)] [&_select]:text-[13px] [&_select]:cursor-pointer"
           >
             <Icon
-              name="mingcute:search-2-line"
+              name="ph:magnifying-glass"
               :size="15"
               class="text-[color:var(--fg-faint)]"
             />
@@ -481,7 +481,7 @@
               title="Сбросить"
               @click="filter = ''"
             >
-              <Icon name="mingcute:close-line" :size="13" />
+              <Icon name="ph:x" :size="13" />
             </button>
           </div>
 
@@ -543,7 +543,7 @@
         class="flex flex-col items-center justify-center px-0 py-[54px] text-[color:var(--fg-dim)] gap-[10px] text-center"
       >
         <Icon
-          name="mingcute:search-2-line"
+          name="ph:magnifying-glass"
           :size="22"
           class="text-[color:var(--fg-faint)]"
         />
@@ -564,7 +564,7 @@
         class="flex flex-col items-center justify-center px-0 py-[54px] text-[color:var(--fg-dim)] gap-[10px] text-center"
       >
         <Icon
-          name="mingcute:playlist-2-line"
+          name="ph:playlist"
           :size="22"
           class="text-[color:var(--fg-faint)]"
         />
@@ -579,7 +579,7 @@
           type="button"
           @click="playRecommended"
         >
-          <Icon name="mingcute:wave-line" :size="15" />
+          <Icon name="ph:waves" :size="15" />
           <span>Подобрать похожее</span>
         </button>
       </div>
@@ -606,7 +606,7 @@
             title="Снять выделение"
             @click="clearRowSelection"
           >
-            <Icon name="mingcute:close-line" :size="15" />
+            <Icon name="ph:x" :size="15" />
           </button>
         </div>
 
@@ -615,7 +615,7 @@
             class="w-full !h-[34px] flex-auto flex items-center gap-[8px] px-[12px] rounded-[var(--radius-item)] bg-[var(--surface)] border border-solid border-transparent transition-[border-color,background] duration-[140ms] focus-within:border-[color:color-mix(in_srgb,var(--fg)_22%,transparent)] focus-within:bg-[var(--surface-2)] [&_input]:flex-1 [&_input]:min-w-0 [&_input]:border-0 [&_input]:bg-transparent [&_input]:outline-none [&_input]:text-[color:var(--fg)] [&_input]:text-[13px] [&_input::placeholder]:text-[color:var(--fg-faint)] [&_select]:w-full [&_select]:border-0 [&_select]:bg-transparent [&_select]:outline-none [&_select]:text-[color:var(--fg)] [&_select]:text-[13px] [&_select]:cursor-pointer"
           >
             <Icon
-              name="mingcute:search-2-line"
+              name="ph:magnifying-glass"
               :size="15"
               class="text-[color:var(--fg-faint)]"
             />
@@ -664,7 +664,7 @@
             >
               <Icon
                 v-if="selected.includes(row.index)"
-                name="mingcute:check-line"
+                name="ph:check"
                 :size="12"
               />
             </span>
@@ -680,7 +680,7 @@
               />
               <Icon
                 v-else
-                name="mingcute:music-line"
+                name="ph:music-note"
                 :size="14"
                 class="text-[color:var(--fg-faint)]"
               />
@@ -726,7 +726,7 @@
             :disabled="!selected.length"
             @click="playSelected"
           >
-            <Icon name="mingcute:play-fill" :size="15" />
+            <Icon name="ph:play-fill" :size="15" />
             <span>Слушать</span>
           </button>
 
@@ -736,7 +736,7 @@
             :disabled="!selected.length"
             @click="enqueueSelected"
           >
-            <Icon name="mingcute:add-circle-line" :size="15" />
+            <Icon name="ph:plus-circle" :size="15" />
             <span>В очередь</span>
           </button>
 
@@ -745,7 +745,7 @@
             type="button"
             :disabled="!selected.length"
           >
-            <Icon name="mingcute:classify-add-line" :size="15" />
+            <Icon name="ph:list-plus" :size="15" />
             <span>В плейлист</span>
             <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
               class="select-none bg-[var(--surface-2)] border border-solid border-[var(--line)] !rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]"
@@ -767,7 +767,7 @@
                   v-close-popup
                   @click="addSelectedTo(item.kind)"
                 >
-                  <Icon name="mingcute:playlist-2-line" :size="16" />
+                  <Icon name="ph:playlist" :size="16" />
                   <span class="truncate">{{ item.title }}</span>
                 </div>
                 <div
@@ -788,7 +788,7 @@
             :disabled="!selected.length || downloading"
             @click="downloadSelected"
           >
-            <Icon name="mingcute:download-2-line" :size="15" />
+            <Icon name="ph:download" :size="15" />
             <span>Скачать</span>
           </button>
 
@@ -798,7 +798,7 @@
             :disabled="!selected.length"
             @click="removeSelected"
           >
-            <Icon name="mingcute:delete-2-line" :size="15" />
+            <Icon name="ph:trash" :size="15" />
             <span>Удалить</span>
           </button>
         </div>

@@ -8,7 +8,7 @@
     <div class="overflow-auto max-h-32 text-[var(--fg-dim)]">
       <p v-if="!local.folders.length && !local.busy">Выбери папку с музыкой. Mashiro найдёт треки во вложенных папках и запомнит их для прослушивания без сети.</p>
       <div v-for="path in local.folders" :key="path" class="flex items-center gap-3 py-1">
-        <Icon name="mingcute:folder-line" />
+        <Icon name="ph:folder" />
         <span class="truncate flex-1" :title="path">{{ path }}</span>
         <button :disabled="local.busy" title="Файлы останутся на диске" @click="local.update('remove', path)">Убрать из медиатеки</button>
       </div>
@@ -24,7 +24,7 @@
         <div :key="item.id" class="flex items-center gap-4 px-3 h-[var(--track-height)] rounded-[var(--radius-item)] transition-colors hover:bg-[var(--surface)]"
           :class="{ 'text-[var(--accent)]': player.current?.id === item.id }">
           <button class="flex items-center gap-3 flex-1 min-w-0 text-left" @click="player.playQueue(tracks, index)">
-            <Icon name="mingcute:play-fill" :size="16" />
+            <Icon name="ph:play-fill" :size="16" />
             <span class="flex-1 min-w-0">
               <span class="block truncate">{{ item.title }}</span>
               <span class="block text-xs truncate text-[var(--fg-dim)]">{{ artistNames(item.artists) || 'Без исполнителя' }}</span>
@@ -32,7 +32,7 @@
           </button>
           <span class="w-1/4 truncate text-[var(--fg-dim)]">{{ item.album_title }}</span>
           <span class="tabular-nums text-xs">{{ formatDuration(item.duration_ms) }}</span>
-          <button title="Играть следующим" aria-label="Играть следующим" @click="player.playNext(item)"><Icon name="mingcute:add-circle-line" /></button>
+          <button title="Играть следующим" aria-label="Играть следующим" @click="player.playNext(item)"><Icon name="ph:plus-circle" /></button>
         </div>
       </template>
     </q-virtual-scroll>

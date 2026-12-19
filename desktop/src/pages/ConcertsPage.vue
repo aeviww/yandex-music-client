@@ -26,7 +26,7 @@
                 class="h-[34px] w-[210px] max-[640px]:w-full px-[12px] pl-[34px] rounded-[var(--radius-control)] bg-[var(--surface)] border border-solid border-[color:var(--line)] text-[12.5px] text-[color:var(--fg)] outline-none transition-colors placeholder:text-[color:var(--fg-faint)] focus:border-[var(--accent)]"
               />
               <Icon
-                name="mingcute:search-2-line"
+                name="ph:magnifying-glass"
                 :size="16"
                 class="absolute left-[10px] text-[color:var(--fg-faint)] pointer-events-none"
               />
@@ -36,7 +36,7 @@
                 type="button"
                 @click="searchQuery = ''"
               >
-                <Icon name="mingcute:close-line" :size="14" />
+                <Icon name="ph:x" :size="14" />
               </button>
             </div>
 
@@ -51,7 +51,7 @@
               type="button"
               title="Выбрать даты концертов"
             >
-              <Icon name="mingcute:calendar-line" :size="16" />
+              <Icon name="ph:calendar" :size="16" />
               <span>{{ activeDateLabel }}</span>
               <span
                 v-if="isDateFilterActive"
@@ -59,7 +59,7 @@
                 title="Сбросить дату"
                 @click.stop="resetDateFilter"
               >
-                <Icon name="mingcute:close-line" :size="13" />
+                <Icon name="ph:x" :size="13" />
               </span>
 
               <!-- Calendar popup menu -->
@@ -143,7 +143,7 @@
               @click="refreshFeed"
             >
               <Icon
-                name="mingcute:refresh-1-line"
+                name="ph:arrow-counter-clockwise"
                 :size="16"
                 :class="{ 'animate-spin': refreshing || (loading && !concerts.length) }"
               />
@@ -191,9 +191,9 @@
             type="button"
             @click="setCity(null)"
           >
-            <Icon name="mingcute:map-pin-line" :size="13" />
+            <Icon name="ph:map-pin" :size="13" />
             <span>{{ selectedCity }}</span>
-            <Icon name="mingcute:close-line" :size="13" class="opacity-80 hover:opacity-100" />
+            <Icon name="ph:x" :size="13" class="opacity-80 hover:opacity-100" />
           </button>
 
           <!-- "Choose Any City" button with Search Dialog/Menu -->
@@ -201,9 +201,9 @@
             class="h-[28px] px-[12px] rounded-[var(--radius-control)] text-[11.5px] font-medium border border-dashed border-[color:var(--line)] text-[color:var(--fg-dim)] hover:text-[color:var(--fg)] hover:border-[color:var(--fg-dim)] cursor-pointer select-none transition-colors flex items-center gap-[5px]"
             type="button"
           >
-            <Icon name="mingcute:map-pin-line" :size="13" class="text-[color:var(--fg-faint)]" />
+            <Icon name="ph:map-pin" :size="13" class="text-[color:var(--fg-faint)]" />
             <span>Выбрать город...</span>
-            <Icon name="mingcute:down-line" :size="12" class="opacity-60" />
+            <Icon name="ph:caret-down" :size="12" class="opacity-60" />
 
             <!-- City search dropdown menu -->
             <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
@@ -221,7 +221,7 @@
                   @click.stop
                 />
                 <Icon
-                  name="mingcute:search-2-line"
+                  name="ph:magnifying-glass"
                   :size="14"
                   class="absolute left-[9px] top-[9px] text-[color:var(--fg-faint)] pointer-events-none"
                 />
@@ -231,7 +231,7 @@
                   type="button"
                   @click.stop="citySearchQuery = ''"
                 >
-                  <Icon name="mingcute:close-line" :size="13" />
+                  <Icon name="ph:x" :size="13" />
                 </button>
               </div>
 
@@ -296,7 +296,7 @@
             v-if="isCustomRangeActive"
             class="h-[25px] px-[10px] rounded-[7px] text-[11.5px] font-semibold bg-[var(--accent)] text-[color:var(--on-accent)] border border-solid border-transparent flex items-center gap-[6px]"
           >
-            <Icon name="mingcute:calendar-line" :size="13" />
+            <Icon name="ph:calendar" :size="13" />
             <span>{{ customDateRangeText }}</span>
             <button
               class="p-0 border-0 bg-transparent text-white cursor-pointer hover:opacity-80 flex items-center"
@@ -304,7 +304,7 @@
               title="Сбросить даты"
               @click="resetDateFilter"
             >
-              <Icon name="mingcute:close-line" :size="12" />
+              <Icon name="ph:x" :size="12" />
             </button>
           </div>
         </div>
@@ -320,7 +320,7 @@
           class="flex flex-col items-center justify-center py-[70px] text-center"
         >
           <div class="w-[64px] h-[64px] rounded-full bg-[var(--surface-2)] flex items-center justify-center text-[color:var(--fg-faint)] mb-[16px]">
-            <Icon name="mingcute:calendar-line" :size="32" />
+            <Icon name="ph:calendar" :size="32" />
           </div>
           <div class="text-[17px] font-bold text-[color:var(--fg)] mb-[6px]">
             {{ hasActiveFilters ? 'Ничего не найдено' : 'Концертов пока нет' }}
@@ -341,7 +341,7 @@
               type="button"
               @click="setCity(null)"
             >
-              <Icon name="mingcute:map-pin-line" :size="13" />
+              <Icon name="ph:map-pin" :size="13" />
               <span>Сбросить город ({{ selectedCity }})</span>
             </button>
             <button
@@ -350,7 +350,7 @@
               type="button"
               @click="resetDateFilter"
             >
-              <Icon name="mingcute:calendar-line" :size="13" />
+              <Icon name="ph:calendar" :size="13" />
               <span>Сбросить даты</span>
             </button>
             <button
@@ -359,7 +359,7 @@
               type="button"
               @click="searchQuery = ''"
             >
-              <Icon name="mingcute:close-line" :size="13" />
+              <Icon name="ph:x" :size="13" />
               <span>Очистить поиск</span>
             </button>
             <button
