@@ -3,7 +3,7 @@
     id="settings-player"
     title="Плеер"
     description="Настрой нижнюю панель и выбери расположение кнопок."
-    icon="mingcute:play-fill"
+    icon="ph:play-fill"
   >
     <SettingsCard>
       <SettingsRow label="Размер плеера">

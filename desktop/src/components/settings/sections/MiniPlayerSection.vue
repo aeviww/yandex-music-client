@@ -3,7 +3,7 @@
     id="settings-mini"
     title="Мини-плеер"
     description="Изменения сразу видны в предпросмотре и сохраняются автоматически."
-    icon="mingcute:miniplayer-fill"
+    icon="ph:picture-in-picture"
   >
     <MiniLayoutEditor />
 

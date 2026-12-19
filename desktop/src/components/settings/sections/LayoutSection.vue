@@ -3,7 +3,7 @@
     id="settings-layout"
     title="Интерфейс"
     description="Размеры, навигация, боковая панель и секции главной страницы."
-    icon="mingcute:layout-left-line"
+    icon="ph:sidebar"
   >
     <div class="space-y-4">
       <SettingsChoice v-model="panel" :options="[
@@ -32,7 +32,7 @@
               type="button"
               @click="startEdit('sidebar')"
             >
-              <Icon name="mingcute:layout-left-line" :size="15" />
+              <Icon name="ph:sidebar" :size="15" />
               Настроить на месте
             </button>
             <button :class="BUTTON" type="button" @click="resetSidebar">
@@ -56,7 +56,7 @@
               type="button"
               @click="startEdit('home')"
             >
-              <Icon name="mingcute:home-3-line" :size="15" />
+              <Icon name="ph:house" :size="15" />
               Открыть главное
             </button>
             <button :class="BUTTON" type="button" @click="resetHome">
@@ -79,7 +79,7 @@
               type="button"
               @click="startEdit('topbar')"
             >
-              <Icon name="mingcute:layout-top-line" :size="15" />
+              <Icon name="ph:layout" :size="15" />
               Редактировать верхнее меню
             </button>
             <button :class="BUTTON" type="button" @click="resetTopbar">

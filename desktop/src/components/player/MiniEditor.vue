@@ -135,7 +135,7 @@
           @drop.prevent="onDrop(index)"
         >
           <Icon
-            name="mingcute:dots-line"
+            name="ph:dots-six-vertical"
             :size="11"
             class="text-[color:var(--fg-faint)]"
           />
@@ -149,7 +149,7 @@
           >
             <Icon
               :name="
-                visible(id) ? 'mingcute:check-line' : 'mingcute:close-line'
+                visible(id) ? 'ph:check' : 'ph:x'
               "
               :size="12"
             />
@@ -183,7 +183,7 @@ function labelOf(id: MiniButtonId): string {
 function iconOf(id: MiniButtonId): string {
   return (
     miniButtonCatalog.find((item) => item.id === id)?.icon ??
-    "mingcute:dots-line"
+    "ph:dots-six-vertical"
   );
 }
 

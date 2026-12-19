@@ -35,13 +35,13 @@
       </div>
     </div>
 
-    <div class="min-h-0 flex-1 overflow-y-auto px-[13px] pb-[11px]">
+    <div class="min-h-0 flex-1" :class="inline ? 'inline-options' : 'overflow-y-auto px-[13px] pb-[11px]'">
       <div class="mb-3 border-0 border-b border-solid border-[color:var(--line)] pb-3">
         <EditSwitch label="Показывать кнопку настройки" :model-value="ui.settings.showHomeEditButton" @update:model-value="ui.set('showHomeEditButton', $event)" />
         <EditSwitch label="Продолжить слушать" :model-value="ui.settings.homeResume" @update:model-value="ui.set('homeResume', $event)" />
         <EditSwitch label="Моя волна" :model-value="ui.settings.homeWave" @update:model-value="ui.set('homeWave', $event)" />
       </div>
-      <p class="mb-2 text-xs text-[color:var(--fg-dim)]">Перетаскивай разделы, чтобы менять порядок.</p>
+      <p v-if="!inline" class="mb-2 text-xs text-[color:var(--fg-dim)]">Перетаскивай разделы, чтобы менять порядок.</p>
       <SortableNavList
         :items="ui.settings.homeSections"
         :default-items="defaultHomeSections"

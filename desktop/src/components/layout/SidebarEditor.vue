@@ -35,7 +35,7 @@
       </div>
     </div>
 
-    <div class="min-h-0 flex-1 overflow-y-auto px-[13px] pb-[11px]">
+    <div class="min-h-0 flex-1" :class="inline ? 'inline-options' : 'overflow-y-auto px-[13px] pb-[11px]'">
       <SizeChoices kind="sidebar" class="mb-3" />
       <EditRange
         label="Ширина панели"
@@ -49,8 +49,9 @@
 
       <EditSwitch label="Показывать кнопку настройки" :model-value="ui.settings.showSidebarEditButton" @update:model-value="ui.set('showSidebarEditButton', $event)" />
       <EditSwitch label="Обложки плейлистов" :model-value="ui.settings.showPlaylistCovers" @update:model-value="ui.set('showPlaylistCovers', $event)" />
-      <p class="mb-2 mt-3 text-xs text-[color:var(--fg-dim)]">Перетаскивай пункты или меняй порядок стрелками.</p>
-      <SortableNavList
+      <p v-if="!inline" class="mb-2 mt-3 text-xs text-[color:var(--fg-dim)]">Перетаскивай пункты или меняй порядок стрелками.</p>
+      <p v-if="inline" class="mt-4 text-sm text-[color:var(--fg-dim)]">Перетаскивай пункты прямо в боковой панели. Потяни за её край, чтобы изменить ширину.</p>
+      <SortableNavList v-else
         :items="ui.settings.sidebarItems"
         :default-items="defaultSidebarItems"
         :catalog="sidebarCatalog"

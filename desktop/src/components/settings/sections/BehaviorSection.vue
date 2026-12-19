@@ -3,7 +3,7 @@
     id="settings-behavior"
     title="Поведение"
     description="Как приложение ведёт себя во время работы: внешние эффекты, окно, воспроизведение и фильтры контента."
-    icon="mingcute:settings-5-line"
+    icon="ph:gear"
   >
     <div class="space-y-4">
       <SettingsCard>
@@ -168,7 +168,7 @@
         <SettingsRow
           column
           label="Что делать с AI-треками"
-          description="Реакция на треки, помеченные базой Slopless как сгенерированные нейросетью. «Скипать» - просто переключить дальше, «Дизлайкать и скипать» - ещё и поставить дизлайк, чтобы Яндекс больше не подкидывал его в волне и рекомендациях."
+          description="Реакция на треки, помеченные базой Slopless как сгенерированные нейросетью. «Пропускать» - просто переключить дальше, «Ставить дизлайк и пропускать» - ещё и поставить дизлайк, чтобы Яндекс больше не подкидывал его в волне и рекомендациях."
         >
           <SettingsChoice
             :model-value="ui.settings.aiTrackAction"
@@ -182,39 +182,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { aiActions, queueEndOptions, useQueueEnd } from "@/stores/ui/behavior";
 import SettingToggle from "@/components/settings/SettingToggle.vue";
 import SettingsCard from "@/components/settings/SettingsCard.vue";
 import SettingsChoice from "@/components/settings/SettingsChoice.vue";
 import SettingsRow from "@/components/settings/SettingsRow.vue";
 import SettingsSection from "@/components/settings/SettingsSection.vue";
-import type { AiTrackAction } from "@/stores/ui/defaults";
 import { useUiStore } from "@/stores/ui/index";
 
 const ui = useUiStore();
 
-const aiActions: Array<{ value: AiTrackAction; label: string }> = [
-  { value: "none", label: "Ничего не делать" },
-  { value: "skip", label: "Скипать" },
-  { value: "dislike", label: "Дизлайкать и скипать" },
-];
-
-type QueueEnd = "stop" | "repeat" | "wave";
-
-const queueEnd = computed<QueueEnd>(() => {
-  if (ui.settings.repeatPlaylistAlways) return "repeat";
-  return ui.settings.autoWaveOnQueueEnd ? "wave" : "stop";
-});
-
-const queueEndOptions: Array<{ value: QueueEnd; label: string }> = [
-  { value: "stop", label: "Остановиться" },
-  { value: "repeat", label: "Повтор плейлиста" },
-  { value: "wave", label: "Моя волна по плейлисту" },
-];
-
-function setQueueEnd(mode: QueueEnd) {
-  ui.set("repeatPlaylistAlways", mode === "repeat");
-  ui.set("autoWaveOnQueueEnd", mode === "wave");
-  if (mode === "wave") ui.set("autoWaveSource", "playlist");
-}
+const { queueEnd, setQueueEnd } = useQueueEnd();
 </script>

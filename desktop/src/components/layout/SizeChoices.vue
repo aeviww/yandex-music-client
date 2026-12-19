@@ -11,6 +11,7 @@
 </template>
 
 <script setup lang="ts">
+import { playerSizes } from "@/stores/ui/playerSizes";
 import { useUiStore } from "@/stores/ui";
 
 defineProps<{ kind: "player" | "mini" | "sidebar" }>();
@@ -18,11 +19,7 @@ const emit = defineEmits<{ change: [] }>();
 const ui = useUiStore();
 const labels = { player: "Размер плеера", mini: "Размер мини-плеера", sidebar: "Ширина панели" };
 const choices = {
-  player: [
-    { playerHeight: 66, playerCoverSize: 44, playerGap: 4 },
-    { playerHeight: 78, playerCoverSize: 48, playerGap: 6 },
-    { playerHeight: 102, playerCoverSize: 78, playerGap: 8 },
-  ],
+  player: playerSizes,
   mini: [
     { miniWidth: 356, miniHeight: 132, miniCoverSize: 32, miniGap: 4 },
     { miniWidth: 396, miniHeight: 152, miniCoverSize: 38, miniGap: 6 },

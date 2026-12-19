@@ -36,12 +36,12 @@
     </div>
 
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <SizeChoices kind="player" />
+      <SizeChoices v-if="!inline" kind="player" />
       <SettingsChoice v-model="tab" :options="[{ value: 'view', label: 'Вид' }, { value: 'buttons', label: 'Кнопки' }]" />
     </div>
     <PlayerControlsEditor v-if="tab === 'buttons'" />
     <div v-else
-      class="grid grid-cols-[1fr_1fr_minmax(150px,auto)] gap-x-[20px] gap-y-[8px] max-[900px]:grid-cols-[1fr_1fr]"
+      class="dimensions grid grid-cols-[1fr_1fr_minmax(150px,auto)] gap-x-[20px] gap-y-[8px] max-[900px]:grid-cols-[1fr_1fr]"
     >
       <div class="[&>label]:mb-[6px]">
         <EditRange
@@ -137,7 +137,7 @@
     </div>
 
     <div
-      class="mt-[9px] flex flex-wrap min-h-[32px] items-center gap-[5px] rounded-[calc(var(--radius)*0.75)] border border-dashed border-[color:var(--line)] px-[6px] py-[4px] transition-[background,border-color] duration-[140ms]"
+      v-if="!inline" class="mt-[9px] flex flex-wrap min-h-[32px] items-center gap-[5px] rounded-[calc(var(--radius)*0.75)] border border-dashed border-[color:var(--line)] px-[6px] py-[4px] transition-[background,border-color] duration-[140ms]"
       :class="{
         'border-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]':
           trayOver,
@@ -149,7 +149,7 @@
       <span class="shrink-0 text-xs text-[color:var(--fg-dim)]">Скрытые кнопки</span>
       <Icon
         v-if="!hidden.length"
-        name="mingcute:eye-close-line"
+        name="ph:eye-slash"
         :size="14"
         class="ml-[2px] text-[color:var(--fg-faint)] opacity-[0.7]"
       />
@@ -195,7 +195,7 @@ function labelOf(id: PlayerButtonId): string {
 function iconOf(id: PlayerButtonId): string {
   return (
     playerButtonCatalog.find((item) => item.id === id)?.icon ??
-    "mingcute:dots-line"
+    "ph:dots-six-vertical"
   );
 }
 

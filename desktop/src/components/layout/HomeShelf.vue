@@ -3,14 +3,14 @@
     <div class="mb-3 flex min-w-0 items-center gap-2">
       <h2 class="m-0 min-w-0 truncate text-[length:var(--section-title)] font-semibold leading-tight tracking-[-0.025em]">{{ title }}</h2>
       <router-link v-if="to" :to="to" class="ml-1 inline-flex shrink-0 items-center gap-0.5 text-xs !text-[color:var(--fg-dim)] hover:!text-[color:var(--fg)]">
-        Все <Icon name="mingcute:right-line" :size="13" />
+        Все <Icon name="ph:caret-right" :size="13" />
       </router-link>
       <div v-if="pages > 1" class="ml-auto flex items-center gap-1">
         <span class="mr-1 text-xs tabular-nums text-[color:var(--fg-dim)]" aria-live="polite">{{ page + 1 }} / {{ pages }}</span>
         <button v-for="dir in directions" :key="dir" type="button" :disabled="page + dir < 0 || page + dir >= pages"
           :aria-label="(dir < 0 ? 'Назад, ' : 'Дальше, ') + title" class="grid size-7 place-items-center rounded-full border-0 bg-transparent transition-colors enabled:hover:bg-[var(--hover)] disabled:opacity-30"
           @click="page += dir">
-          <Icon :name="dir < 0 ? 'mingcute:left-line' : 'mingcute:right-line'" :size="16" />
+          <Icon :name="dir < 0 ? 'ph:caret-left' : 'ph:caret-right'" :size="16" />
         </button>
       </div>
     </div>

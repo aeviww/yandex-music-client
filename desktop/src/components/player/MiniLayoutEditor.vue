@@ -25,7 +25,7 @@
 
       <div class="flex flex-wrap gap-[8px]">
         <button class="inline-flex h-8 items-center justify-center px-3.5 py-0 border border-solid rounded-[var(--radius-control)] cursor-pointer text-[calc(12px*var(--text-scale,1))] font-medium gap-[7px] transition-[background,border-color,color] duration-[120ms] ease-[ease] select-none !border-[color:var(--accent)] !bg-[var(--accent)] !text-[color:var(--on-accent)] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none" type="button" @click="openMini">
-          <Icon name="mingcute:miniplayer-fill" :size="15" />
+          <Icon name="ph:picture-in-picture" :size="15" />
           {{ panels.mini ? "Мини-плеер открыт" : "Открыть мини-плеер" }}
         </button>
         <button class="inline-flex items-center justify-center gap-[6px] h-[30px] px-[12px] py-0 border border-solid border-[var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] whitespace-nowrap cursor-pointer transition-[background,color,border-color] duration-[140ms] ease-[ease] hover:bg-[var(--hover)] hover:border-[color:color-mix(in_srgb,var(--fg)_14%,transparent)] hover:text-[color:var(--fg)]" type="button" @click="reset">
@@ -156,11 +156,11 @@
               @dragstart="onDragStart(id, $event)"
               @dragend="endDrag"
             >
-              <Icon name="mingcute:dots-line" :size="13" class="text-[color:var(--fg-faint)] cursor-grab" />
+              <Icon name="ph:dots-six-vertical" :size="13" class="text-[color:var(--fg-faint)] cursor-grab" />
               <Icon :name="iconOf(id)" :size="15" />
               <span class="flex-1 min-w-0 truncate">{{ labelOf(id) }}</span>
               <button v-for="step in [-1, 1]" :key="step" type="button" :disabled="!order[index + step]" class="grid size-6 shrink-0 place-items-center rounded-[var(--radius-control)] border-0 bg-transparent hover:bg-[var(--hover)] disabled:opacity-25" :aria-label="labelOf(id) + (step < 0 ? ' левее' : ' правее')" @click.stop="ui.moveMiniButton(id, index + step)">
-                <Icon :name="step < 0 ? 'mingcute:left-line' : 'mingcute:right-line'" :size="13" />
+                <Icon :name="step < 0 ? 'ph:caret-left' : 'ph:caret-right'" :size="13" />
               </button>
               <span v-if="locked.has(id)" class="text-[color:var(--fg-faint)] text-[10.5px]">всегда</span>
               <button
@@ -172,7 +172,7 @@
                 :title="visible(id) ? 'Скрыть кнопку' : 'Показать кнопку'"
                 @click.stop="toggle(id)"
               >
-                <Icon :name="visible(id) ? 'mingcute:check-line' : 'mingcute:close-line'" :size="13" />
+                <Icon :name="visible(id) ? 'ph:check' : 'ph:x'" :size="13" />
               </button>
             </div>
           </template>
@@ -258,7 +258,7 @@ function labelOf(id: MiniButtonId): string {
 }
 
 function iconOf(id: MiniButtonId): string {
-  return miniButtonCatalog.find((item) => item.id === id)?.icon ?? "mingcute:dots-line";
+  return miniButtonCatalog.find((item) => item.id === id)?.icon ?? "ph:dots-six-vertical";
 }
 
 function visible(id: MiniButtonId): boolean {
