@@ -42,7 +42,7 @@
           />
           <Icon
             v-else
-            name="mingcute:music-line"
+            name="ph:music-note"
             :size="16"
             class="text-[color:var(--fg-faint)]"
           />
@@ -72,7 +72,7 @@
           data-no-drag
           @click="player.loadLyrics(true)"
         >
-          <Icon name="mingcute:repeat-line" :size="16" />
+          <Icon name="ph:repeat" :size="16" />
           <q-tooltip>Загрузить текст заново</q-tooltip>
         </div>
         <div
@@ -81,7 +81,7 @@
           :class="iconBtnClass()"
           data-no-drag
         >
-          <Icon name="mingcute:more-2-fill" :size="18" />
+          <Icon name="ph:dots-three-vertical-bold" :size="18" />
           <TrackMenu :track="player.current" />
         </div>
         <div
@@ -90,7 +90,7 @@
           data-no-drag
           @click="showSettings = !showSettings"
         >
-          <Icon name="mingcute:settings-5-line" :size="17" />
+          <Icon name="ph:gear" :size="17" />
           <q-tooltip>Вид текста</q-tooltip>
         </div>
         <div
@@ -102,8 +102,8 @@
           <Icon
             :name="
               player.lyricsFullscreen
-                ? 'mingcute:restore-line'
-                : 'mingcute:square-line'
+                ? 'ph:copy'
+                : 'ph:square'
             "
             :size="15"
           />
@@ -121,7 +121,7 @@
           data-no-drag
           @click="player.openFullscreen()"
         >
-          <Icon name="mingcute:album-line" :size="17" />
+          <Icon name="ph:images" :size="17" />
           <q-tooltip>Большая обложка</q-tooltip>
         </div>
         <div
@@ -130,7 +130,7 @@
           data-no-drag
           @click="player.toggleLyrics()"
         >
-          <Icon name="mingcute:close-line" :size="18" />
+          <Icon name="ph:x" :size="18" />
         </div>
       </div>
     </div>
@@ -185,7 +185,7 @@
               >
                 <Icon
                   :name="
-                    isLiked ? 'mingcute:heart-fill' : 'mingcute:heart-line'
+                    isLiked ? 'ph:heart-fill' : 'ph:heart'
                   "
                   :size="17"
                 />
@@ -198,7 +198,7 @@
                 :class="laBtnClass()"
                 @click.stop="player.openFullscreen()"
               >
-                <Icon name="mingcute:album-line" :size="17" />
+                <Icon name="ph:images" :size="17" />
                 <q-tooltip>Большая обложка</q-tooltip>
               </button>
             </div>
@@ -211,7 +211,7 @@
                 :class="laBtnClass(player.shuffle)"
                 @click.stop="player.toggleShuffle()"
               >
-                <Icon name="mingcute:shuffle-line" :size="16" />
+                <Icon name="ph:shuffle" :size="16" />
                 <q-tooltip>Перемешать</q-tooltip>
               </button>
               <button
@@ -220,7 +220,7 @@
                 :disabled="!player.hasPrev"
                 @click.stop="player.prev()"
               >
-                <Icon name="mingcute:skip-previous-fill" :size="18" />
+                <Icon name="ph:skip-back-fill" :size="18" />
               </button>
               <button
                 type="button"
@@ -230,8 +230,8 @@
                 <Icon
                   :name="
                     player.isPlaying
-                      ? 'mingcute:pause-fill'
-                      : 'mingcute:play-fill'
+                      ? 'ph:pause-fill'
+                      : 'ph:play-fill'
                   "
                   :size="22"
                 />
@@ -242,7 +242,7 @@
                 :disabled="!player.hasNext"
                 @click.stop="player.next()"
               >
-                <Icon name="mingcute:fast-forward-fill" :size="18" />
+                <Icon name="ph:skip-forward-fill" :size="18" />
               </button>
               <button
                 type="button"
@@ -252,8 +252,8 @@
                 <Icon
                   :name="
                     player.repeat === 'one'
-                      ? 'mingcute:repeat-one-line'
-                      : 'mingcute:repeat-line'
+                      ? 'ph:repeat-once'
+                      : 'ph:repeat'
                   "
                   :size="16"
                 />
@@ -329,7 +329,7 @@
                   title="Разбор строки"
                   @click.stop="openAnnotation(lineAnnotations[i])"
                 >
-                  <Icon name="mingcute:information-line" :size="10" />
+                  <Icon name="ph:info" :size="10" />
                 </span>
                 <span
                   v-if="!translateReplace && lineTranslation(i)"
@@ -378,7 +378,7 @@
                   title="Разбор строки"
                   @click.stop="openAnnotation(lineAnnotations[i])"
                 >
-                  <Icon name="mingcute:information-line" :size="10" />
+                  <Icon name="ph:info" :size="10" />
                 </span>
                 <span
                   v-if="
@@ -438,7 +438,7 @@
         :data-x="hint.x" :data-y="hint.y"
         @click.stop="openHint"
       >
-        <Icon name="mingcute:information-line" :size="14" />
+        <Icon name="ph:info" :size="14" />
         <span>Разбор строки</span>
       </button>
     </PanelTransition>
@@ -458,7 +458,7 @@
             :class="iconBtnClass()"
             @click="annotationOpen = false"
           >
-            <Icon name="mingcute:close-line" :size="16" />
+            <Icon name="ph:x" :size="16" />
           </div>
         </div>
         <div

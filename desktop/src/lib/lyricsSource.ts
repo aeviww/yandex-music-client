@@ -1,3 +1,4 @@
+import { askEnable } from "./network";
 import { computed } from "vue";
 import { api } from "@/api/client";
 import type { Lyrics, Track } from "@/api/types";
@@ -20,6 +21,15 @@ export const ORIGIN_LABEL: Record<LyricsOrigin, string> = {
   genius: "Genius",
   yandex: "Яндекс",
 };
+
+export async function ensureLyricsEnabled() {
+  const ui = useUiStore();
+  if (ui.settings.lyricsProviders.length) return true;
+  if (!(await askEnable("lyrics"))) return false;
+  ui.set("lyricsProviders", ["yandex"]);
+  ui.set("lyricsSource", "auto");
+  return true;
+}
 
 export function lyricsMode(): LyricsSource {
   return useUiStore().settings.lyricsSource;

@@ -2,7 +2,7 @@
   <SettingsSection
     id="settings-lyrics"
     title="Текст песни"
-    icon="mingcute:subtitle-line"
+    icon="ph:closed-captioning"
   >
     <div class="space-y-4">
       <SettingsCard>

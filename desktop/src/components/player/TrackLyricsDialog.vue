@@ -43,7 +43,7 @@
           class="flex w-[30px] h-[30px] items-center justify-center rounded-full text-[color:var(--fg-faint)] cursor-pointer select-none transition-[background,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] p-0 border-0 appearance-none"
           @click="open = false"
         >
-          <Icon name="mingcute:close-line" :size="16" />
+          <Icon name="ph:x" :size="16" />
         </div>
       </div>
 

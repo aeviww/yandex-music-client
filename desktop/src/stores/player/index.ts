@@ -1,3 +1,4 @@
+import { ensureLyricsEnabled } from "@/lib/lyricsSource";
 import { clearTranslationCache } from "@/lib/translate";
 import { lyricTime, readDelay, saveDelay, maxDelay } from "@/lib/lyricsTiming";
 import { watch } from "vue";
@@ -1595,11 +1596,12 @@ export const usePlayerStore = defineStore("player", {
       await this.loadLyrics(true, mode ?? undefined);
     },
 
-    toggleLyrics() {
+    async toggleLyrics() {
       if (!this.current) {
         this.showLyrics = false;
         return;
       }
+      if (!this.showLyrics && !(await ensureLyricsEnabled())) return;
       this.showLyrics = !this.showLyrics;
       this.lyricsResumeNext = false;
       if (this.showLyrics) {
@@ -1640,6 +1642,7 @@ export const usePlayerStore = defineStore("player", {
     },
 
     async openLyricsFullscreen() {
+      if (!(await ensureLyricsEnabled())) return;
       const track = this.current;
       if (!track) return;
 

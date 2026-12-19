@@ -10,7 +10,7 @@
       <span class="mark"
         ><Icon
           v-if="enabled.includes(item)"
-          name="mingcute:check-line"
+          name="ph:check"
           :size="16"
       /></span>
       {{ ORIGIN_LABEL[item] }}

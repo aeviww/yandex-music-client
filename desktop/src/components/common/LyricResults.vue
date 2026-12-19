@@ -7,13 +7,13 @@
     <div v-else-if="loading" class="flex items-center gap-2">
       <q-spinner size="18px" color="primary" /> Ищу совпадения в текстах…
     </div>
-    <div v-else-if="failed" role="alert">
+    <div v-else-if="failed" class="flex flex-wrap items-center gap-3" role="alert">
       Не удалось загрузить тексты.
-      <button class="ml-2 underline" @click="load">Повторить поиск</button>
+      <button type="button" class="action-button" @click="load"><Icon name="ph:arrows-clockwise" :size="16" />Повторить поиск</button>
     </div>
-    <div v-else-if="!rows.length">
+    <div v-else-if="!rows.length" class="flex flex-wrap items-center gap-3">
       Совпадений нет. Попробуй другую строку или более короткую фразу.
-      <button class="ml-2 underline" @click="load">Повторить поиск</button>
+      <button type="button" class="action-button" @click="load"><Icon name="ph:arrows-clockwise" :size="16" />Повторить поиск</button>
     </div>
     <template v-else>
       <h2 class="m-0 mb-3 text-xl tracking-tight font-semibold">Совпадения в текстах</h2>
@@ -26,7 +26,7 @@
             <div class="text-xs text-[var(--fg-dim)] truncate">{{ row.artist }}</div>
           </div>
           <q-spinner v-if="row.status === 'loading'" size="16px" aria-label="Ищу запись" />
-          <button v-else class="text-xs text-[var(--accent)]" @click="emit('catalog', row.artist + ' ' + row.title)">
+          <button v-else type="button" class="action-button" @click="emit('catalog', row.artist + ' ' + row.title)">
             {{ row.status === 'error' ? 'Повторить в каталоге' : 'Найти в Яндекс Музыке' }}
           </button>
         </div>
