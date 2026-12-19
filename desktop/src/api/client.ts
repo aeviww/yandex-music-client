@@ -178,8 +178,8 @@ export const api = {
   downloadImage: (url: string, name: string) =>
     call<string>("download_image", { url, name }),
 
-  findLocalTrack: (id: string, dir?: string | null) =>
-    call<string | null>("find_local_track", { id, dir: dir || null }),
+  findLocalTrack: (id: string, dir?: string | null, includePlaylists = false) =>
+    call<string | null>("find_local_track", { id, dir: dir || null, includePlaylists }),
 
   removeLocalTrack: (id: string, dir?: string | null) =>
     call<boolean>("remove_local_track", { id, dir: dir || null }),

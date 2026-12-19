@@ -42,15 +42,25 @@ pub fn find_local_track(
     app: AppHandle,
     id: String,
     dir: Option<String>,
+    include_playlists: Option<bool>,
 ) -> Result<Option<String>, String> {
     let root = resolve_dir(&app, dir)?;
+    find_download(&root, &id, include_playlists.unwrap_or(false))
+}
+
+fn find_download(root: &std::path::Path, id: &str, include_playlists: bool) -> Result<Option<String>, String> {
     if !root.exists() {
         return Ok(None);
     }
     let marker = format!("[{id}]");
-    let entries = std::fs::read_dir(&root).map_err(|e| e.to_string())?;
+    let mut folders = Vec::new();
+    let entries = std::fs::read_dir(root).map_err(|e| e.to_string())?;
     for entry in entries.flatten() {
         let path = entry.path();
+        if include_playlists && entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+            folders.push(path);
+            continue;
+        }
         if !path.is_file() {
             continue;
         }
@@ -58,8 +68,14 @@ pub fn find_local_track(
             .file_stem()
             .map(|s| s.to_string_lossy().to_string())
             .unwrap_or_default();
-        if stem.ends_with(&marker) {
+        let ext = path.extension().and_then(|ext| ext.to_str()).unwrap_or_default();
+        if stem.ends_with(&marker) && matches!(ext.to_ascii_lowercase().as_str(), "flac" | "mp3" | "m4a") {
             return Ok(Some(path.to_string_lossy().to_string()));
+        }
+    }
+    for folder in folders {
+        if let Ok(Some(file)) = find_download(&folder, id, false) {
+            return Ok(Some(file));
         }
     }
     Ok(None)
@@ -131,7 +147,7 @@ pub async fn download_image(app: AppHandle, url: String, name: String) -> Result
 
 #[tauri::command]
 pub fn remove_local_track(app: AppHandle, id: String, dir: Option<String>) -> Result<bool, String> {
-    match find_local_track(app, id, dir)? {
+    match find_local_track(app, id, dir, None)? {
         Some(path) => {
             std::fs::remove_file(path).map_err(|e| e.to_string())?;
             Ok(true)

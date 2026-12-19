@@ -253,13 +253,24 @@ impl Yandex {
         track_id: &str,
         album_id: &str,
     ) -> Result<bool, String> {
+        let snapshot = self
+            .get_result(&format!("/users/{uid}/playlists/{kind}"))
+            .await?;
+        let revision = snapshot["revision"].as_i64().ok_or("Нет версии плейлиста")?;
+        let full: YPlaylistFull = serde_json::from_value(snapshot).map_err(|e| e.to_string())?;
+        let matches = full.tracks.get(from as usize)
+            .and_then(|row| row.track.as_ref())
+            .is_some_and(|track| map_track(track).id == track_id);
+        if !matches {
+            return Err("Плейлист изменился. Обнови его перед удалением".into());
+        }
         let diff = serde_json::json!([{
             "op": "delete",
             "from": from,
             "to": from + 1,
             "tracks": [{ "id": track_id, "albumId": album_id }],
         }]);
-        self.change_relative(uid, kind, &diff.to_string()).await
+        self.commit_change(uid, kind, revision, &diff.to_string()).await
     }
 
     pub async fn playlist_recommendations(

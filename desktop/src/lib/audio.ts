@@ -56,6 +56,13 @@ export async function safePlay(token?: number): Promise<void> {
 
 let activeFade: { timer: number; resolve: (completed: boolean) => void } | null = null;
 
+let volumeRevision = 0;
+
+export function setPlaybackVolume(volume: number): void {
+  volumeRevision++;
+  audio.volume = volume;
+}
+
 function stopFade(completed = false): void {
   if (!activeFade) return;
   clearInterval(activeFade.timer);
@@ -73,9 +80,15 @@ function ramp(from: number, to: number, ms: number): Promise<boolean> {
     const step = 25;
     const started = Date.now();
     audio.volume = Math.max(0, Math.min(1, from));
+    const revision = volumeRevision;
     const timer = window.setInterval(() => {
+      if (to > from && revision !== volumeRevision) {
+        stopFade();
+        return;
+      }
       const t = Math.min(1, (Date.now() - started) / ms);
-      audio.volume = Math.max(0, Math.min(1, from + (to - from) * t));
+      const next = Math.max(0, Math.min(1, from + (to - from) * t));
+      audio.volume = to === 0 ? Math.min(audio.volume, next) : next;
       if (t >= 1) stopFade(true);
     }, step);
     activeFade = { timer, resolve };
@@ -88,7 +101,7 @@ export async function fadeOut(ms: number): Promise<boolean> {
 }
 
 export async function fadeIn(target: number, ms: number): Promise<void> {
-  if (ms <= 0) {
+  if (ms <= 0 || target === 0) {
     stopFade();
     audio.volume = Math.max(0, Math.min(1, target));
     return;
