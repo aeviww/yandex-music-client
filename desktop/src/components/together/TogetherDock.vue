@@ -31,7 +31,7 @@
       >
         <Icon
           :class="panels.mini ? 'hidden' : 'flex-none text-[color:var(--fg-faint)]'"
-          name="mingcute:dots-line"
+          name="ph:dots-six-vertical"
           :size="12"
         />
 
@@ -56,7 +56,7 @@
           "
           >{{ together.peers.length }}</span
         >
-        <Icon :name="open ? 'mingcute:minimize-line' : 'mingcute:fullscreen-line'" :size="12" />
+        <Icon :name="open ? 'ph:minus' : 'ph:corners-out'" :size="12" />
       </div>
 
       <q-slide-transition>
@@ -84,7 +84,7 @@
               :title="shown ? 'Скрыть' : 'Показать'"
               @click="shown = !shown"
             >
-              <Icon :name="shown ? 'mingcute:eye-close-line' : 'mingcute:eye-2-line'" :size="12" />
+              <Icon :name="shown ? 'ph:eye-slash' : 'ph:eye'" :size="12" />
             </button>
 
             <button
@@ -93,7 +93,7 @@
               title="Скопировать"
               @click="copyInvite"
             >
-              <Icon name="mingcute:copy-2-line" :size="12" />
+              <Icon name="ph:copy" :size="12" />
             </button>
           </div>
 

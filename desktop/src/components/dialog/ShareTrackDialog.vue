@@ -10,7 +10,7 @@
           <img v-if="track?.cover_url" :src="track.cover_url" alt="" />
           <Icon
             v-else
-            name="mingcute:music-line"
+            name="ph:music-note"
             :size="22"
             class="text-[color:var(--fg-faint)]"
           />
@@ -29,7 +29,7 @@
           class="ml-auto flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full text-[color:var(--fg-faint)] cursor-pointer select-none transition-[background,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
           @click="close"
         >
-          <Icon name="mingcute:close-line" :size="16" />
+          <Icon name="ph:x" :size="16" />
         </div>
       </div>
 
@@ -142,7 +142,7 @@
                 : 'border-[var(--line)] bg-[var(--surface-2)] text-transparent'
             "
           >
-            <Icon name="mingcute:check-line" :size="13" />
+            <Icon name="ph:check" :size="13" />
           </span>
           <span class="text-[12px] text-[color:var(--fg-dim)]">
             Запомнить мой выбор
@@ -246,14 +246,14 @@ const options: Array<{
     value: "yandex",
     title: "Ссылка из Я.Музыки",
     description: "Скопирует ссылку на трек в Яндекс Музыке.",
-    icon: "mingcute:external-link-line",
+    icon: "ph:arrow-square-out",
   },
   {
     value: "mp3",
     title: "MP3 на сервере",
     description:
       "Загрузит файл и скопирует ссылку на страницу с плеером.",
-    icon: "mingcute:upload-2-line",
+    icon: "ph:upload",
   },
 ];
 

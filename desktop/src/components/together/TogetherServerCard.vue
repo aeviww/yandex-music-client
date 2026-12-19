@@ -92,7 +92,7 @@
         title="Скопировать код"
         @click="copy(roomCode)"
       >
-        <Icon name="mingcute:copy-2-line" :size="14" />
+        <Icon name="ph:copy" :size="14" />
       </button>
     </div>
 
