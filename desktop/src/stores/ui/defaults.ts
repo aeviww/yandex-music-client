@@ -242,7 +242,7 @@ export interface InterfaceSettings {
 }
 
 export const defaultInterfaceSettings: InterfaceSettings = {
-  theme: "black",
+  theme: "oled",
   accent: "#ffb59e",
   customBackground: "#09090b",
   customSurface: "#151518",

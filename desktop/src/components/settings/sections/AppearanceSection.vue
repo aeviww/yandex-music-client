@@ -3,7 +3,7 @@
     id="settings-theme"
     title="Оформление"
     description="Готовая палитра или полностью свои цвета."
-    icon="mingcute:computer-line"
+    icon="ph:monitor"
   >
     <SettingsCard>
       <SettingsRow
@@ -27,11 +27,9 @@
               "
               @click="selectFont(font.value)"
             >
-              <span
-                class="w-full truncate text-[14px] font-medium leading-tight"
-                :style="{ fontFamily: stackOf(font.value) }"
-              >
-                {{ font.label }}
+              <span class="min-w-0 text-left">
+                <span class="block truncate text-[11px] text-[var(--fg-dim)]">{{ font.label }}</span>
+                <span class="mt-1 block truncate text-[16px] font-medium" :style="{fontFamily:appFontStack({appFontCustom:ui.settings.appFontCustom,appFont:font.value})}">Моя волна · 01:23</span>
               </span>
               <span
                 v-if="ui.settings.appFont === font.value"
@@ -122,7 +120,7 @@
         description="Цвета фона, панелей и текста."
       >
         <div
-          class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6"
+          class="theme-options grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6"
         >
           <button
             v-for="theme in themes"
@@ -155,7 +153,7 @@
               }}</span>
               <Icon
                 v-if="ui.settings.theme === theme.value"
-                name="mingcute:check-fill"
+                name="ph:check"
                 :size="12"
                 class="flex-none text-[var(--accent)]"
               />
@@ -189,7 +187,7 @@
               <span class="block truncate text-[10.5px] font-medium">Своя</span>
               <Icon
                 v-if="ui.settings.theme === 'custom'"
-                name="mingcute:check-fill"
+                name="ph:check"
                 :size="12"
                 class="flex-none text-[var(--accent)]"
               />
@@ -250,7 +248,7 @@
           >
             <Icon
               v-if="ui.settings.accent === color.value"
-              name="mingcute:check-line"
+              name="ph:check"
               :size="14"
             />
           </button>
@@ -276,6 +274,8 @@ import SettingsCard from "@/components/settings/SettingsCard.vue";
 import SettingsRow from "@/components/settings/SettingsRow.vue";
 import SettingsSection from "@/components/settings/SettingsSection.vue";
 import { INPUT } from "@/components/settings/classes";
+import { appFontStack } from "@/stores/ui/apply";
+import { fonts } from "@/stores/ui/fontOptions";
 import type { AppFont } from "@/stores/ui/index";
 import {
   accentColors,
@@ -290,66 +290,6 @@ const themes = themeNames.map((theme) => ({
   ...theme,
   ...themePalettes[theme.value],
 }));
-
-const FONT_STACKS: Record<AppFont, string> = {
-  onest: '"Onest", "Segoe UI", system-ui, sans-serif',
-  golos: '"Golos Text", "Segoe UI", system-ui, sans-serif',
-  manrope: '"Manrope", "Segoe UI", system-ui, sans-serif',
-  system: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif',
-  serif: 'Georgia, "Times New Roman", serif',
-  mono: '"Cascadia Code", Consolas, monospace',
-  minecraft: '"Pixelify Sans", "Segoe UI", system-ui, sans-serif',
-  jetbrains: '"JetBrains Mono", "Cascadia Code", Consolas, monospace',
-  custom: '"Onest", "Segoe UI", system-ui, sans-serif',
-};
-
-const fonts: Array<{ value: AppFont; label: string; title: string }> = [
-  {
-    value: "onest",
-    label: "Onest",
-    title: "Onest - геометрический гротеск, близкий к шрифту Spotify",
-  },
-  {
-    value: "golos",
-    label: "Golos Text",
-    title: "Golos Text - нейтральный шрифт с отличной кириллицей",
-  },
-  {
-    value: "manrope",
-    label: "Manrope",
-    title: "Manrope - современный геометрический гротеск",
-  },
-  {
-    value: "minecraft",
-    label: "Minecraft",
-    title: "Pixelify Sans - пиксельный шрифт в духе Minecraft",
-  },
-  {
-    value: "jetbrains",
-    label: "JetBrains Mono",
-    title: "JetBrains Mono - моноширинный шрифт с поддержкой кириллицы",
-  },
-  {
-    value: "system",
-    label: "Системный",
-    title: "Системный шрифт Windows",
-  },
-  {
-    value: "serif",
-    label: "Антиква",
-    title: "Классическая антиква",
-  },
-  {
-    value: "mono",
-    label: "Моно",
-    title: "Системный моноширинный шрифт",
-  },
-  {
-    value: "custom",
-    label: "Свой шрифт",
-    title: "Указать имя любого установленного шрифта",
-  },
-];
 
 const FALLBACK_FONTS = [
   "Arial",
@@ -502,16 +442,7 @@ function pickFont(name: string) {
   fontMenuOpen.value = false;
 }
 
-function stackOf(value: AppFont): string {
-  return FONT_STACKS[value] ?? FONT_STACKS.onest;
-}
-
-const fontPreview = computed(() => {
-  if (ui.settings.appFont === "custom") {
-    return ui.settings.appFontCustom.trim() || FONT_STACKS.onest;
-  }
-  return stackOf(ui.settings.appFont);
-});
+const fontPreview = computed(() => appFontStack(ui.settings));
 
 const previewSize = computed(() => {
   if (ui.settings.appFont === "minecraft") return "13px";
