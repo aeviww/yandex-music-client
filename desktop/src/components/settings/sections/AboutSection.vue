@@ -171,7 +171,7 @@ function openLink(url: string) {
 
 onMounted(async () => {
   void loadVersion();
-  avatar.value = await loadCachedImage("aeviww", AVATAR_URL);
+  avatar.value = (await loadCachedImage("aeviww", AVATAR_URL)) || FALLBACK;
 });
 
 const credits = [

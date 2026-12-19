@@ -46,6 +46,7 @@
           </label>
         </div>
 
+        <button class="shrink-0 rounded-xl px-3 py-2 border border-solid border-[var(--line)] bg-[var(--surface)] text-[var(--fg)] hover:bg-[var(--hover)]" @click="wizard = true">Сеть и серверы</button>
         <button
           type="button"
           class="grid h-9 w-9 flex-none place-items-center rounded-[calc(var(--radius)*0.6667)] border border-[var(--line)] text-[color:var(--fg-dim)] transition duration-150 hover:bg-[var(--hover)] hover:text-[var(--fg)]"
@@ -139,6 +140,7 @@
 </template>
 
 <script setup lang="ts">
+import { wizard } from "@/lib/network";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Notify } from "quasar";

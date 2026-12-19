@@ -8,6 +8,7 @@
     <SettingsCard>
       <SettingsRow
         column
+        class="font-settings"
         label="Шрифт приложения"
         description="Меняет шрифт во всём интерфейсе: меню, списки, плеер и настройки."
       >

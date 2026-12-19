@@ -11,7 +11,7 @@
           </div>
         </div>
         <div
-          v-if="genius.ready"
+          v-if="geniusEnabled"
           class="flex gap-[2px] mr-[4px] p-[2px] border border-solid border-[color:var(--line)] rounded-full"
         >
           <button
@@ -98,7 +98,7 @@
             Попробовать снова
           </div>
           <div
-            v-if="genius.ready"
+            v-if="geniusEnabled"
             class="inline-flex h-[32px] items-center justify-center gap-[7px] px-[14px] py-0 border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer select-none transition-[background,border-color,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none"
             @click="source = 'genius'"
           >
@@ -118,7 +118,7 @@
 </template>
 
 <script setup lang="ts">
-import { lyricsMode, loadTrackLyrics } from "@/lib/lyricsSource";
+import { lyricsMode, loadTrackLyrics, lyricsCacheKey, sourceOrder } from "@/lib/lyricsSource";
 import { computed, ref, watch } from "vue";
 import GeniusPanel from "@/components/player/GeniusPanel.vue";
 import type { Lyrics } from "@/api/types";
@@ -133,6 +133,7 @@ const lyrics = ref<Lyrics | null>(null);
 const source = ref<"text" | "genius">("text");
 
 const genius = useGeniusStore();
+const geniusEnabled = computed(()=>genius.ready && sourceOrder("auto").includes("genius"));
 
 const open = computed({
   get: () => trackLyricsDialog.open,
@@ -170,7 +171,7 @@ async function load(id: string, force = false) {
   const song = track.value;
   if (!song) return;
   const mode = lyricsMode() === "genius" ? "auto" : lyricsMode();
-  const key = "lyrics." + id + (mode === "auto" ? "" : "." + mode);
+  const key = lyricsCacheKey(id,mode);
   const cached = force ? null : readCache<Lyrics>(key);
   const cachedOk = !!cached && toBlocks(cached).length > 0;
 
@@ -197,7 +198,7 @@ async function load(id: string, force = false) {
     if (trackLyricsDialog.track?.id === id) {
       loading.value = false;
       if (
-        genius.ready &&
+        geniusEnabled.value &&
         lyricsMode() === "auto" &&
         !toBlocks(lyrics.value).length
       ) {
@@ -217,7 +218,7 @@ watch(
   ([isOpen, id]) => {
     if (!isOpen || !id) return;
     source.value =
-      genius.ready && lyricsMode() === "genius" ? "genius" : "text";
+      geniusEnabled.value && lyricsMode() === "genius" ? "genius" : "text";
     void load(String(id));
   },
   { immediate: true },

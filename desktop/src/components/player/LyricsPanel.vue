@@ -735,7 +735,7 @@ function openUrl(url: string) {
 watch(
   () => [player.showLyrics, player.current?.id] as const,
   ([shown, id]) => {
-    if (shown && id && genius.ready) void genius.fetchSong(player.current);
+    if (shown && id && genius.ready && ui.settings.lyricsProviders.includes("genius")) void genius.fetchSong(player.current);
   },
   { immediate: true },
 );

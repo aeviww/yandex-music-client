@@ -1,3 +1,4 @@
+use crate::network::CheckedRequest;
 use super::*;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use base64::Engine as _;
@@ -42,7 +43,7 @@ impl Yandex {
             .header("X-Yandex-Music-Client", MUSIC_CLIENT)
             .header("Accept", "application/json")
             .header("Accept-Language", "ru")
-            .send()
+            .send_checked("Данные Яндекс Музыки")
             .await
             .map_err(|e| e.to_string())?;
         let status = resp.status();
@@ -82,7 +83,7 @@ impl Yandex {
                 .http
                 .get(download_url)
                 .timeout(std::time::Duration::from_secs(15))
-                .send()
+                .send_checked("Данные Яндекс Музыки")
                 .await
                 .map_err(|e| e.to_string())?
                 .text()
@@ -114,7 +115,7 @@ impl Yandex {
             .header("X-Yandex-Music-Client", MUSIC_CLIENT)
             .header("Accept", "application/json")
             .header("Accept-Language", "ru")
-            .send()
+            .send_checked("Данные Яндекс Музыки")
             .await
             .map_err(|e| e.to_string())?;
         if !resp.status().is_success() {

@@ -1,9 +1,11 @@
 import { defineBoot } from "#q-app/wrappers";
+import { initNetwork } from "@/lib/network";
 import { reconnect } from "@/lib/reconnect";
 import { useAuthStore } from "@/stores/auth";
 import { useGeniusStore } from "@/stores/genius";
 
 export default defineBoot(async ({ router }) => {
+  await initNetwork();
   const auth = useAuthStore();
   const genius = useGeniusStore();
   void genius.restoreToken();

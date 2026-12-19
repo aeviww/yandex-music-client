@@ -625,6 +625,7 @@ export const useUiStore = defineStore("ui", {
       this.settings.lyricsShowOrigin = d.lyricsShowOrigin;
       this.settings.lyricsAnnotations = d.lyricsAnnotations;
       this.settings.lyricsAnnotationMark = d.lyricsAnnotationMark;
+      this.settings.lyricsProviders = [...d.lyricsProviders];
       this.settings.lyricsSource = d.lyricsSource;
       this.settings.lyricsTranslate = d.lyricsTranslate;
       this.settings.lyricsTranslateTarget = d.lyricsTranslateTarget;

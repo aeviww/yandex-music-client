@@ -196,6 +196,7 @@ export interface InterfaceSettings {
   lyricsShowOrigin: boolean;
   lyricsAnnotations: boolean;
   lyricsAnnotationMark: LyricsAnnotationMark;
+  lyricsProviders: Exclude<LyricsSource,"auto">[];
   lyricsSource: LyricsSource;
   lyricsTranslate: boolean;
   lyricsTranslateTarget: string;
@@ -339,6 +340,7 @@ export const defaultInterfaceSettings: InterfaceSettings = {
   lyricsShowOrigin: true,
   lyricsAnnotations: true,
   lyricsAnnotationMark: "underline",
+  lyricsProviders: ["lrclib","yandex","netease","genius","ovh"],
   lyricsSource: "auto",
   lyricsTranslate: false,
   lyricsTranslateTarget: "ru",

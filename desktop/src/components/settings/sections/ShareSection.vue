@@ -5,6 +5,8 @@
     description="Как отправлять треки: ссылкой или MP3-файлом."
     icon="mingcute:share-2-line"
   >
+    <button v-if="!networkSettings.share" class="rounded-xl bg-[var(--surface)] text-[var(--fg)] p-4" @click="wizard=true">Отключено · Настроить подключение</button>
+    <template v-else>
     <SettingsCard>
       <SettingsRow
         label="Адрес сайта"
@@ -54,11 +56,13 @@
         </span>
       </SettingsRow>
     </SettingsCard>
+    </template>
   </SettingsSection>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { wizard, settings as networkSettings, syncPolicy } from "@/lib/network";
+import { onMounted, ref, watch } from "vue";
 import { Notify } from "quasar";
 import SettingsCard from "@/components/settings/SettingsCard.vue";
 import SettingsRow from "@/components/settings/SettingsRow.vue";
@@ -77,17 +81,20 @@ const server = ref("");
 const token = ref("");
 const mode = ref<ShareMode>("ask");
 
-onMounted(() => {
+function refresh() {
   const config = readShareConfig();
   server.value = config.server;
   token.value = config.token;
   mode.value = readShareMode();
-});
+}
+onMounted(refresh);
+watch(wizard, open => { if (!open) refresh(); });
 
 function save(): void {
   const normalized = normalizeShareServer(server.value);
   server.value = normalized;
   writeShareConfig({ server: normalized, token: token.value });
+  void syncPolicy();
   Notify.create({ message: "Настройки публикации сохранены" });
 }
 

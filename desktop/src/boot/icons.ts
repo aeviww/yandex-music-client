@@ -1,6 +1,6 @@
 import { boot } from "quasar/wrappers";
 import { h, defineComponent, type PropType } from "vue";
-import { addCollection, Icon as IconifyIcon } from "@iconify/vue";
+import { addCollection, iconLoaded, Icon as IconifyIcon } from "@iconify/vue";
 import { iconCollections } from "./iconify-data";
 
 for (const collection of iconCollections) {
@@ -16,7 +16,7 @@ const GlobalIcon = defineComponent({
   setup(props) {
     return () =>
       h(IconifyIcon, {
-        icon: props.name,
+        icon: iconLoaded(props.name) ? props.name : "mingcute:music-2-line",
         width: props.size,
         height: props.size,
         class: "ic",

@@ -1,5 +1,5 @@
 import { translateLines } from "@/lib/translate";
-import { invoke } from "@tauri-apps/api/core";
+import { convertFileSrc, isTauri, invoke } from "@tauri-apps/api/core";
 import type {
   AiArtistResult,
   AiTrackResult,
@@ -43,12 +43,24 @@ export class ApiError extends Error {
   }
 }
 
+// Images rendered by the WebView also need the native domain check.
+function routeImages(result: unknown): void {
+  if (!result || typeof result !== "object") return;
+  for (const [key, value] of Object.entries(result)) {
+    if (typeof value === "string" && ["image", "art", "image_url", "map_image_url"].includes(key) && /^https?:\/\//i.test(value)) {
+      (result as Record<string, unknown>)[key] = convertFileSrc(value, "mshimage");
+    } else if (typeof value === "object") routeImages(value);
+  }
+}
+
 async function call<T>(
   cmd: string,
   args?: Record<string, unknown>,
 ): Promise<T> {
   try {
-    return await invoke<T>(cmd, args);
+    const result = await invoke<T>(cmd, args);
+    if (isTauri() && /genius|concert|lyric_line/.test(cmd)) routeImages(result);
+    return result;
   } catch (e) {
     throw new ApiError(typeof e === "string" ? e : "Ошибка вызова ядра");
   }
@@ -112,7 +124,7 @@ export const api = {
 
     neuroStream: (station: string) => call<NeuroStream>("get_neuro_stream", { station }),
 
-  searchLine: (query: string) => call<LyricLineHit[]>("search_lyric_line", { query }),
+  searchLine: (query: string, providers: string[]) => call<LyricLineHit[]>("search_lyric_line", { query, providers }),
 
   search: (text: string) => call<SearchResult>("search_tracks", { text }),
 

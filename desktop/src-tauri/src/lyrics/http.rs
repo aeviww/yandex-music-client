@@ -1,3 +1,4 @@
+use crate::network::CheckedRequest;
 use serde_json::Value;
 use std::sync::OnceLock;
 use std::time::Duration;
@@ -8,7 +9,7 @@ fn http() -> Result<&'static reqwest::Client, String> {
     static CLIENT: OnceLock<Option<reqwest::Client>> = OnceLock::new();
     CLIENT
         .get_or_init(|| {
-            reqwest::Client::builder()
+            crate::network::builder()
                 .timeout(Duration::from_secs(12))
                 .user_agent(UA)
                 .build()
@@ -35,7 +36,7 @@ pub(super) async fn get_json(url: &str, provider: &str) -> Result<Option<Value>,
     let response = http()?
         .get(url)
         .header("Accept", "application/json")
-        .send()
+        .send_checked("Тексты и сведения об исполнителях")
         .await
         .map_err(|e| format!("{provider} недоступен: {e}"))?;
     let status = response.status();

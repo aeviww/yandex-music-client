@@ -5,6 +5,8 @@
     description="Синхронное прослушивание по локальной сети, через VPN (radmin, hamachi, zerotier) или сервер-ретранслятор. По сети идут только трек и позиция - звук каждый грузит из своего аккаунта."
     icon="mingcute:user-2-line"
   >
+    <button v-if="!networkSettings.together" class="rounded-xl bg-[var(--surface)] text-[var(--fg)] p-4" @click="wizard=true">Отключено · Настроить подключение</button>
+    <template v-else>
     <SettingsCard>
       <SettingsRow
         label="Имя в комнате"
@@ -145,10 +147,12 @@
     <q-slide-transition>
       <TogetherLog v-if="showLog" class="mt-4" />
     </q-slide-transition>
+    </template>
   </SettingsSection>
 </template>
 
 <script setup lang="ts">
+import { wizard, settings as networkSettings } from "@/lib/network";
 import { onMounted, ref } from "vue";
 import SettingToggle from "@/components/settings/SettingToggle.vue";
 import SettingsCard from "@/components/settings/SettingsCard.vue";

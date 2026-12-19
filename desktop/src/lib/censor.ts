@@ -1,3 +1,4 @@
+import { networkFetch } from "./networkFetch";
 const LIST_URL =
   "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/list.json";
 const CACHE_KEY = "mashiro.censor.map";
@@ -42,7 +43,7 @@ export async function ensureCensorList(): Promise<void> {
     return;
   }
   if (loading) return loading;
-  loading = fetch(LIST_URL)
+  loading = networkFetch(LIST_URL, "Каталог версий треков")
     .then((r) =>
       r.ok ? r.json() : Promise.reject(new Error(String(r.status))),
     )

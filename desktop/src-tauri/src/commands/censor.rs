@@ -1,3 +1,4 @@
+use crate::network::CheckedRequest;
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
@@ -18,11 +19,11 @@ pub struct CensorTrack {
 fn shared_client() -> &'static reqwest::Client {
     static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
     CLIENT.get_or_init(|| {
-        reqwest::Client::builder()
+        crate::network::builder()
             .timeout(Duration::from_secs(15))
             .user_agent("mashiro")
             .build()
-            .unwrap_or_else(|_| reqwest::Client::new())
+            .unwrap_or_else(|_| crate::network::builder().build().expect("HTTP client"))
     })
 }
 
@@ -47,7 +48,7 @@ async fn ensure_list() -> Result<HashMap<String, String>, String> {
     let client = shared_client();
     let resp = client
         .get(LIST_URL)
-        .send()
+        .send_checked("Поиск версии трека")
         .await
         .map_err(|e| format!("Не удалось загрузить список FckCensorData: {e}"))?;
     let text = resp
@@ -129,7 +130,7 @@ async fn fetch_track(client: &reqwest::Client, id: &str, url: &str) -> Option<Ce
         }
     }
 
-    let resp = client.get(url).send().await.ok()?;
+    let resp = client.get(url).send_checked("Поиск версии трека").await.ok()?;
     let bytes = resp.bytes().await.ok()?;
     let value: Value = serde_json::from_slice(&bytes).ok()?;
     let track = extract_track(id, &value)?;

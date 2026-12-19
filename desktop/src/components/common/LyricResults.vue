@@ -45,6 +45,7 @@ import { api } from "@/api/client";
 import type { Track } from "@/api/types";
 import { highlightLine, resolveLines, validLine, type LineResult } from "@/lib/lyricSearch";
 import { usePlayerStore } from "@/stores/player/index";
+import { sourceOrder } from "@/lib/lyricsSource";
 import TrackRow from "./TrackRow.vue";
 
 const props = defineProps<{ query: string }>();
@@ -63,7 +64,7 @@ async function load() {
   loading.value = validLine(props.query);
   if (!loading.value) return;
   try {
-    const hits = await api.searchLine(props.query);
+    const hits = await api.searchLine(props.query,sourceOrder("auto"));
     if (!current()) return;
     rows.value = hits.map(hit => ({
       ...hit,

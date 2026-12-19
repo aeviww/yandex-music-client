@@ -1,3 +1,4 @@
+import { computed } from "vue";
 import { api } from "@/api/client";
 import type { Lyrics, Track } from "@/api/types";
 import { artistNames } from "@/lib/format";
@@ -24,14 +25,18 @@ export function lyricsMode(): LyricsSource {
   return useUiStore().settings.lyricsSource;
 }
 
+export const providerOrder: LyricsOrigin[] = ["lrclib","yandex","netease","genius","ovh"];
 export function sourceOrder(mode: LyricsSource): LyricsOrigin[] {
-  return mode === "auto" ? ["lrclib", "yandex", "netease", "genius", "ovh"] : [mode];
+  const enabled = useUiStore().settings.lyricsProviders;
+  return providerOrder.filter(id=>enabled.includes(id) && (mode==="auto"||mode===id));
 }
-
-export const lyricsSources = (["auto", ...sourceOrder("auto")] as LyricsSource[]).map(value => ({
+export const lyricsSources = computed(() => (["auto", ...sourceOrder("auto")] as LyricsSource[]).map(value => ({
   value,
   label: value === "auto" ? "Авто" : ORIGIN_LABEL[value],
-}));
+})));
+export function lyricsCacheKey(id:string,mode:LyricsSource){
+  return "lyrics."+id+"."+mode+"."+sourceOrder(mode).join("-");
+}
 
 export function hasText(value: Lyrics | null | undefined): value is Lyrics {
   return Boolean(value?.lines?.some((line) => (line.text || "").trim()));
@@ -100,6 +105,7 @@ export async function loadTrackLyrics(
   let plain: LyricsResult | null = null;
 
   for (const origin of sourceOrder(mode)) {
+    if (!useUiStore().settings.lyricsProviders.includes(origin)) continue;
     try {
       if (plain && (origin === "genius" || origin === "ovh")) break;
       const lyrics = origin === "yandex" ? await fromYandex(track)

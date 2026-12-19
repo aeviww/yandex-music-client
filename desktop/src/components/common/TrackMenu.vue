@@ -59,6 +59,7 @@
       <div
         class="flex items-center gap-[8px] h-[30px] px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:text-[color:var(--fg-faint)] [&_svg]:flex-none [&_svg]:[transition:color_0.1s_ease] [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
         v-close-popup
+        v-if="networkSettings.share"
         @click="share"
       >
         <Icon name="mingcute:share-2-line" :size="18" />
@@ -392,6 +393,7 @@
 </template>
 
 <script setup lang="ts">
+import { settings as networkSettings } from "@/lib/network";
 import { computed, ref } from "vue";
 import { Notify } from "quasar";
 import { useRouter } from "vue-router";

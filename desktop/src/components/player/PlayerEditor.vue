@@ -1,10 +1,10 @@
 <template>
   <div
-    class="max-h-[calc(100dvh-var(--player-height)-28px)] overflow-y-auto overscroll-contain absolute bottom-[calc(100%_+_8px)] left-1/2 z-30 w-[min(880px,calc(100vw_-_32px))] -translate-x-1/2 rounded-[var(--radius-panel)] border border-solid border-[color:var(--line)] bg-[var(--surface-2)] px-[13px] pt-[10px] pb-[11px] "
+    :class="inline ? 'w-full' : 'max-h-[calc(100dvh-var(--player-height)-28px)] overflow-y-auto overscroll-contain absolute bottom-[calc(100%_+_8px)] left-1/2 z-30 w-[min(880px,calc(100vw_-_32px))] -translate-x-1/2 rounded-[var(--radius-panel)] border border-solid border-[color:var(--line)] bg-[var(--surface-2)] px-[13px] pt-[10px] pb-[11px]'"
     @contextmenu.stop.prevent
     @pointerdown.stop
   >
-    <div class="flex items-center justify-between gap-[12px] pb-[9px]">
+    <div v-if="!inline" class="flex items-center justify-between gap-[12px] pb-[9px]">
       <span
         class="text-[color:var(--fg-faint)] text-xs font-semibold tracking-[0.02em]"
       >
@@ -168,6 +168,7 @@
 </template>
 
 <script setup lang="ts">
+defineProps<{inline?:boolean}>();
 import SizeChoices from "@/components/layout/SizeChoices.vue";
 import SettingsChoice from "@/components/settings/SettingsChoice.vue";
 import PlayerControlsEditor from "@/components/player/PlayerControlsEditor.vue";

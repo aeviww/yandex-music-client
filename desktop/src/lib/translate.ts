@@ -1,3 +1,4 @@
+import { networkFetch } from "./networkFetch";
 type Translate = (target: string, text: string, signal?: AbortSignal) => Promise<string>;
 
 const cache = new Map<string, string[]>();
@@ -8,7 +9,7 @@ export function clearTranslationCache() {
 
 const request: Translate = async (target, text, signal) => {
   const params = new URLSearchParams({ client: "gtx", sl: "auto", tl: target, dt: "t", q: text });
-  const response = await fetch("https://translate.googleapis.com/translate_a/single?" + params, {
+  const response = await networkFetch("https://translate.googleapis.com/translate_a/single?" + params, "Перевод текста песни", {
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(12000)]) : AbortSignal.timeout(12000),
     credentials: "omit",
     referrerPolicy: "no-referrer",

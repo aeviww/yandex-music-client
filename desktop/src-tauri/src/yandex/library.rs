@@ -1,3 +1,4 @@
+use crate::network::CheckedRequest;
 use super::*;
 
 impl Yandex {
@@ -40,7 +41,7 @@ impl Yandex {
             .header("X-Yandex-Music-Client", MUSIC_CLIENT)
             .header("Content-Type", "application/x-www-form-urlencoded")
             .body(format!("track-ids={}", urlencode(track_id)))
-            .send()
+            .send_checked("Данные Яндекс Музыки")
             .await
             .map_err(|e| e.to_string())?;
         Ok(resp.status().as_u16())
@@ -185,7 +186,7 @@ impl Yandex {
                 ("diff", diff.to_string()),
                 ("revision", revision.to_string()),
             ])
-            .send()
+            .send_checked("Данные Яндекс Музыки")
             .await
             .map_err(|e| e.to_string())?;
         // Never replay a positional mutation against a newer revision.

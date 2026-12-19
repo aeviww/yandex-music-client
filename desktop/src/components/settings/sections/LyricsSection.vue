@@ -10,7 +10,8 @@
           column
           label="Источник текста"
         >
-          <SettingsChoice
+          <LyricsProviders />
+          <SettingsChoice v-if="sources.length>1"
             :model-value="ui.settings.lyricsSource"
             :options="sources"
             @update:model-value="ui.set('lyricsSource', $event)"
@@ -276,6 +277,7 @@
 </template>
 
 <script setup lang="ts">
+import LyricsProviders from "@/components/LyricsProviders.vue";
 import { lyricsSources as sources } from "@/lib/lyricsSource";
 import KaraokeOptions from "@/components/player/KaraokeOptions.vue";
 import SettingSlider from "@/components/settings/SettingSlider.vue";

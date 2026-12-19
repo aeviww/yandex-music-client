@@ -34,7 +34,8 @@ import {
 } from "@/lib/mediaSession";
 import { readCache, releaseMemoryCache, writeCache } from "@/lib/cache";
 import type { LyricsOrigin } from "@/lib/lyricsSource";
-import { hasText, loadTrackLyrics } from "@/lib/lyricsSource";
+import { hasText, loadTrackLyrics, lyricsCacheKey } from "@/lib/lyricsSource";
+import { invoke as nativeInvoke, isTauri } from "@tauri-apps/api/core";
 import { proxyStream } from "@/lib/stream";
 import {
   censorUrl,
@@ -1217,8 +1218,15 @@ export const usePlayerStore = defineStore("player", {
           this.currentSource = "local-file";
         }
         const custom = preview || source ? null : overrideUrl(track.id);
-        if (custom) {
-          source = custom;
+        const approveAudio = async (target: string | null) => {
+          if (!isTauri()) return true;
+          const remote = target && /^https?:\/\//i.test(target) && !/^https?:\/\/asset\.localhost\//i.test(target);
+          return nativeInvoke("select_audio", {target:remote ? target : null}).then(()=>true,()=>false);
+        };
+        if (!custom) await approveAudio(null);
+        if (custom && await approveAudio(custom)) {
+          if (!isCurrentToken(token)) return;
+          source = proxyStream(custom);
           this.censorReplaced = true;
           this.replacementLabel =
             getOverride(track.id)?.label.trim() || "FckCensorData";
@@ -1229,11 +1237,12 @@ export const usePlayerStore = defineStore("player", {
         }
 
         if (!source && !preview && ui.censorBypass) {
-          await ensureCensorList();
+          void ensureCensorList();
           const replacement = censorUrl(track.id);
           this.censorAvailable = Boolean(replacement);
-          if (replacement && !prefersOriginal(track.id)) {
-            source = replacement;
+          if (replacement && !prefersOriginal(track.id) && await approveAudio(replacement)) {
+            if (!isCurrentToken(token)) return;
+            source = proxyStream(replacement);
             this.censorReplaced = true;
             this.replacementLabel = "FckCensorData";
             this.currentCodec = null;
@@ -1422,35 +1431,8 @@ export const usePlayerStore = defineStore("player", {
         .filter((track) => !track.id.startsWith("local:") && !prefetched.has(track.id));
       await Promise.all(
         targets.map(async (next) => {
-          const custom = overrideUrl(next.id);
-          if (custom) {
-            rememberPrefetch(next.id, {
-              url: custom,
-              codec: null,
-              bitrate: null,
-              local: false,
-              censored: true,
-              label: getOverride(next.id)?.label.trim() || "FckCensorData",
-              source: "custom-replacement",
-            });
-            return;
-          }
-          if (ui.censorBypass && !prefersOriginal(next.id)) {
-            const censored = censorUrl(next.id);
-            if (censored) {
-              rememberPrefetch(next.id, {
-                url: proxyStream(censored),
-                codec: null,
-                bitrate: null,
-                local: false,
-                censored: true,
-                label: "FckCensorData",
-                source: "censor-replacement",
-              });
-              void api.prefetchStream(censored).catch(() => undefined);
-              return;
-            }
-          }
+          // Replacements need a playback-scoped decision before requesting audio.
+          if (overrideUrl(next.id) || (ui.censorBypass && censorUrl(next.id) && !prefersOriginal(next.id))) return;
           try {
             if (ui.preferLocalFiles) {
               const local = await api
@@ -1513,7 +1495,7 @@ export const usePlayerStore = defineStore("player", {
       this.lyricsError = null;
       this.clearTranslation();
 
-      const key = pick !== "auto" ? `lyrics.${track.id}.${pick}` : `lyrics.${track.id}`;
+      const key = lyricsCacheKey(track.id,pick);
       const cached = force ? null : readCache<Lyrics>(key);
       if (hasText(cached)) {
         this.lyrics = cached;
@@ -1537,7 +1519,8 @@ export const usePlayerStore = defineStore("player", {
         } else if (!hasText(this.lyrics)) {
           this.lyrics = null;
           this.lyricsOrigin = null;
-          this.lyricsError = "Текста для этого трека нет";
+          this.lyricsError = useUiStore().settings.lyricsProviders.length
+            ? "Текста для этого трека нет" : "Все источники текста отключены";
         }
       } catch {
         if (stale()) return;

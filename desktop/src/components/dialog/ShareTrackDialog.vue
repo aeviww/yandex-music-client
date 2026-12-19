@@ -221,6 +221,7 @@
 </template>
 
 <script setup lang="ts">
+import { syncPolicy } from "@/lib/network";
 import { computed } from "vue";
 import { api } from "@/api/client";
 import { copyText } from "@/lib/clipboard";
@@ -319,6 +320,7 @@ async function submit(): Promise<void> {
       token: token.value,
     });
     writeShareConfig({ server: server.value, token: token.value });
+    await syncPolicy();
     shareDialog.link = link;
     await copyText(link, "Ссылка на MP3 скопирована");
   } catch (error) {

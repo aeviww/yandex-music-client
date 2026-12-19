@@ -1,3 +1,4 @@
+use crate::network::CheckedRequest;
 use tauri::{AppHandle, Manager, State};
 
 use crate::state::AppState;
@@ -107,9 +108,9 @@ pub async fn download_image(app: AppHandle, url: String, name: String) -> Result
         clean = format!("https://{clean}");
     }
 
-    let bytes = reqwest::Client::new()
+    let bytes = crate::network::builder().build().expect("HTTP client")
         .get(&clean)
-        .send()
+        .send_checked("Загрузка обложки")
         .await
         .map_err(|e| e.to_string())?
         .bytes()

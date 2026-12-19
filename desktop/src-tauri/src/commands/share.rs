@@ -1,3 +1,4 @@
+use crate::network::CheckedRequest;
 use serde_json::json;
 use tauri::State;
 
@@ -48,7 +49,7 @@ async fn upload_cover(
     if cover.is_empty() {
         return;
     }
-    let response = match http.get(cover).send().await {
+    let response = match http.get(cover).send_checked("Публикация трека").await {
         Ok(response) if response.status().is_success() => response,
         _ => return,
     };
@@ -61,7 +62,7 @@ async fn upload_cover(
         .bearer_auth(token)
         .header("Content-Type", cover_type(&bytes))
         .body(bytes)
-        .send()
+        .send_checked("Публикация трека")
         .await;
 }
 
@@ -78,6 +79,7 @@ pub async fn share_track(
     server: String,
     token: String,
 ) -> Result<String, String> {
+    crate::network::enabled(false)?;
     let server = share_base(&server)?;
     let token = token.trim().to_string();
     if token.is_empty() {
@@ -89,7 +91,7 @@ pub async fn share_track(
     let stream = yandex.stream_mp3(&id).await?;
     let audio = yandex.download_bytes(&stream.url).await?;
 
-    let http = reqwest::Client::builder()
+    let http = crate::network::builder()
         .timeout(std::time::Duration::from_secs(180))
         .build()
         .map_err(|e| e.to_string())?;
@@ -104,7 +106,7 @@ pub async fn share_track(
             "duration": duration,
             "sourceUrl": source,
         }))
-        .send()
+        .send_checked("Публикация трека")
         .await
         .map_err(|e| format!("Не удалось связаться с сервером публикации: {e}"))?;
 
@@ -131,7 +133,7 @@ pub async fn share_track(
         .bearer_auth(&token)
         .header("Content-Type", "audio/mpeg")
         .body(audio)
-        .send()
+        .send_checked("Публикация трека")
         .await
         .map_err(|e| format!("Не удалось загрузить аудио: {e}"))?;
 
@@ -140,7 +142,7 @@ pub async fn share_track(
         let _ = http
             .delete(format!("{server}/api/tracks/{share_id}"))
             .bearer_auth(&token)
-            .send()
+            .send_checked("Публикация трека")
             .await;
         return Err(error);
     }

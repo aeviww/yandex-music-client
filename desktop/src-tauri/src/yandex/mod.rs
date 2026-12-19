@@ -1,3 +1,4 @@
+use crate::network::CheckedRequest;
 mod account;
 mod catalog;
 mod dto;
@@ -38,7 +39,7 @@ pub struct Yandex {
 fn shared_http() -> &'static reqwest::Client {
     static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
     CLIENT.get_or_init(|| {
-        reqwest::Client::builder()
+        crate::network::builder()
             .user_agent("Yandex-Music-API")
             .connect_timeout(Duration::from_secs(8))
             .timeout(Duration::from_secs(20))
@@ -67,7 +68,7 @@ impl Yandex {
             .header("Authorization", self.auth())
             .header("X-Yandex-Music-Client", MUSIC_CLIENT)
             .header("Accept-Language", "ru")
-            .send()
+            .send_checked("Данные Яндекс Музыки")
             .await
             .map_err(|e| e.to_string())?;
         let status = resp.status();
@@ -99,7 +100,7 @@ impl Yandex {
             .header("Authorization", self.auth())
             .header("X-Yandex-Music-Client", MUSIC_CLIENT)
             .form(params)
-            .send()
+            .send_checked("Данные Яндекс Музыки")
             .await
             .map_err(|e| e.to_string())?;
         let status = resp.status();
@@ -130,7 +131,7 @@ impl Yandex {
             .header("X-Yandex-Music-Client", MUSIC_CLIENT)
             .header("Content-Type", "application/json")
             .json(&body)
-            .send()
+            .send_checked("Данные Яндекс Музыки")
             .await
             .map_err(|e| e.to_string())?;
         let status = resp.status();
@@ -154,7 +155,7 @@ impl Yandex {
             .header("Authorization", self.auth())
             .header("Content-Type", "application/json")
             .body("{}")
-            .send()
+            .send_checked("Данные Яндекс Музыки")
             .await
             .map_err(|e| e.to_string())?;
         let status = resp.status();
@@ -178,7 +179,7 @@ impl Yandex {
             .header("Authorization", self.auth())
             .header("X-Yandex-Music-Client", MUSIC_CLIENT)
             .header("Accept-Language", "ru")
-            .send()
+            .send_checked("Данные Яндекс Музыки")
             .await
             .map_err(|e| e.to_string())?;
         let status = resp.status();
