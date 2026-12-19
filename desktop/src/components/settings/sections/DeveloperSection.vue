@@ -1,8 +1,6 @@
 <template>
   <SettingsSection id="settings-developer" title="Для разработчиков" icon="ph:terminal-window">
     <SettingsCard>
-      <SettingToggle label="Кодек и битрейт в плеере" :model-value="ui.settings.showStreamQuality"
-        @update:model-value="ui.set('showStreamQuality', $event)" />
       <SettingToggle label="Выводить качество потока в консоль" description="До перезапуска приложения. В журнал попадут названия треков."
         :model-value="logging" @update:model-value="toggleLogging" />
     </SettingsCard>
@@ -48,7 +46,6 @@ import { ref } from "vue";
 import { Notify } from "quasar";
 import { invoke } from "@tauri-apps/api/core";
 import { api } from "@/api/client";
-import { useUiStore } from "@/stores/ui";
 import { isQualityLogging, setQualityLogging } from "@/lib/log";
 import { wizard } from "@/lib/network";
 import { BUTTON } from "../classes";
@@ -57,7 +54,6 @@ import SettingsCard from "../SettingsCard.vue";
 import SettingsRow from "../SettingsRow.vue";
 import SettingToggle from "../SettingToggle.vue";
 
-const ui = useUiStore();
 const logging = ref(isQualityLogging());
 const clearing = ref(false);
 const confirming = ref(false);
