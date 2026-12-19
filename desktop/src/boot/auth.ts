@@ -12,19 +12,22 @@ export default defineBoot(async ({ router }) => {
   const auth = useAuthStore();
   const library = useLibraryStore();
   const key = "mashiro.lastLibraryUid";
-  try {
-    const lastUid = Number(localStorage.getItem(key)) || null;
-    setCacheAccount(lastUid);
-    if (lastUid) library.bindAccount(lastUid);
-  } catch {}
-  watch(() => auth.profile?.uid, (uid) => {
-    if (uid && auth.saved) {
+  watch([() => auth.saved, () => auth.profile?.uid], ([saved, profileUid], [wasSaved]) => {
+    // Only reuse offline data once the saved login has been confirmed.
+    let uid = saved ? profileUid : null;
+    if (saved && !uid) {
+      try {
+        uid = Number(localStorage.getItem(key)) || null;
+      } catch {}
+    }
+    if (saved && wasSaved && profileUid) {
       try {
         const legacy = localStorage.getItem("mashiro.likedAlbums");
         const scoped = "mashiro.likedAlbums." + uid;
         if (legacy && !localStorage.getItem("mashiro.likedAlbums.migrated") && !localStorage.getItem(scoped)) {
           localStorage.setItem(scoped, legacy);
           localStorage.setItem("mashiro.likedAlbums.migrated", String(uid));
+          if (library.storageUid === uid) library.bindAccount(null);
         }
       } catch {}
     }
