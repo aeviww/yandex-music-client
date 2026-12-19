@@ -1,4 +1,12 @@
 const PREFIX = "mashiro.cache.";
+let account: number | null = null;
+
+export function setCacheAccount(uid: number | null): void {
+  if (account === uid) return;
+  account = uid;
+  MEMORY.clear();
+}
+
 const MEMORY_LIMIT = 8;
 const MAX_CACHE_CHARS = 1_500_000;
 const MEMORY = new Map<string, { data: unknown; size: number }>();
@@ -22,7 +30,7 @@ interface Entry<T> {
 }
 
 function storageKey(key: string): string {
-  return `${PREFIX}${key}`;
+  return `${PREFIX}${account ?? "guest"}.${key}`;
 }
 
 export function readCache<T>(key: string): T | null {
@@ -136,6 +144,7 @@ export async function swr<T>(
   fetcher: () => Promise<T>,
   options: SwrOptions<T>,
 ): Promise<void> {
+  const uid = account;
   const cached = readCache<T>(key);
   if (!options.force && cached !== null) options.onData(cached, "cache");
 
@@ -151,6 +160,7 @@ export async function swr<T>(
 
   try {
     const fresh = await fetcher();
+    if (account !== uid) return;
     const changed =
       Boolean(options.force) ||
       cached === null ||
@@ -158,8 +168,8 @@ export async function swr<T>(
     writeCache(key, fresh);
     if (changed) options.onData(fresh, "network");
   } catch (error) {
-    options.onError?.(error);
+    if (account === uid) options.onError?.(error);
   } finally {
-    options.onSettled?.();
+    if (account === uid) options.onSettled?.();
   }
 }

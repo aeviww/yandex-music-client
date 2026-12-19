@@ -1,10 +1,38 @@
 import { defineBoot } from "#q-app/wrappers";
+import { watch } from "vue";
+import { setCacheAccount } from "@/lib/cache";
+import { useLibraryStore } from "@/stores/library";
 import { reconnect } from "@/lib/reconnect";
 import { useAuthStore } from "@/stores/auth";
 import { useGeniusStore } from "@/stores/genius";
 
 export default defineBoot(async ({ router }) => {
   const auth = useAuthStore();
+  const library = useLibraryStore();
+  const key = "mashiro.lastLibraryUid";
+  try {
+    const lastUid = Number(localStorage.getItem(key)) || null;
+    setCacheAccount(lastUid);
+    if (lastUid) library.bindAccount(lastUid);
+  } catch {}
+  watch(() => auth.profile?.uid, (uid) => {
+    if (uid && auth.saved) {
+      try {
+        const legacy = localStorage.getItem("mashiro.likedAlbums");
+        const scoped = "mashiro.likedAlbums." + uid;
+        if (legacy && !localStorage.getItem("mashiro.likedAlbums.migrated") && !localStorage.getItem(scoped)) {
+          localStorage.setItem(scoped, legacy);
+          localStorage.setItem("mashiro.likedAlbums.migrated", String(uid));
+        }
+      } catch {}
+    }
+    setCacheAccount(uid ?? null);
+    library.bindAccount(uid ?? null);
+    try {
+      if (uid) localStorage.setItem(key, String(uid));
+      else localStorage.removeItem(key);
+    } catch {}
+  }, { flush: "sync" });
   const genius = useGeniusStore();
   void genius.restoreToken();
 
