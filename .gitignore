@@ -57,3 +57,10 @@ Desktop.ini
 
 # misc
 patches/
+
+# Local design notes and independently deployed services
+/PRODUCT.md
+/DESIGN.md
+/TODO.md
+/analytics-server/
+/share-server/
