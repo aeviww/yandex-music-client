@@ -25,3 +25,26 @@ test("closing a trailer releases pending fades and allows the next load", async 
     Object.assign(globalThis, original);
   }
 }, 1500);
+
+test("manual volume and mute take precedence during fades", async () => {
+  const original = { Audio: globalThis.Audio, window: globalThis.window };
+  Object.assign(globalThis, {
+    Audio: class { paused = false; volume = 1; },
+    window: { setInterval },
+  });
+  try {
+    const { audio, fadeOut, fadeIn, setPlaybackVolume } = await import("../src/lib/audio");
+    const rising = fadeIn(1, 100);
+    setPlaybackVolume(0.35);
+    await rising;
+    expect(audio.volume).toBe(0.35);
+    const falling = fadeOut(100);
+    setPlaybackVolume(0);
+    await Bun.sleep(45);
+    expect(audio.volume).toBe(0);
+    await falling;
+    expect(audio.volume).toBe(0);
+  } finally {
+    Object.assign(globalThis, original);
+  }
+});
