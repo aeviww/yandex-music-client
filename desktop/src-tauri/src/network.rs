@@ -15,6 +15,8 @@ pub struct Policy {
     mode: String,
     servers: Vec<String>,
     allowed: Vec<String>,
+    #[serde(default)]
+    blocked: Vec<String>,
     together: bool,
     share: bool,
 }
@@ -64,8 +66,11 @@ pub fn network_reply(ids: Vec<u32>, allow: bool, remember: bool) {
     let mut waiting = WAITING.lock().unwrap();
     for id in ids {
         if let Some((host, tx)) = waiting.remove(&id) {
-            if remember && allow && !policy.allowed.contains(&host) {
-                policy.allowed.push(host)
+            if remember {
+                let list = if allow { &mut policy.allowed } else { &mut policy.blocked };
+                if !list.contains(&host) {
+                    list.push(host);
+                }
             }
             let _ = tx.send(allow);
         }
@@ -86,7 +91,17 @@ fn yandex(host: &str) -> bool {
     .any(|base| host == *base || host.strip_suffix(base).is_some_and(|s| s.ends_with('.')))
 }
 impl Policy {
+    fn blocked(&self, host: &str) -> bool {
+        let normalized = host.trim_end_matches('.').to_ascii_lowercase();
+        let host = normalized.as_str();
+        self.blocked.iter().any(|base| {
+            host == base || host.strip_suffix(base.as_str()).is_some_and(|s| s.ends_with('.'))
+        })
+    }
     fn decision(&self, host: &str) -> Option<bool> {
+        if self.blocked(host) {
+            return Some(false);
+        }
         if yandex(host) || self.servers.iter().any(|h| h == host) || self.mode == "open" {
             return Some(true);
         }
@@ -181,6 +196,12 @@ impl CheckedRequest for RequestBuilder {
 #[tauri::command]
 pub async fn check_server(url: String, relay: bool) -> Result<(), String> {
     let url = Url::parse(&url).map_err(|e| e.to_string())?;
+    if let Some(host) = url.host_str() {
+        let p = POLICY.lock().unwrap();
+        if p.blocked(host) {
+            return Err("Домен заблокирован".into());
+        }
+    }
     if relay {
         let (socket, _) = tokio::time::timeout(
             Duration::from_secs(7),
@@ -235,6 +256,23 @@ mod tests {
         task.join().unwrap();
         configure_network(Policy::default());
         assert_eq!(result.unwrap_err(), "Подключение к other.invalid запрещено");
+    }
+
+    #[test]
+    fn blocked_domains_override_server_and_mode() {
+        let mut p = Policy {
+            blocked: vec!["example.org".into()],
+            servers: vec!["example.org".into()],
+            allowed: vec!["api.example.org".into()],
+            ..Default::default()
+        };
+        for mode in ["isolate", "open", "ask"] {
+            p.mode = mode.into();
+            for host in ["example.org", "api.EXAMPLE.org.", "a.b.example.org"] {
+                assert_eq!(p.decision(host), Some(false));
+            }
+            assert!(!p.blocked("notexample.org"));
+        }
     }
 
     #[test]

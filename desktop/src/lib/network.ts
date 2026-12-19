@@ -23,7 +23,8 @@ const initial = {
   together: true,
   share: true,
   allowed: [] as string[],
-  telemetry: false,
+  blocked: [] as string[],
+  analyticsConsent: false,
   done: false,
 };
 function read<T>(name: string, fallback: T): T {
@@ -34,6 +35,13 @@ function read<T>(name: string, fallback: T): T {
   }
 }
 export const settings = reactive({ ...initial, ...read(key, initial) });
+export const analyticsIdKey = "mashiro.analytics.installation";
+if (!settings.analyticsConsent) localStorage.removeItem(analyticsIdKey);
+export function setAnalytics(enabled: boolean) {
+  if (!enabled) localStorage.removeItem(analyticsIdKey);
+  settings.analyticsConsent = enabled;
+  localStorage.setItem(key, JSON.stringify(settings));
+}
 export const wizard = ref(!settings.done);
 export const ready = ref(false);
 export const relayAddress = () =>
@@ -76,7 +84,7 @@ function current() {
   return {
     step: 0,
     mode: settings.mode,
-    telemetry: settings.telemetry,
+    analyticsConsent: settings.analyticsConsent,
     token: share.server === defaults.share ? "" : share.token,
     together: service("together", relayAddress()),
     share: service("share", share.server),
@@ -85,7 +93,9 @@ function current() {
 }
 export type Draft = ReturnType<typeof current>;
 export function getDraft() {
-  return settings.done ? current() : read(draftKey, current());
+  return settings.done
+    ? current()
+    : { ...current(), ...read(draftKey, current()) };
 }
 export function saveDraft(d: Draft) {
   if (!settings.done) localStorage.setItem(draftKey, JSON.stringify(d));
@@ -96,8 +106,9 @@ export const prompts = reactive<Prompt[]>([]);
 export async function answer(allow: boolean, remember = false) {
   const item = prompts.shift();
   if (!item) return;
-  if (allow && remember && !settings.allowed.includes(item.host)) {
-    settings.allowed.push(item.host);
+  if (remember) {
+    const list = allow ? settings.allowed : settings.blocked;
+    if (!list.includes(item.host)) list.push(item.host);
     localStorage.setItem(key, JSON.stringify(settings));
   }
   await invoke("network_reply", { ids: item.ids, allow, remember });
@@ -182,14 +193,16 @@ export async function finish(d: Draft) {
   }
   const next = {
     mode: d.mode,
-    telemetry: d.telemetry,
+    analyticsConsent: d.analyticsConsent,
     allowed: d.allowed,
+    blocked: settings.blocked,
     done: true,
     together: d.together.choice !== "off",
     share: d.share.choice !== "off",
   };
   await syncPolicy(next);
   localStorage.setItem(key, JSON.stringify(next));
+  if (!next.analyticsConsent) localStorage.removeItem(analyticsIdKey);
   Object.assign(settings, next);
   if (
     wasTogether &&
@@ -202,4 +215,45 @@ export async function finish(d: Draft) {
     ]);
   localStorage.removeItem(draftKey);
   wizard.value = false;
+}
+
+export async function changePolicy(
+  patch: Partial<
+    Pick<typeof settings, "mode" | "allowed" | "blocked" | "together" | "share">
+  >,
+) {
+  const next = { ...settings, ...patch };
+  await syncPolicy(next);
+  localStorage.setItem(key, JSON.stringify(next));
+  Object.assign(settings, next);
+}
+
+type Feature = Service | "lyrics";
+export const activation = ref<Feature>();
+let pending: ((enabled: boolean) => void) | undefined;
+export function askEnable(feature: Feature) {
+  if (feature !== "lyrics" && settings[feature]) return Promise.resolve(true);
+  if (pending) return Promise.resolve(false);
+  activation.value = feature;
+  return new Promise<boolean>((resolve) => {
+    pending = resolve;
+  });
+}
+export async function resolveActivation(ok: boolean) {
+  const feature = activation.value;
+  if (!feature) return;
+  if (ok && feature !== "lyrics") {
+    try {
+      await changePolicy({ [feature]: true });
+    } catch {
+      const { Notify } = await import("quasar");
+      Notify.create({
+        message: "Не удалось включить функцию. Попробуй ещё раз.",
+      });
+      ok = false;
+    }
+  }
+  activation.value = undefined;
+  pending?.(ok);
+  pending = undefined;
 }
