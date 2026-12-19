@@ -2,8 +2,7 @@
   <SettingsSection
     id="settings-equalizer"
     title="Эквалайзер"
-    description="10 полос, предусиление и готовые пресеты. Применяется сразу."
-    icon="mingcute:wave-line"
+    icon="ph:equalizer"
   >
     <EqualizerPanel />
   </SettingsSection>

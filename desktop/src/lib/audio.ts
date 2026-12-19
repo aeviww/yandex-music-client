@@ -1,3 +1,4 @@
+import { EQ_BANDS, parameters, type Band } from "./eqBands";
 export const audio = new Audio();
 audio.preload = "auto";
 audio.crossOrigin = "anonymous";
@@ -101,7 +102,7 @@ export function cancelFade(target: number): void {
   audio.volume = Math.max(0, Math.min(1, target));
 }
 
-export const EQ_BANDS = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+export function audioRate(){ return graph?.context.sampleRate ?? 48000; }
 
 interface Graph {
   context: AudioContext;
@@ -195,6 +196,7 @@ export function applyEqualizer(
   enabled: boolean,
   gains: number[],
   preampDb: number,
+  bands: Band[],
 ): boolean {
   if (!enabled && !graph) return true;
   const current = build();
@@ -203,9 +205,21 @@ export function applyEqualizer(
   void current.context.resume().catch(() => undefined);
   route(current, enabled);
   const preampGain = enabled ? Math.pow(10, preampDb / 20) : 1;
-  current.preamp.gain.value = preampGain;
+  // Smooth slider movements and preset changes without accumulating automation.
+  const now = current.context.currentTime;
+  const adjust = (param: AudioParam, value: number) => {
+    param.cancelScheduledValues(now);
+    param.setTargetAtTime(value, now, 0.012);
+  };
+  adjust(current.preamp.gain, preampGain);
   current.filters.forEach((filter, index) => {
-    filter.gain.value = enabled ? (gains[index] ?? 0) : 0;
+    const band=bands[index];
+    if(!band)return;
+    const target=parameters(band,gains[index]??0,current.context.sampleRate);
+    if(filter.type!==target.type)filter.type=target.type;
+    adjust(filter.frequency,target.frequency);
+    adjust(filter.Q,target.q);
+    adjust(filter.gain,target.gain);
   });
   return true;
 }
