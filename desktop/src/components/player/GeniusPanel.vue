@@ -21,7 +21,7 @@
         type="button"
         @click="genius.closePerson()"
       >
-        <Icon name="mingcute:left-line" :size="14" />
+        <Icon name="ph:caret-left" :size="14" />
         <span>Назад к треку</span>
       </button>
 
@@ -48,7 +48,7 @@
             <img v-if="genius.person.image" :src="genius.person.image" />
             <Icon
               v-else
-              name="mingcute:user-2-line"
+              name="ph:users-three"
               :size="18"
               class="text-[color:var(--fg-faint)]"
             />
@@ -96,7 +96,7 @@
         type="button"
         @click="picking = false"
       >
-        <Icon name="mingcute:left-line" :size="14" />
+        <Icon name="ph:caret-left" :size="14" />
         <span>Назад</span>
       </button>
 
@@ -168,7 +168,7 @@
           <img v-if="song.art" :src="song.art" />
           <Icon
             v-else
-            name="mingcute:music-line"
+            name="ph:music-note"
             :size="18"
             class="text-[color:var(--fg-faint)]"
           />

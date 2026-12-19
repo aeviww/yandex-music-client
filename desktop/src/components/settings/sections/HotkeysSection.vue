@@ -3,7 +3,7 @@
     id="settings-hotkeys"
     title="Горячие клавиши"
     description="Сочетания внутри приложения и глобальные, работающие в фоне."
-    icon="mingcute:key-2-line"
+    icon="ph:key"
   >
     <div class="space-y-4">
       <SettingsCard>
@@ -25,7 +25,7 @@
           v-if="hotkeys.failed.length"
           class="flex items-start gap-2 px-5 py-3 text-[11.5px] leading-relaxed text-[#f5c26b]"
         >
-          <Icon name="mingcute:warning-line" :size="15" class="mt-0.5 flex-none" />
+          <Icon name="ph:warning" :size="15" class="mt-0.5 flex-none" />
           <span>
             Система не отдала эти сочетания (их занял кто-то другой):
             {{ hotkeys.failed.join(", ") }}
@@ -35,7 +35,7 @@
 
       <SettingsCard>
         <div
-          class="grid grid-cols-[minmax(0,1fr)_170px_190px] items-center gap-3 bg-[color-mix(in_srgb,var(--fg)_4%,transparent)] px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[color:var(--fg-faint)]"
+          class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)] items-center gap-3 bg-[color-mix(in_srgb,var(--fg)_4%,transparent)] px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[color:var(--fg-faint)]"
         >
           <span>Действие</span>
           <span>В приложении</span>
@@ -45,9 +45,9 @@
         <div
           v-for="row in hotkeys.rows"
           :key="row.action"
-          class="grid grid-cols-[minmax(0,1fr)_170px_190px] items-center gap-3 px-4 py-2.5 transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--fg)_3%,transparent)]"
+          class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)] items-center gap-3 px-4 py-2.5 transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--fg)_3%,transparent)]"
         >
-          <span class="min-w-0 truncate text-[13px] text-[var(--fg)]">{{
+          <span class="min-w-0 break-words text-[13px] text-[var(--fg)]">{{
             row.label
           }}</span>
 
@@ -74,7 +74,7 @@
           <div class="flex items-center gap-1.5">
             <button
               type="button"
-              class="inline-flex h-[30px] min-w-[34px] flex-1 items-center justify-center whitespace-nowrap rounded-[calc(var(--radius)*0.6667)] border border-[var(--line)] bg-[var(--surface-2)] px-2.5 text-[12px] text-[var(--fg)] transition hover:border-[var(--accent)]"
+              class="inline-flex min-h-[30px] min-w-0 flex-1 items-center justify-center break-words rounded-[calc(var(--radius)*0.6667)] border border-[var(--line)] bg-[var(--surface-2)] px-2.5 text-[12px] text-[var(--fg)] transition hover:border-[var(--accent)]"
               @click="startCapture(row.action, 0, true)"
               @contextmenu.prevent="clearGlobal(row.action)"
             >
@@ -83,9 +83,9 @@
             <div
               class="grid h-6 w-6 flex-none place-items-center rounded-[calc(var(--radius)*0.5)] text-[color:var(--fg-dim)] transition hover:bg-[var(--hover)] hover:text-[var(--fg)]"
             >
-              <Icon name="mingcute:more-2-fill" :size="14" />
+              <Icon name="ph:dots-three-vertical-bold" :size="14" />
               <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
-                class="!rounded-[var(--radius)] overflow-x-hidden max-w-[268px] border border-[color:var(--line)] bg-[var(--surface-2)] shadow-[var(--elev-1)] "
+                class="!z-[9500] !rounded-[var(--radius)] overflow-x-hidden max-w-[268px] border border-[color:var(--line)] bg-[var(--surface-2)] shadow-[var(--elev-1)] "
               >
                 <div
                   class="p-[4px] min-w-[178px] max-w-[260px] overflow-x-hidden"
@@ -146,6 +146,7 @@ import {
 import { useHotkeysStore } from "@/stores/hotkeys";
 
 const hotkeys = useHotkeysStore();
+hotkeys.load();
 
 async function onGlobalEnabled(enabled: boolean) {
   await hotkeys.setGlobalEnabled(enabled);

@@ -15,7 +15,7 @@
         />
         <Icon
           v-else
-          name="mingcute:sparkles-line"
+          name="ph:sparkle"
           :size="22"
           class="absolute inset-0 m-auto text-[color:var(--fg-faint)]"
         />
@@ -35,7 +35,7 @@
       </div>
 
       <div v-if="neuro.loading" class="flex-none px-2">
-        <Icon name="mingcute:loading-3-line" :size="20" class="text-[color:var(--fg-faint)]" />
+        <Icon name="ph:spinner-gap" :size="20" class="text-[color:var(--fg-faint)]" />
       </div>
       <button
         v-else
@@ -44,7 +44,7 @@
         @click="togglePlay"
       >
         <Icon
-          :name="neuro.playing ? 'mingcute:pause-fill' : 'mingcute:play-fill'"
+          :name="neuro.playing ? 'ph:pause-fill' : 'ph:play-fill'"
           :size="18"
         />
       </button>
@@ -55,7 +55,7 @@
         title="Выключить нейромузыку"
         @click="stopNeuro"
       >
-        <Icon name="mingcute:close-line" :size="16" />
+        <Icon name="ph:x" :size="16" />
       </button>
     </div>
   </PanelTransition>

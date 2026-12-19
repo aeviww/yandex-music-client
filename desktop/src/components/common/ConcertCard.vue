@@ -15,7 +15,7 @@
         class="w-full h-full object-cover block transition-transform duration-[240ms] group-hover:scale-[1.04]"
       />
       <div v-else class="flex flex-col items-center justify-center gap-[4px] text-[color:var(--fg-faint)]">
-        <Icon name="mingcute:calendar-line" :size="32" />
+        <Icon name="ph:calendar" :size="32" />
       </div>
 
       <!-- Date Badge Overlay -->
@@ -43,7 +43,7 @@
         title="Купить билет на Яндекс Афише"
         @click.stop="openAfisha"
       >
-        <Icon name="mingcute:ticket-line" :size="16" />
+        <Icon name="ph:ticket" :size="16" />
       </button>
     </div>
 

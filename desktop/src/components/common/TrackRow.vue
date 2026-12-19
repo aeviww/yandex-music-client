@@ -24,7 +24,7 @@
       title="Перетащить трек"
       @pointerdown.stop.prevent="emit('reorderStart', index, $event)"
     >
-      <Icon name="mingcute:dots-line" :size="17" />
+      <Icon name="ph:dots-six-vertical" :size="17" />
     </div>
 
     <button
@@ -39,7 +39,7 @@
       :title="selected ? 'Снять выделение' : 'Выделить трек'"
       @click.stop="emit('toggleSelect', $event)"
     >
-      <Icon v-if="selected" name="mingcute:check-line" :size="13" />
+      <Icon v-if="selected" name="ph:check" :size="13" />
     </button>
 
     <div
@@ -56,7 +56,7 @@
         @click.stop="onPlayClick"
       >
         <Icon
-          :name="isCurrent && player.isPlaying ? 'mingcute:pause-fill' : 'mingcute:play-fill'"
+          :name="isCurrent && player.isPlaying ? 'ph:pause-fill' : 'ph:play-fill'"
           :size="16"
         />
       </div>
@@ -74,7 +74,7 @@
       />
       <Icon
         v-else
-        name="mingcute:music-line"
+        name="ph:music-note"
         :size="15"
         class="text-[color:var(--fg-faint)]"
       />
@@ -90,7 +90,7 @@
 
         <Icon
           v-if="downloaded"
-          name="mingcute:download-2-line"
+          name="ph:download"
           :size="13"
           class="text-[color:var(--fg-faint)] flex-none"
         />
@@ -99,7 +99,7 @@
           v-if="isDisliked"
           class="flex items-center text-[color:var(--fg-faint)]"
         >
-          <Icon name="mingcute:heart-crack-line" :size="13" />
+          <Icon name="ph:heart-break" :size="13" />
           <q-tooltip>Отмечен как «Не нравится»</q-tooltip>
         </div>
 
@@ -107,7 +107,7 @@
           class="flex w-[22px] h-[22px] flex-none items-center justify-center rounded-[calc(var(--radius)*0.5)] text-[color:var(--fg-faint)] cursor-pointer select-none opacity-0 hover:bg-[var(--hover)] hover:text-[color:var(--fg)] group-hover:opacity-[1] group-focus-within:opacity-100 [transition:opacity_0.14s_ease,transform_0.24s_cubic-bezier(0.34,1.56,0.64,1)] active:scale-95 p-0 border-0 appearance-none duration-[120ms]"
           @click.stop
         >
-          <Icon name="mingcute:more-1-fill" :size="15" />
+          <Icon name="ph:dots-three-bold" :size="15" />
           <q-tooltip>Действия с треком</q-tooltip>
           <TrackMenu
             :track="track"
@@ -144,7 +144,7 @@
         class="flex w-[27px] h-[27px] items-center justify-center rounded-[var(--radius-control)] text-[color:var(--fg-faint)] cursor-pointer select-none transition-[background,color] duration-200 ease-out hover:bg-[var(--hover)] hover:text-[color:var(--fg)] p-0 border-0 appearance-none"
         @click.stop="emit('remove')"
       >
-        <Icon name="mingcute:delete-2-line" :size="17" />
+        <Icon name="ph:trash" :size="17" />
         <q-tooltip>Удалить из плейлиста</q-tooltip>
       </div>
 
@@ -157,7 +157,7 @@
         "
         @click.stop="library.toggleLike(track)"
       >
-        <Icon :name="isLiked ? 'mingcute:heart-fill' : 'mingcute:heart-line'" :size="17" />
+        <Icon :name="isLiked ? 'ph:heart-fill' : 'ph:heart'" :size="17" />
         <q-tooltip>{{
           isLiked ? "Убрать из «Мне нравится»" : "Нравится"
         }}</q-tooltip>
@@ -167,7 +167,7 @@
         class="flex w-[27px] h-[27px] items-center justify-center rounded-[var(--radius-control)] text-[color:var(--fg-faint)] cursor-pointer select-none transition-[background,color] duration-200 ease-out hover:bg-[var(--hover)] hover:text-[color:var(--fg)] p-0 border-0 appearance-none"
         @click.stop
       >
-        <Icon name="mingcute:more-1-fill" :size="17" />
+        <Icon name="ph:dots-three-bold" :size="17" />
         <TrackMenu
           :track="track"
           :playlist-kind="playlistKind"

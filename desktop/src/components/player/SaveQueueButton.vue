@@ -8,7 +8,7 @@
     @click.stop="library.saveQueue(player.queue)"
   >
     <q-spinner v-if="library.savingQueue" size="15px" />
-    <Icon v-else name="mingcute:classify-add-line" :size="16" />
+    <Icon v-else name="ph:list-plus" :size="16" />
     <q-tooltip>Сохранить очередь в приватный плейлист</q-tooltip>
   </button>
 </template>

@@ -3,7 +3,7 @@
     id="settings-genius"
     title="Genius"
     description="Для разборов и сведений об авторах нужен токен Genius."
-    icon="mingcute:music-line"
+    icon="ph:music-note"
   >
     <SettingsCard>
       <SettingToggle
@@ -16,7 +16,7 @@
       <SettingsRow
         column
         label="Client Access Token"
-        description="genius.com/api-clients → New API Client. App Name - любое, например mashiro. App Website URL и Redirect URI обязательные, подойдёт https://example.com - без них форма не сохраняется. После Save нажми Generate Access Token и вставь строку сюда. Токен хранится только на этом компьютере."
+        :description="setupMode ? 'Нажми «Получить токен», создай клиент Genius и вставь сюда Client Access Token. Он хранится только на этом компьютере.' : 'genius.com/api-clients → New API Client. App Name - любое, например mashiro. App Website URL и Redirect URI обязательные, подойдёт https://example.com - без них форма не сохраняется. После Save нажми Generate Access Token и вставь строку сюда. Токен хранится только на этом компьютере.'"
       >
         <input
           :class="INPUT"
@@ -31,13 +31,14 @@
 
       <SettingsRow
         column
-        label="Проверка и ссылки"
-        :description="genius.tokenStorageError || genius.checkResult || 'Токен ещё не проверяли.'"
+        :label="setupMode ? 'Подключение' : 'Проверка и ссылки'"
+        :description="genius.tokenStorageError || (setupMode ? (genius.token ? 'Токен сохранён. Проверить его можно в настройках Genius.' : 'Токен можно добавить позже.') : genius.checkResult) || 'Токен ещё не проверяли.'"
       >
         <div class="flex flex-wrap gap-2">
           <button
             :class="BUTTON"
             type="button"
+            v-if="!setupMode"
             :disabled="genius.checking || !genius.token.trim()"
             @click="genius.check()"
           >
@@ -57,7 +58,7 @@
           >
             Документация
           </button>
-          <button :class="BUTTON" type="button" @click="clear">
+          <button v-if="!setupMode" :class="BUTTON" type="button" @click="clear">
             Очистить кеш Genius
           </button>
         </div>
@@ -83,6 +84,7 @@ import SettingsSection from "@/components/settings/SettingsSection.vue";
 import { BUTTON, INPUT } from "@/components/settings/classes";
 import { useGeniusStore } from "@/stores/genius";
 
+defineProps<{setupMode?:boolean}>();
 const genius = useGeniusStore();
 
 function setToken(event: Event) {

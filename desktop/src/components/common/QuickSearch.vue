@@ -2,7 +2,7 @@
   <q-dialog transition-show="fade" transition-hide="fade" :transition-duration="220" v-model="open" position="top" @show="input?.focus()" @hide="query = ''">
     <div class="mt-[10vh] w-[600px] max-w-[94vw] rounded-[var(--radius-panel)] border border-solid border-[color:var(--line)] bg-[var(--surface-2)] text-[var(--fg)] shadow-[var(--elev-1)]">
       <div class="border-0 border-solid flex items-center px-5 py-4 gap-3 border-b border-[var(--line)]">
-        <Icon name="mingcute:search-2-line" />
+        <Icon name="ph:magnifying-glass" />
         <input ref="input" v-model="query" autofocus aria-label="Быстрый поиск"
           placeholder="Треки, альбомы, артисты и разделы" class="min-w-0 flex-1 border-0 bg-transparent text-base !outline-none"
           @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)"
@@ -14,7 +14,7 @@
           class="flex items-center gap-3 w-full rounded-[var(--radius-item)] border-0 px-3 py-2.5 transition-colors text-left hover:bg-[var(--hover)]"
           :class="i === selected ? 'bg-[var(--hover)] text-[var(--accent)]' : ''"
           @click="choose(row, $event.shiftKey)">
-          <Icon :name="row.track ? 'mingcute:music-line' : 'mingcute:arrow-right-line'" :size="17" />
+          <Icon :name="row.track ? 'ph:music-note' : 'ph:arrow-right'" :size="17" />
           <span class="min-w-0 flex-1 truncate">{{ row.label }}</span>
           <span class="text-xs text-[var(--fg-faint)]">{{ row.group }}</span>
         </button>

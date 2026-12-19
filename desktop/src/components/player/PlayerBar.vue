@@ -39,7 +39,7 @@
         <div
           class="absolute inset-0 flex items-center justify-center bg-[rgba(0,0,0,0.55)] text-[color:#fff] opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100"
         >
-          <Icon name="mingcute:fullscreen-line" :size="16" />
+          <Icon name="ph:corners-out" :size="16" />
         </div>
         <Transition enter-active-class="transition-opacity duration-300 ease-out" leave-active-class="absolute inset-0 transition-opacity duration-200" enter-from-class="opacity-0" leave-to-class="opacity-0">
           <img
@@ -51,7 +51,7 @@
           />
           <Icon
             v-else
-            name="mingcute:music-line"
+            name="ph:music-note"
             :size="18"
             class="text-[color:var(--fg-faint)]"
           />
@@ -119,7 +119,7 @@
             class="inline-flex flex-none items-center justify-center w-[20px] h-[20px] mt-0 mr-0 mb-0 ml-[4px] p-0 border-0 rounded-none text-[color:var(--fg)] cursor-pointer appearance-none visible opacity-[0.45] [background:none] [-webkit-appearance:none] [transition:none] [transform:none] hover:opacity-[0.75] hover:[background:none] active:opacity-[0.75] active:[transform:none] [&_svg]:block [&_svg]:w-[16px] [&_svg]:h-[16px] [&_svg]:fill-[currentColor]"
             aria-label="Действия с треком"
           >
-            <Icon name="mingcute:more-1-fill" :size="18" />
+            <Icon name="ph:dots-three-bold" :size="18" />
             <q-tooltip>Действия с треком</q-tooltip>
             <TrackMenu :track="player.current" />
           </button>
@@ -302,6 +302,7 @@ import { usePlayerStore } from "@/stores/player/index";
 import type { PlayerButtonId, PlayerZone } from "@/stores/ui/index";
 import { useUiStore } from "@/stores/ui/index";
 
+const props = defineProps<{ preview?: boolean }>();
 const router = useRouter();
 const player = usePlayerStore();
 const ui = useUiStore();
@@ -387,7 +388,7 @@ const handledDislike = new Set<string>();
 watch(
   () => player.current?.id,
   (id) => {
-    if (!id) return;
+    if (props.preview || !id) return;
     if (primaryArtistId.value) ensureAiArtists([primaryArtistId.value]);
   },
   { immediate: true },
@@ -396,7 +397,7 @@ watch(
 watch(
   () => [player.current?.id ?? null, isAiCurrent.value] as const,
   ([id, ai]) => {
-    if (!id || !ai) return;
+    if (props.preview || !id || !ai) return;
     const action = ui.settings.aiTrackAction;
     if (action === "none") return;
     if (handledDislike.has(id)) return;
@@ -543,6 +544,7 @@ function onGlobalKeydown(event: KeyboardEvent) {
 }
 
 onMounted(() => {
+  if (props.preview) return;
   player.bind();
   window.addEventListener("keydown", onGlobalKeydown, true);
 });

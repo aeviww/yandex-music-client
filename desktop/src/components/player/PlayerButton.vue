@@ -16,7 +16,7 @@
     :class="[iconBtnClass, player.shuffle ? onClass : '', neuro.item ? offClass : '']"
     @click="guard(() => player.toggleShuffle())"
   >
-    <Icon name="mingcute:shuffle-line" :size="18" />
+    <Icon name="ph:shuffle" :size="18" />
     <q-tooltip>Перемешать</q-tooltip>
   </div>
 
@@ -25,7 +25,7 @@
     :class="[iconBtnClass, !player.hasPrev || neuro.item ? offClass : '']"
     @click="guard(() => player.prev())"
   >
-    <Icon name="mingcute:skip-previous-fill" :size="19" />
+    <Icon name="ph:skip-back-fill" :size="19" />
     <q-tooltip>Предыдущий</q-tooltip>
   </div>
 
@@ -34,7 +34,7 @@
     :class="[iconBtnClass, neuro.item ? offClass : '']"
     @click="guard(() => player.next(false))"
   >
-    <Icon name="mingcute:fast-forward-fill" :size="19" />
+    <Icon name="ph:skip-forward-fill" :size="19" />
     <q-tooltip>Следующий</q-tooltip>
   </div>
 
@@ -46,8 +46,8 @@
     <Icon
       :name="
         player.repeat === 'one'
-          ? 'mingcute:repeat-one-line'
-          : 'mingcute:repeat-line'
+          ? 'ph:repeat-once'
+          : 'ph:repeat'
       "
       :size="18"
     />
@@ -60,7 +60,7 @@
     @click="guard(() => player.like())"
   >
     <Icon
-      :name="isLiked ? 'mingcute:heart-fill' : 'mingcute:heart-line'"
+      :name="isLiked ? 'ph:heart-fill' : 'ph:heart'"
       :size="18"
     />
     <q-tooltip>
@@ -73,7 +73,7 @@
     :class="[iconBtnClass, !player.current || neuro.item ? offClass : '']"
     @click="guard(() => player.dislike())"
   >
-    <Icon name="mingcute:heart-crack-line" :size="18" />
+    <Icon name="ph:heart-break" :size="18" />
     <q-tooltip>Не нравится</q-tooltip>
   </div>
 
@@ -82,7 +82,7 @@
     :class="[iconBtnClass, player.showLyrics ? onClass : '', !player.current || neuro.item ? offClass : '']"
     @click="guard(() => player.toggleLyrics())"
   >
-    <Icon name="maki:karaoke" :size="18" />
+    <Icon name="ph:microphone-stage" :size="18" />
     <q-tooltip>Текст песни</q-tooltip>
   </div>
 
@@ -91,17 +91,17 @@
     :class="[iconBtnClass, panels.queueOpen ? onClass : '', panels.queueLocked ? offClass : '']"
     @click="panels.toggleQueue()"
   >
-    <Icon name="mingcute:playlist-2-line" :size="18" />
+    <Icon name="ph:playlist" :size="18" />
     <q-tooltip>Очередь треков</q-tooltip>
   </div>
 
   <button v-else-if="id === 'edit'" type="button" :class="iconBtnClass" class="border-0 bg-transparent p-0" aria-label="Настроить плеер" :aria-expanded="ui.settings.playerEditMode" @click.stop="ui.togglePlayerEdit()">
-    <Icon name="mingcute:edit-2-line" :size="15" />
+    <Icon name="ph:note-pencil" :size="15" />
     <q-tooltip>Настроить плеер</q-tooltip>
   </button>
 
   <div v-else-if="id === 'mini'" :class="iconBtnClass" @click="panels.enterMini()">
-    <Icon name="mingcute:miniplayer-fill" :size="18" />
+    <Icon name="ph:picture-in-picture" :size="18" />
     <q-tooltip>Мини-плеер поверх окон</q-tooltip>
   </div>
 
@@ -109,7 +109,7 @@
     v-else-if="id === 'sleep'"
     :class="[iconBtnClass, sleep.active ? onClass : '']"
   >
-    <Icon name="mingcute:time-line" :size="18" />
+    <Icon name="ph:clock" :size="18" />
     <q-tooltip>Таймер сна: {{ sleep.label }}</q-tooltip>
     <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180" :class="menuClass" anchor="top middle" self="bottom middle">
       <div class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[178px]">
@@ -142,7 +142,7 @@
     v-else-if="id === 'speed'"
     :class="[iconBtnClass, player.playbackRate !== 1 ? onClass : '']"
   >
-    <Icon name="mingcute:dashboard-line" :size="18" />
+    <Icon name="ph:gauge" :size="18" />
     <q-tooltip>Скорость</q-tooltip>
     <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180" :class="menuClass" anchor="top middle" self="bottom middle">
       <div class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[132px]">
@@ -156,7 +156,7 @@
           <span>{{ r }}x</span>
           <Icon
             v-if="player.playbackRate === r"
-            name="mingcute:check-line"
+            name="ph:check"
             :size="15"
           />
         </div>
@@ -165,7 +165,7 @@
   </div>
 
   <div v-else-if="id === 'quality'" :class="iconBtnClass">
-    <Icon name="mingcute:barcode-line" :size="18" />
+    <Icon name="ph:barcode" :size="18" />
     <q-tooltip>{{ player.qualityLabel || "Качество" }}</q-tooltip>
     <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180" :class="menuClass" anchor="top middle" self="bottom middle">
       <div class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[172px]">
@@ -179,7 +179,7 @@
           <span>{{ q.label }}</span>
           <Icon
             v-if="player.quality === q.value"
-            name="mingcute:check-line"
+            name="ph:check"
             :size="15"
           />
         </div>
@@ -191,7 +191,7 @@
     <div :class="iconBtnClass" @click="onMuteClick">
       <Icon
         :name="
-          player.muted ? 'mingcute:volume-off-line' : 'mingcute:volume-line'
+          player.muted ? 'ph:speaker-x' : 'ph:speaker-high'
         "
         :size="18"
       />
@@ -253,10 +253,10 @@ const neuroWait = computed(() => Boolean(neuro.item && !neuro.stream));
 const playIcon = computed(() => {
   if (neuro.item) {
     return neuro.playing
-      ? "mingcute:pause-fill"
-      : "mingcute:play-fill";
+      ? "ph:pause-fill"
+      : "ph:play-fill";
   }
-  return player.isPlaying ? "mingcute:pause-fill" : "mingcute:play-fill";
+  return player.isPlaying ? "ph:pause-fill" : "ph:play-fill";
 });
 
 function onPlayToggle() {

@@ -3,7 +3,7 @@
     id="settings-downloads"
     title="Загрузки и качество"
     description="Скачанные треки играются с диска и не тратят трафик."
-    icon="mingcute:download-2-line"
+    icon="ph:download"
   >
     <SettingsCard>
       <SettingsRow

@@ -12,7 +12,7 @@
           title="Закрыть"
           @click="close"
         >
-          <Icon name="mingcute:close-line" :size="20" />
+          <Icon name="ph:x" :size="20" />
         </button>
 
         <button
@@ -22,7 +22,7 @@
           title="Предыдущее"
           @click.stop="prev"
         >
-          <Icon name="mingcute:left-line" :size="24" />
+          <Icon name="ph:caret-left" :size="24" />
         </button>
 
         <div
@@ -47,7 +47,7 @@
               :disabled="saving"
               @click.stop="download"
             >
-              <Icon name="mingcute:download-2-line" :size="15" />
+              <Icon name="ph:download" :size="15" />
               <span>{{ saving ? "Сохранение…" : "Скачать" }}</span>
             </button>
           </div>
@@ -60,7 +60,7 @@
           title="Следующее"
           @click.stop="next"
         >
-          <Icon name="mingcute:right-line" :size="24" />
+          <Icon name="ph:caret-right" :size="24" />
         </button>
 
         <div
