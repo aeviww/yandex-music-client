@@ -1,7 +1,7 @@
 {
   "name": "mashiro-desktop",
   "private": true,
-  "version": "b1.2",
+  "version": "1.2.0",
   "description": "mashiro - клиент я.музыки",
   "type": "module",
   "scripts": {
