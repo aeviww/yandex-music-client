@@ -1,8 +1,11 @@
 <template>
   <div class="first-run" @keydown.stop @keyup.stop>
-    <div class="aura" aria-hidden="true"></div>
+    <SetupWave
+      :interactive="d.step === 0 && ui.settings.animations"
+      :class="{ lowered: d.step }"
+    />
     <header data-tauri-drag-region>
-      <strong
+      <strong v-if="d.step"
         ><img
           src="/icons/favicon-96x96.png"
           width="30"
@@ -10,24 +13,34 @@
           alt=""
         />mashiro</strong
       >
+      <span v-else></span>
       <div class="h-9"><WindowControls /></div>
     </header>
     <main ref="viewport" :class="{ welcome: d.step === 0 }">
       <Transition :name="backward ? 'back' : 'next'" mode="out-in">
         <section
           :key="d.step"
-          :class="{ intro: !d.step, wide: d.step === 3 }"
+          :class="{ intro: !d.step, extraStep: d.step === 7 }"
           aria-live="polite"
         >
-          <div class="copy">
-            <div class="kicker">
-              {{ d.step ? "Шаг 0" + d.step + " / 06" : "Первая настройка" }}
-            </div>
-            <h1>{{ titles[d.step] }}</h1>
+          <div v-if="d.step !== 7" class="copy">
+            <h1>
+              <img v-if="!d.step" src="/icons/favicon-96x96.png" alt="" />{{
+                titles[d.step]
+              }}
+            </h1>
             <p v-if="descriptions[d.step]">{{ descriptions[d.step] }}</p>
-            <button v-if="!d.step" class="primary start" @click="go(1)">
-              Настроить <Icon name="mingcute:arrow-right-line" />
-            </button>
+            <div v-if="!d.step" class="actions">
+              <button class="primary start" @click="go(1)">
+                Настроить <Icon name="ph:arrow-right" />
+              </button>
+              <button v-if="settings.done" class="quiet" @click="wizard = false">
+                Вернуться в настройки
+              </button>
+              <button v-else class="quiet" :disabled="saving" @click="apply">
+                Пропустить
+              </button>
+            </div>
           </div>
           <div v-if="d.step === 1" class="grid gap-3">
             <div v-for="s in services" :key="s.id" class="panel">
@@ -92,43 +105,32 @@
                 ><small>{{ m.text }}</small></span
               >
               <span class="tick"
-                ><Icon
-                  v-if="d.mode === m.id"
-                  name="mingcute:check-line"
-                  :size="16"
+                ><Icon v-if="d.mode === m.id" name="ph:check" :size="16"
               /></span>
             </button>
-            <details v-if="d.allowed.length">
-              <summary>Разрешённые домены · {{ d.allowed.length }}</summary>
-              <div
-                v-for="(host, i) in d.allowed"
-                :key="host"
-                class="line justify-between"
-              >
-                {{ host
-                }}<button class="quiet" @click="d.allowed.splice(i, 1)">
-                  Отозвать
-                </button>
-              </div>
-            </details>
           </div>
           <SetupDesign v-if="d.step === 3" />
           <LyricsProviders v-if="d.step === 4" :mode="d.mode" />
-          <div v-if="d.step === 5" class="panel">
+          <SetupBehavior v-if="d.step === 5" />
+          <div v-if="d.step === 6" class="panel">
             <button
               class="line justify-between"
               role="switch"
-              :aria-checked="d.telemetry"
-              @click="d.telemetry = !d.telemetry"
+              :aria-checked="d.analyticsConsent"
+              @click="d.analyticsConsent = !d.analyticsConsent"
             >
-              <b>Участвовать в аналитике</b><span class="switch"></span>
+              <b>делиться статистикой</b><span class="switch"></span>
             </button>
-            <small
-              >Сейчас сохраняется только выбор. Данные не отправляются.</small
+            <small class="whitespace-pre-line">{{ analyticsDescription }}</small>
+            <small v-if="d.mode === 'isolate'"
+              >в режиме изоляции отправка приостановлена.</small
             >
           </div>
-          <div v-if="d.step === 6" class="panel review">
-            <button @click="go(3)">Интерфейс<b>Изменить</b></button>
+          <SetupExtras v-if="d.step === 7" class="extras"/>
+          <div v-if="d.step === 8" class="panel review">
+            <button @click="go(7)">Прочее<b>Изменить</b></button>
+            <button @click="go(5)">Поведение<b>Изменить</b></button>
+            <button @click="go(3)">Оформление<b>Изменить</b></button>
             <button @click="go(4)">
               Тексты песен<b>{{
                 ui.settings.lyricsProviders
@@ -145,9 +147,9 @@
             <button @click="go(2)">
               Сеть<b>{{ modes.find((m) => m.id === d.mode)?.title }}</b>
             </button>
-            <button @click="go(5)">
+            <button v-if="analyticsAvailable" @click="go(6)">
               Аналитика<b>{{
-                d.telemetry ? "Выбрано участие" : "Отключена"
+                d.analyticsConsent ? "Выбрано участие" : "Отключена"
               }}</b>
             </button>
           </div>
@@ -155,33 +157,33 @@
         </section>
       </Transition>
     </main>
-    <footer>
-      <button v-if="d.step" class="quiet" @click="go(d.step - 1)">
-        <Icon name="mingcute:arrow-left-line" /> Назад
+    <footer v-if="d.step">
+      <button class="quiet" @click="go(d.step - 1)">
+        <Icon name="ph:arrow-left" />
+        Назад
       </button>
-      <button v-else class="quiet" @click="apply">
-        {{ settings.done ? "Закрыть" : "Пропустить" }}
-      </button>
-      <div v-if="d.step" class="dots" aria-hidden="true">
-        <i v-for="i in 6" :key="i" :class="{ active: d.step === i }"></i>
-      </div>
+      <nav aria-label="Этапы настройки">
+        <button
+          v-for="{ label, i } in steps"
+          :key="label"
+          :aria-label="label"
+          :aria-current="d.step === i + 1 ? 'step' : undefined"
+          @click="go(i + 1)"
+        >
+          <span class="meter" aria-hidden="true"
+            ><i v-for="n in 5" :key="n"></i
+          ></span>
+          <span>{{ label }}</span>
+        </button>
+      </nav>
       <button
-        v-if="d.step"
         class="primary"
         :disabled="saving"
-        @click="d.step === 6 ? apply() : go(d.step + 1)"
+        @click="d.step === 8 ? apply() : go(d.step + 1)"
       >
-        {{ d.step === 6 ? "Готово" : "Далее" }}
-        <Icon
-          :name="
-            d.step === 6 ? 'mingcute:check-line' : 'mingcute:arrow-right-line'
-          "
-        />
+        {{ d.step === 8 ? "Готово" : "Далее" }}
+        <Icon :name="d.step === 8 ? 'ph:check' : 'ph:arrow-right'" />
       </button>
-      <button v-else-if="settings.done" class="quiet" @click="go(2)">
-        Разрешения
-      </button>
-      <span v-else></span>
     </footer>
   </div>
 </template>
@@ -201,6 +203,14 @@ import {
   type Service,
 } from "@/lib/network";
 
+import {
+  analyticsAvailable,
+  analyticsMotivation,
+  analyticsDescription,
+} from "@/lib/analytics";
+import SetupWave from "./SetupWave.vue";
+import SetupExtras from "./SetupExtras.vue";
+import SetupBehavior from "./SetupBehavior.vue";
 import SetupDesign from "./SetupDesign.vue";
 import LyricsProviders from "./LyricsProviders.vue";
 import { ORIGIN_LABEL } from "@/lib/lyricsSource";
@@ -208,27 +218,44 @@ import { useUiStore } from "@/stores/ui";
 const ui = useUiStore();
 const d = reactive(getDraft());
 const viewport = ref<HTMLElement>();
+const steps = [
+  "Серверы",
+  "Сеть",
+  "Оформление",
+  "Тексты",
+  "Поведение",
+  "Аналитика",
+  "Прочее",
+  "Итог",
+]
+  .map((label, i) => ({ label, i }))
+  .filter(({ i }) => i !== 5 || analyticsAvailable);
+if (!analyticsAvailable && d.step === 6) d.step = 7;
 const titles = [
-  "Настроим mashiro",
+  "mashiro",
   "Серверы",
   "Доступ к сети",
-  "Интерфейс",
+  "Оформление",
   "Тексты песен",
+  "Поведение",
   "Аналитика",
+  "Прочее",
   "Всё готово",
 ];
 const descriptions = [
-  "Выбери оформление, настрой плеер и укажи, откуда брать тексты песен.",
-  "Для каждой функции можно выбрать свой адрес.",
-  "Правила действуют и для фоновых подключений.",
-  "Изменения сохраняются сразу",
-  "Выбери источники для поиска. Чтобы отключить тексты, сними все отметки.",
+  "Давайте настроим",
+  "Выбери, где слушать музыку вместе и делиться треками.",
+  "Как подключаться к сторонним сервисам, в том числе в фоне?",
   "",
-  "Нажми на строку, чтобы изменить выбор.",
+  "Где искать тексты? Сними все отметки, чтобы отключить поиск.",
+  "",
+  analyticsMotivation,
+  "",
+  "",
 ];
 const services = [
-  { id: "together", title: "Слушать вместе", icon: "mingcute:user-2-line" },
-  { id: "share", title: "Поделиться", icon: "mingcute:share-2-line" },
+  { id: "together", title: "Слушать вместе", icon: "ph:users-three" },
+  { id: "share", title: "Поделиться", icon: "ph:share-network" },
 ] as const;
 const choices = [
   { id: "default", title: "Стандартный" },
@@ -240,19 +267,19 @@ const modes = [
     id: "isolate",
     title: "Изоляция",
     text: "Только Яндекс и выбранные серверы",
-    icon: "mingcute:lock-line",
+    icon: "ph:lock",
   },
   {
     id: "ask",
     title: "Спрашивать",
     text: "Подтверждать доступ к новым доменам",
-    icon: "mingcute:list-check-line",
+    icon: "ph:list-checks",
   },
   {
     id: "open",
     title: "Без ограничений",
     text: "Автоматически подключаться к внешним сервисам",
-    icon: "mingcute:earth-2-line",
+    icon: "ph:globe",
   },
 ] as const;
 const error = ref(""),
@@ -309,6 +336,7 @@ function valid() {
   }
 }
 function go(step: number) {
+  if (!analyticsAvailable && step === 6) step = d.step === 7 ? 5 : 7;
   if (step > 1 && !valid()) return;
   error.value = "";
   backward.value = step < d.step;
@@ -316,10 +344,6 @@ function go(step: number) {
   viewport.value?.scrollTo(0, 0);
 }
 async function apply() {
-  if (!d.step && settings.done) {
-    wizard.value = false;
-    return;
-  }
   if (!valid() || saving.value) return;
   saving.value = true;
   try {
@@ -350,34 +374,22 @@ async function apply() {
   grid-template-rows: auto minmax(0, 1fr) auto;
   animation: reveal 0.55s var(--ease);
 }
-.aura {
-  position: absolute;
-  inset: -20%;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(
-      ellipse at 76% 52%,
-      color-mix(in srgb, var(--peach) 28%, transparent),
-      transparent 42%
-    ),
-    radial-gradient(
-      ellipse at 20% 90%,
-      color-mix(in srgb, var(--peach) 10%, transparent),
-      transparent 42%
-    );
-  animation: drift 13s ease-in-out infinite alternate;
-  transition: opacity 0.6s;
+.lowered {
+  transform: translateY(29%) scaleY(0.66);
+  opacity: 0.22;
 }
-.first-run:not(:has(.intro)) .aura {
-  opacity: 0.45;
+.first-run:has(.welcome) {
+  grid-template-rows: auto 1fr;
+}
+.welcome {
+  padding-bottom: clamp(60px, 16vh, 180px);
 }
 header,
 footer,
 .line,
 strong,
 button,
-.dots,
+nav,
 .mode {
   display: flex;
   align-items: center;
@@ -396,7 +408,7 @@ header > div {
 }
 strong {
   font-size: 21px;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.035em;
   gap: 9px;
 }
 strong img {
@@ -407,82 +419,68 @@ main {
   overflow: auto;
   padding: 22px 6vw;
 }
-main:has(.wide) {
-  padding: 4px 4vw 8px;
-  overflow: clip;
-}
-section.wide {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  height: 100%;
-  width: min(100%, 1540px);
-}
-.wide .copy {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-  margin-bottom: 0;
-  flex-wrap: wrap;
-}
-.wide h1 {
-  margin: 0;
-  font-size: clamp(24px, 3vw, 38px);
-}
-.wide .kicker {
-  order: 2;
-  margin-left: auto;
-}
-.wide p {
-  font-size: 13px;
-}
-@media (max-width: 700px) {
-  .wide p {
-    display: none;
-  }
-}
-.first-run:has(.wide) footer {
-  padding-block: 12px;
-}
-.first-run:has(.wide) .aura {
-  opacity: 0.18;
-}
 section {
-  width: min(100%, 610px);
+  width: min(100%, 1060px);
   margin: auto;
+  min-width: 0;
+}
+section:not(.intro) {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 16px clamp(40px, 7vw, 112px);
+  align-items: start;
+}
+section:not(.intro) > .extras { grid-column:1/-1; }
+section.extraStep { align-self: flex-start; margin-block: 0; }
+section:not(.intro) > .copy {
+  padding-top: 10px;
+}
+section:not(.intro) > * {
+  min-width: 0;
+}
+section:not(.intro) > [role="alert"] {
+  grid-column: -2/-1;
 }
 .intro {
-  position: relative;
-  width: min(100%, 1100px);
-  padding: 0 2%;
-}
-.copy {
-  margin-bottom: 24px;
-}
-.intro .copy {
-  width: 100%;
   text-align: center;
-  margin: 0;
-  position: relative;
-}
-.kicker {
-  color: var(--soft);
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 h1 {
-  font-size: clamp(33px, 4vw, 52px);
+  font-size: clamp(28px, 3.15vw, 46px);
+  text-wrap: balance;
   line-height: 1.04;
-  font-weight: 750;
-  letter-spacing: -0.05em;
+  font-weight: 650;
+  letter-spacing: -0.035em;
   margin: 12px 0;
 }
 .intro h1 {
-  font-size: clamp(46px, 6.6vw, 88px);
-  margin: 18px auto 24px;
-  text-wrap: balance;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.18em;
+  font-size: clamp(52px, min(9vw, 14vh), 96px);
+  margin: 0 auto 24px;
+  letter-spacing: -0.04em;
+  font-weight: 800;
+}
+.intro h1 img {
+  width: 0.88em;
+  border-radius: 26%;
+}
+.intro .copy > * {
+  animation: rise 0.86s var(--ease) backwards;
+}
+.intro .copy p {
+  animation-delay: 0.1s;
+}
+.intro .actions {
+  animation-delay: 0.2s;
+}
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 32px;
 }
 p {
   font-size: 16px;
@@ -491,7 +489,8 @@ p {
   line-height: 1.5;
 }
 .intro p {
-  max-width: 500px;
+  max-width: min(470px, 68vw);
+  text-wrap: balance;
   margin-inline: auto;
   font-size: clamp(16px, 1.45vw, 20px);
 }
@@ -538,8 +537,7 @@ button:disabled {
   filter: brightness(1.06);
 }
 .primary.start {
-  margin-inline: auto;
-  margin-top: 34px;
+  margin: 0;
   padding: 16px 28px;
   gap: 22px;
   font-size: 17px;
@@ -554,35 +552,74 @@ button:disabled {
   background: var(--edge);
 }
 footer {
-  position: relative;
-  padding: 16px 5vw 26px;
+  padding: 14px 4vw;
+  border-top: 1px solid var(--edge);
+  background: var(--bg);
 }
-.dots {
-  gap: 6px;
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+nav {
+  gap: clamp(2px, 0.65vw, 14px);
 }
-.dots i {
-  width: 7px;
-  height: 7px;
-  background: var(--edge);
-  border-radius: 6px;
-  transition:
-    width 0.45s var(--ease),
-    background 0.3s;
+nav button {
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 550;
 }
-.dots .active {
-  background: var(--peach);
-  width: 30px;
+nav button:hover,
+nav [aria-current] {
+  color: var(--ink);
+}
+.meter {
+  display: flex;
+  align-items: center;
+  height: 18px;
+  gap: 2px;
+}
+.meter i {
+  width: 3px;
+  background: currentColor;
+  opacity: 0.5;
+  height: 4px;
+  border-radius: 2px;
+  transition: height 0.32s var(--ease);
+}
+nav button:hover i {
+  height: 8px;
+}
+nav [aria-current] i {
+  height: 9px;
+  color: var(--peach);
+  opacity: 1;
+}
+nav [aria-current] i:nth-child(2) {
+  height: 18px;
+}
+nav [aria-current] i:nth-child(4) {
+  height: 14px;
+}
+nav [aria-current] i:last-child {
+  height: 6px;
 }
 .panel {
   display: grid;
   gap: 14px;
-  border: 1px solid var(--edge);
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--ink) 4%, transparent);
-  padding: 20px 22px;
+  border: 0;
+  border-bottom: 1px solid var(--edge);
+  border-radius: 0;
+  background: transparent;
+  padding: 21px 4px;
+  width: 100%;
+}
+.mode {
+  text-align: left;
+}
+.mode:hover {
+  border-radius: 8px;
+}
+.panel small {
+  line-height: 1.5;
 }
 .panel b {
   font-size: 17px;
@@ -600,11 +637,11 @@ summary {
 }
 .options {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1.25fr 0.8fr 1fr;
   gap: 4px;
   border-radius: 14px;
   padding: 4px;
-  background: color-mix(in srgb, var(--bg) 65%, transparent);
+  background: var(--surface);
 }
 .options button {
   justify-content: center;
@@ -640,8 +677,7 @@ input {
   margin-top: 3px;
 }
 .mode[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--peach) 11%, transparent);
-  border-color: var(--peach);
+  color: var(--peach);
 }
 .tick {
   display: grid;
@@ -686,6 +722,8 @@ input {
   border-radius: 12px;
 }
 .review b {
+  font-size: 15px;
+  min-width: 0;
   overflow-wrap: anywhere;
   text-align: right;
 }
@@ -721,9 +759,30 @@ input {
     transform: scale(0.985);
   }
 }
-@keyframes drift {
-  to {
-    transform: translate(-6%, 5%) scale(1.13);
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+@media (max-width: 1010px) {
+  section:not(.intro, .extraStep) {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 570px;
+  }
+  nav button:not([aria-current]) span:last-child {
+    display: none;
+  }
+  nav button[aria-current] span:last-child {
+    position: absolute;
+    transform: translateY(-19px);
+    font-size: 11px;
+  }
+  nav {
+    padding-top: 12px;
+  }
+  nav button {
+    padding: 10px 4px;
   }
 }
 @media (max-height: 680px) {
@@ -734,7 +793,7 @@ input {
     padding-block: 10px;
   }
   .panel {
-    padding: 14px;
+    padding: 14px 4px;
     gap: 10px;
   }
   main {
@@ -745,19 +804,58 @@ input {
   }
 }
 @media (max-width: 660px) {
-  .intro .copy {
-    width: 100%;
+  .intro p {
+    max-width: 90%;
+    font-size: 15px;
   }
-  .intro h1 {
-    font-size: 40px;
+  .intro .actions {
+    gap: 4px;
+    margin-top: 24px;
   }
-  .intro {
-    text-align: center;
+  .primary.start {
+    padding: 13px 17px;
+    font-size: 15px;
+    gap: 10px;
   }
-  .intro h1,
-  .intro p,
-  .start {
-    margin-inline: auto;
+  footer .quiet,
+  footer .primary {
+    padding: 10px;
+    gap: 5px;
+    font-size: 13px;
+  }
+  nav {
+    gap: 0;
+  }
+  nav button {
+    padding: 10px 3px;
+  }
+  nav button[aria-current] span:last-child {
+    display: none;
+  }
+  nav {
+    padding-top: 0;
+  }
+  .meter i:nth-child(even) {
+    display: none;
+  }
+  .meter i:nth-child(3) {
+    height: 6px;
+  }
+  nav [aria-current] i:nth-child(3) {
+    height: 16px;
+  }
+  .ribbon:not(.lowered) {
+    transform: translateY(22%) scaleY(0.62);
+  }
+  .lowered {
+    opacity: 0.1;
+  }
+  .welcome {
+    background: radial-gradient(
+      ellipse at center,
+      var(--bg) 20%,
+      transparent 68%
+    );
   }
   .options button {
     font-size: 12px;
@@ -765,9 +863,7 @@ input {
   .panel {
     padding: 12px;
   }
-  .dots {
-    display: none;
-  }
+
   .review button {
     flex-wrap: wrap;
   }

@@ -1,194 +1,147 @@
 <template>
-  <div
-    class="studio"
-    :class="{ player: selected.editor === PlayerEditor }"
-    @keydown.esc="expanded = false"
-  >
-    <div class="tabs" :inert="expanded || undefined">
-      <button
-        v-for="tab in tabs"
-        :key="tab.title"
-        :aria-pressed="selected === tab"
-        @click="selected = tab"
-      >
-        {{ tab.title }}
-      </button>
+  <div class="appearance">
+    <div class="field">
+      <span>Тема</span>
+      <InterfaceSelect
+        label="Тема"
+        :options="themes"
+        :model-value="ui.settings.theme"
+        @update:model-value="ui.set('theme', $event)"
+      />
     </div>
-    <div class="preview" :class="{ expanded }">
-      <div class="caption">
-        <span>{{
-          selected.editor === PlayerEditor && !expanded
-            ? "Плеер"
-            : "Предпросмотр"
-        }}</span>
+    <div class="field">
+      <span>Шрифт</span>
+      <InterfaceSelect
+        label="Шрифт"
+        :options="availableFonts"
+        :model-value="ui.settings.appFont"
+        @update:model-value="ui.set('appFont', $event)"
+      />
+    </div>
+    <div class="font-preview">Моя волна · 01:23</div>
+    <div class="field">
+      <span>Акцент</span>
+      <div class="colors">
         <button
-          type="button"
-          :aria-label="expanded ? 'Вернуться' : 'Развернуть предпросмотр'"
-          @click="expanded = !expanded"
+          v-for="color in colors"
+          :key="color.value"
+          :title="color.label"
+          :aria-label="color.label"
+          :aria-pressed="ui.settings.accent === color.value"
+          :style="{ backgroundColor: color.value }"
+          @click="ui.set('accent', color.value)"
         >
           <Icon
-            :name="
-              expanded ? 'mingcute:close-line' : 'mingcute:fullscreen-line'
-            "
+            v-if="ui.settings.accent === color.value"
+            name="ph:check-bold"
             :size="16"
           />
-          {{ expanded ? "Вернуться" : "Развернуть" }}
         </button>
       </div>
-      <SetupPreview :strip="selected.editor === PlayerEditor && !expanded" />
     </div>
-    <Transition name="swap" mode="out-in">
-      <div class="editor" :key="selected.title" :inert="expanded || undefined">
-        <component :is="selected.editor" inline />
-      </div>
-    </Transition>
+    <SettingToggle
+      class="!px-0"
+      label="Анимации интерфейса"
+      :model-value="ui.settings.animations"
+      @update:model-value="ui.set('animations', $event)"
+    />
   </div>
 </template>
 <script setup lang="ts">
-import SetupPreview from "./SetupPreview.vue";
-import { shallowRef, ref } from "vue";
-import AppearanceSection from "./settings/sections/AppearanceSection.vue";
-import SidebarEditor from "./layout/SidebarEditor.vue";
-import HomeEditor from "./layout/HomeEditor.vue";
-import PlayerEditor from "./player/PlayerEditor.vue";
-const tabs = [
-  { title: "Оформление", editor: AppearanceSection },
-  { title: "Боковая панель", editor: SidebarEditor },
-  { title: "Плеер", editor: PlayerEditor },
-  { title: "Главная", editor: HomeEditor },
-];
-const expanded = ref(false);
-const selected = shallowRef(tabs[0]);
+import { computed } from "vue";
+import {
+  useUiStore,
+  themeNames,
+  accentColors,
+  themePalettes,
+} from "@/stores/ui";
+import { appFontStack } from "@/stores/ui/apply";
+import { fonts } from "@/stores/ui/fontOptions";
+import InterfaceSelect from "./layout/InterfaceSelect.vue";
+import SettingToggle from "./settings/SettingToggle.vue";
+const ui = useUiStore();
+const themes = computed(() => {
+  const options = themeNames.map((theme) => {
+    const { background, surface2, text } = themePalettes[theme.value];
+    return {
+      ...theme,
+      palette: `linear-gradient(110deg,${background} 44%,${surface2} 44% 77%,${text} 77%)`,
+    };
+  });
+  return ui.settings.theme === "custom"
+    ? [
+        {
+          value: "custom" as const,
+          label: "Своя палитра",
+          palette: ui.settings.customBackground,
+        },
+        ...options,
+      ]
+    : options;
+});
+const colors = [{ label: "Персиковый", value: "#ffb59e" }, ...accentColors];
+if (!colors.some((c) => c.value === ui.settings.accent))
+  colors.push({ label: "Свой цвет", value: ui.settings.accent });
+
+const availableFonts = computed(() =>
+  fonts
+    .filter(
+      (font) =>
+        font.value !== "custom" ||
+        ui.settings.appFontCustom.trim() ||
+        ui.settings.appFont === "custom",
+    )
+    .map((font) => ({
+      ...font,
+      font: appFontStack({
+        appFont: font.value,
+        appFontCustom: ui.settings.appFontCustom,
+      }),
+    })),
+);
 </script>
 <style scoped>
-.studio {
+.font-preview {
+  font: 500 22px/1.35 var(--app-font);
+  margin: -10px 0 20px;
+  overflow-wrap: anywhere;
+}
+.field {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(380px, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 14px 24px;
-  min-height: 0;
-  flex: 1;
+  gap: 10px;
+  margin-bottom: 22px;
+  font-size: 15px;
+  font-weight: 550;
 }
-.tabs {
+.colors {
   display: flex;
-  grid-column: 1/-1;
-  gap: 24px;
-  border-bottom: 1px solid var(--line);
-  overflow: auto;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 3px;
 }
-.tabs button,
-.caption button {
-  border: 0;
+.colors button {
   cursor: pointer;
-  font: inherit;
-  color: var(--fg-dim);
-  background: none;
-  padding: 10px 0;
-  white-space: nowrap;
-  transition: color 0.2s;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--on-accent);
+  transition: transform 0.16s;
 }
-.tabs button {
-  border-bottom: 2px solid transparent;
-  font-weight: 600;
+.colors button:hover {
+  transform: scale(1.1);
 }
-.tabs button:hover,
-.caption button:hover,
-.tabs button[aria-pressed="true"] {
-  color: var(--fg);
+.colors button[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
-.tabs button[aria-pressed="true"] {
-  border-color: var(--accent);
+.colors button:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 4px;
 }
-.preview {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  gap: 8px;
-}
-.preview:not(.expanded) > .frame {
-  flex: 1;
-}
-.caption,
-.caption button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-}
-.caption {
-  justify-content: space-between;
-  color: var(--fg-dim);
-}
-.caption button {
-  padding: 4px;
-}
-.preview.expanded {
-  position: fixed;
-  inset: 0;
-  background: var(--bg);
-  z-index: 10;
-  padding: 12px 20px 20px;
-}
-.expanded > .frame {
-  flex: 1;
-}
-.editor {
-  overflow: auto;
-  overscroll-behavior: contain;
-  min-height: 0;
-  min-width: 0;
-  scrollbar-width: thin;
-  --fg-faint: var(--fg-dim);
-}
-.editor :deep(#settings-theme > div:first-child) {
-  display: none;
-}
-.editor :deep(#settings-theme .font-settings) {
-  order: 1;
-}
-.editor :deep(#settings-theme .grid:not(button)) {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.editor :deep(#settings-theme .font-settings .grid) {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.editor :deep(#settings-theme .truncate) {
-  font-size: 12px;
-}
-.editor :deep([class*="text-[11"]) {
-  font-size: 12px;
-}
-.studio.player {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto minmax(0, 1fr);
-}
-.player .preview:not(.expanded) > .frame {
-  flex: auto;
-}
-.player .editor {
-  padding: 14px 4px;
-}
-@media (max-width: 850px) {
-  .studio:not(.player) {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 46%) minmax(0, 1fr);
-    gap: 8px;
-  }
-  .tabs {
-    gap: 16px;
-    font-size: 13px;
-  }
-}
-.swap-enter-active,
-.swap-leave-active {
-  transition:
-    opacity 0.16s,
-    transform 0.2s ease-out;
-}
-.swap-enter-from,
-.swap-leave-to {
-  opacity: 0;
-  transform: translateY(5px);
+.appearance > button {
+  border-top: 1px solid var(--edge);
 }
 </style>

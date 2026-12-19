@@ -3,7 +3,7 @@
     id="settings-about"
     title="О проекте"
     description="Версия, автор и открытый код, на котором держится клиент."
-    icon="mingcute:information-line"
+    icon="ph:info"
   >
     <SettingsCard>
       <div class="flex items-center gap-3.5 px-5 py-4">
@@ -32,10 +32,10 @@
           class="group inline-flex flex-none items-center gap-1.5 rounded-[calc(var(--radius)*0.6667)] border border-[var(--line)] px-2.5 py-1.5 text-[11.5px] text-[color:var(--fg-dim)] no-underline transition-colors duration-150 hover:border-[color:color-mix(in_srgb,var(--fg)_16%,var(--line))] hover:text-[var(--fg)]"
           @click.prevent="openLink(AUTHOR_URL)"
         >
-          <Icon name="mingcute:github-line" :size="14" />
+          <Icon name="simple-icons:github" :size="14" />
           aeviww
           <Icon
-            name="mingcute:external-link-line"
+            name="ph:arrow-square-out"
             :size="12"
             class="text-[color:var(--fg-faint)]"
           />
@@ -53,10 +53,10 @@
             title="Скопировать хэш коммита"
             @click="copyCommit"
           >
-            <Icon name="mingcute:git-commit-line" :size="13" />
+            <Icon name="ph:git-commit" :size="13" />
             {{ version.hash }}
             <Icon
-              name="mingcute:copy-line"
+              name="ph:copy"
               :size="12"
               class="text-[color:var(--fg-faint)]"
             />
@@ -120,16 +120,21 @@
           </div>
         </div>
         <Icon
-          name="mingcute:external-link-line"
+          name="ph:arrow-square-out"
           :size="14"
           class="flex-none text-[color:var(--fg-faint)] transition-colors duration-150 group-hover:text-[var(--accent)]"
         />
       </a>
     </SettingsCard>
+    <button class="action-button mt-4" type="button" @click="wizard = true">
+      <Icon name="ph:play-circle" :size="17" />
+      Открыть мастер настройки
+    </button>
   </SettingsSection>
 </template>
 
 <script setup lang="ts">
+import { wizard } from "@/lib/network";
 import { computed, onMounted, ref } from "vue";
 import { Notify } from "quasar";
 import { api } from "@/api/client";
