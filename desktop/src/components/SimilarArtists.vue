@@ -13,7 +13,7 @@ const { data } = useSection<{ similarArtists: RelatedArtist[] }>("similarArtists
 <template>
   <section v-if="data?.similarArtists?.length" class="mt-6">
     <h2 class="text-[length:var(--section-title)] font-semibold leading-tight">Похожие артисты</h2>
-    <div class="flex flex-nowrap gap-4 overflow-x-auto py-3">
+    <div class="flex w-full min-w-0 flex-nowrap gap-4 overflow-x-auto py-3">
       <router-link v-for="item in data.similarArtists" :key="item.id" :to="'/artist/' + item.id"
         class="flex w-32 min-w-0 shrink-0 flex-col items-center gap-2 text-center hover:text-[color:var(--accent)]">
         <span class="portrait">
