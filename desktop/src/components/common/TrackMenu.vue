@@ -42,7 +42,7 @@
       <div
         class="flex items-center gap-[8px] h-[30px] px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:text-[color:var(--fg-faint)] [&_svg]:flex-none [&_svg]:[transition:color_0.1s_ease] [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
         v-close-popup
-        @click="playSimilar"
+        @click="router.push('/track/' + track.id + '/similar')"
       >        <Icon name="ph:path" :size="18" />
         <span>Похожие треки</span>
       </div>
@@ -488,20 +488,6 @@ function playArtistWave() {
   const artist = props.track.artists?.[0];
   if (!artist?.id) return;
   void player.waveByArtist({ id: artist.id, name: artist.name });
-}
-
-async function playSimilar() {
-  try {
-    const list = await api.similarTracks(props.track.id);
-    if (!list.length) {
-      Notify.create({ message: "Похожих треков не нашлось" });
-      return;
-    }
-    await player.playQueue(list, 0);
-    Notify.create({ message: `Похожих треков: ${list.length}` });
-  } catch {
-    Notify.create({ message: "Не удалось загрузить похожие треки" });
-  }
 }
 
 function closeInfo() {

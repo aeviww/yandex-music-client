@@ -10,6 +10,7 @@ const routes: RouteRecordRaw[] = [
     path: "/",
     component: () => import("@/layouts/MainLayout.vue"),
     children: [
+      { path: "track/:id/similar", component: () => import("@/pages/SimilarTracksPage.vue"), props: true },
       {
         path: "",
         name: "home",
