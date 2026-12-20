@@ -6,7 +6,7 @@
     icon="ph:play-fill"
   >
     <SettingsCard>
-      <AppearanceFile asset="marker" label="Картинка или GIF на шкале трека" />
+      <ArtworkControls />
       <SettingsRow label="Размер плеера">
         <SizeChoices kind="player" />
       </SettingsRow>
@@ -76,7 +76,7 @@
 </template>
 
 <script setup lang="ts">
-import AppearanceFile from "@/components/AppearanceFile.vue";
+import ArtworkControls from "@/components/ArtworkControls.vue";
 import SizeChoices from "@/components/layout/SizeChoices.vue";
 import PlayerControlsEditor from "@/components/player/PlayerControlsEditor.vue";
 import { useRoute, useRouter } from "vue-router";
