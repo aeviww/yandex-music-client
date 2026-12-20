@@ -270,7 +270,6 @@
             Лейблы релизов: {{ artist.labels.join(", ") }}
           </p>
           <ArtistSupport :id="artist.id" :fallback="artist.donation" />
-          <ArtistClips :id="artist.id" :initial="artist.clips" />
           <template v-if="popular.length">
             <div
               class="flex items-end justify-between mt-[34px] mx-0 mb-[12px] gap-[12px]"
@@ -306,64 +305,6 @@
                 @play="playPopular(index)"
               />
             </LazyTracks>
-          </template>
-
-          <SimilarArtists :id="artist.id" />
-          <template v-if="concerts.length">
-            <div
-              class="flex items-end justify-between mt-[34px] mx-0 mb-[12px] gap-[12px]"
-            >
-              <div class="flex items-baseline gap-[8px]">
-                <div
-                  class="text-[length:var(--section-title)] font-semibold tracking-[-0.035em]"
-                >
-                  Концерты
-                </div>
-                <span class="text-[12px] text-[color:var(--fg-faint)]">
-                  {{ pluralWord(concerts.length, "концерт", "концерта", "концертов") }}
-                </span>
-              </div>
-
-              <button
-                v-if="concerts.length > INITIAL_CONCERT_LIMIT"
-                class="inline-flex items-center p-0 border-0 bg-transparent text-[color:var(--fg-faint)] cursor-pointer text-[12px] gap-[4px] whitespace-nowrap appearance-none transition-colors hover:text-[color:var(--fg)]"
-                type="button"
-                @click="showAllConcerts = !showAllConcerts"
-              >
-                <span>{{ showAllConcerts ? "Свернуть" : `Все ${concerts.length}` }}</span>
-                <Icon
-                  :name="showAllConcerts ? 'ph:caret-up' : 'ph:caret-down'"
-                  :size="15"
-                />
-              </button>
-            </div>
-
-            <div class="grid grid-cols-4 gap-[14px] max-[1100px]:grid-cols-3 max-[860px]:grid-cols-2 max-[560px]:grid-cols-1">
-              <ConcertCard
-                v-for="c in displayedConcerts"
-                :key="c.id"
-                :concert="c"
-                :artist-id="artist.id"
-                width="100%"
-              />
-            </div>
-
-            <div
-              v-if="concerts.length > INITIAL_CONCERT_LIMIT"
-              class="mt-[16px] flex justify-center"
-            >
-              <button
-                class="inline-flex items-center justify-center gap-[6px] h-[32px] px-[18px] rounded-[8px] bg-[var(--surface)] border border-solid border-[color:var(--line)] text-[color:var(--fg-dim)] text-[12.5px] font-medium cursor-pointer transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)] select-none"
-                type="button"
-                @click="showAllConcerts = !showAllConcerts"
-              >
-                <span>{{ showAllConcerts ? "Свернуть концерты" : `Ещё ${concerts.length - INITIAL_CONCERT_LIMIT}...` }}</span>
-                <Icon
-                  :name="showAllConcerts ? 'ph:caret-up' : 'ph:caret-down'"
-                  :size="14"
-                />
-              </button>
-            </div>
           </template>
 
           <template v-if="artist.albums.length">
@@ -461,6 +402,67 @@
               </div>
             </div>
           </template>
+
+          <ArtistClips :id="artist.id" :initial="artist.clips" />
+
+          <template v-if="concerts.length">
+            <div
+              class="flex items-end justify-between mt-[34px] mx-0 mb-[12px] gap-[12px]"
+            >
+              <div class="flex items-baseline gap-[8px]">
+                <div
+                  class="text-[length:var(--section-title)] font-semibold tracking-[-0.035em]"
+                >
+                  Концерты
+                </div>
+                <span class="text-[12px] text-[color:var(--fg-faint)]">
+                  {{ pluralWord(concerts.length, "концерт", "концерта", "концертов") }}
+                </span>
+              </div>
+
+              <button
+                v-if="concerts.length > INITIAL_CONCERT_LIMIT"
+                class="inline-flex items-center p-0 border-0 bg-transparent text-[color:var(--fg-faint)] cursor-pointer text-[12px] gap-[4px] whitespace-nowrap appearance-none transition-colors hover:text-[color:var(--fg)]"
+                type="button"
+                @click="showAllConcerts = !showAllConcerts"
+              >
+                <span>{{ showAllConcerts ? "Свернуть" : `Все ${concerts.length}` }}</span>
+                <Icon
+                  :name="showAllConcerts ? 'ph:caret-up' : 'ph:caret-down'"
+                  :size="15"
+                />
+              </button>
+            </div>
+
+            <div class="grid grid-cols-4 gap-[14px] max-[1100px]:grid-cols-3 max-[860px]:grid-cols-2 max-[560px]:grid-cols-1">
+              <ConcertCard
+                v-for="c in displayedConcerts"
+                :key="c.id"
+                :concert="c"
+                :artist-id="artist.id"
+                width="100%"
+              />
+            </div>
+
+            <div
+              v-if="concerts.length > INITIAL_CONCERT_LIMIT"
+              class="mt-[16px] flex justify-center"
+            >
+              <button
+                class="inline-flex items-center justify-center gap-[6px] h-[32px] px-[18px] rounded-[8px] bg-[var(--surface)] border border-solid border-[color:var(--line)] text-[color:var(--fg-dim)] text-[12.5px] font-medium cursor-pointer transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)] select-none"
+                type="button"
+                @click="showAllConcerts = !showAllConcerts"
+              >
+                <span>{{ showAllConcerts ? "Свернуть концерты" : `Ещё ${concerts.length - INITIAL_CONCERT_LIMIT}...` }}</span>
+                <Icon
+                  :name="showAllConcerts ? 'ph:caret-up' : 'ph:caret-down'"
+                  :size="14"
+                />
+              </button>
+            </div>
+          </template>
+
+          <SimilarArtists :id="artist.id" />
 
           <ImageViewer
             v-model:open="viewerOpen"
