@@ -10,11 +10,7 @@
   >
     <ClipVideo v-if="clipSource" class="pointer-events-none absolute inset-0 z-[-3] h-full w-full object-cover opacity-75"
       :source="clipSource" :time="player.progress" :playing="player.isPlaying" @failed="failed" />
-    <img
-      v-else-if="s.backdrop === 'cover' && coverUrl"
-      class="absolute z-[-3] inset-[calc(var(--lyrics-bg-blur)_*_-1.8)] opacity-[var(--lyrics-bg-opacity)] bg-center bg-cover [filter:blur(var(--lyrics-bg-blur))_saturate(1.35)] [transform:scale(1.08)] transition-[filter,opacity] duration-[500ms] ease-[ease] object-cover w-[120%] h-[120%]"
-      :src="coverUrl" alt=""
-    />
+    <AnimatedArtwork v-else-if="s.backdrop === 'cover'" :key="player.current?.id" :cover="coverUrl" lyrics />
     <div
       v-else-if="s.backdrop === 'gradient'"
       class="absolute z-[-3] inset-0 opacity-[var(--lyrics-bg-opacity)] [background:radial-gradient(120%_90%_at_12%_0%,color-mix(in_srgb,var(--accent)_55%,transparent),transparent_62%),radial-gradient(110%_80%_at_100%_100%,color-mix(in_srgb,var(--accent)_32%,transparent),transparent_58%)]"
@@ -187,7 +183,7 @@
             "
             @click="player.toggleLyricsFullscreen()"
           >
-            <AnimatedArtwork :key="coverUrl" :cover="coverUrl" />
+            <img :key="coverUrl" :src="coverUrl" alt="" decoding="async" />
             <div
               class="absolute z-[2] top-[12px] right-[12px] flex flex-col gap-[8px] opacity-0 [transform:translateX(6px)] transition-[opacity,transform] duration-[180ms] ease-[ease] group-hover/artwork:opacity-100 group-hover/artwork:[transform:translateX(0)] group-focus-within/artwork:opacity-100 group-focus-within/artwork:[transform:translateX(0)]"
             >

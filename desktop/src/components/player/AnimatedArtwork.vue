@@ -4,7 +4,7 @@ import { usePlayerStore } from "@/stores/player";
 import { animatedArtwork } from "@/lib/motion";
 import { api } from "@/api/client";
 
-defineProps<{ cover: string }>();
+defineProps<{ cover: string; lyrics?: boolean }>();
 const player = usePlayerStore();
 const extra = ref("");
 const failed = ref(false);
@@ -31,20 +31,38 @@ watch(() => animatedArtwork.value && player.current?.id, async (id, _, cleanup) 
 </script>
 
 <template>
-  <div class="artwork">
+  <div class="artwork" aria-hidden="true" :class="{ lyrics }">
     <video v-if="video" :key="video" :src="video" :poster="cover" autoplay muted loop playsinline @error="failed = true" />
-    <img v-else :src="cover" :class="{ moving: playing }" alt="" decoding="async" />
+    <img v-else-if="cover" :src="cover" :class="{ moving: playing }" alt="" decoding="async" />
   </div>
 </template>
 
 <style scoped>
-.artwork { width: 100%; height: 100%; overflow: hidden; border-radius: inherit; }
+.artwork {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  overflow: hidden;
+  pointer-events: none;
+  --blur: 54px;
+  --opacity: .65;
+}
+.lyrics {
+  --blur: var(--lyrics-bg-blur);
+  --opacity: var(--lyrics-bg-opacity);
+}
 .artwork > * { display: block; width: 100%; height: 100%; object-fit: cover; }
+video { opacity: .8; }
+img {
+  opacity: var(--opacity);
+  filter: blur(var(--blur)) saturate(1.45);
+  transform: scale(1.25);
+}
 @media (prefers-reduced-motion: no-preference) {
-  .moving { animation: artwork-pan 18s ease-in-out infinite alternate; }
+  .moving { animation: artwork-pan 17s ease-in-out infinite alternate; }
   @keyframes artwork-pan {
-    from { transform: scale(1.01); }
-    to { transform: scale(1.09) translate(-1%, 1%); }
+    from { transform: scale(1.32) translate(-7%, -4%); }
+    to { transform: scale(1.55) translate(8%, 5%); }
   }
 }
 </style>

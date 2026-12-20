@@ -7,5 +7,5 @@ import SettingToggle from "@/components/settings/SettingToggle.vue";
 <template>
   <AppearanceFile asset="marker" label="Картинка или GIF на шкале трека" />
   <SettingToggle v-model="animatedArtwork" label="Анимированные обложки"
-    description="Показывать видео, если оно доступно в плеере и тексте песни." />
+    description="Видео на фоне плеера и текста песни. Если видео нет, фон плавно движется." />
 </template>

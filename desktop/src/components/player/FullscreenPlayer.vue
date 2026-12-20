@@ -4,11 +4,7 @@
       v-if="player.fullscreen && player.current"
       class="fixed inset-0 z-[2600] flex flex-col overflow-hidden isolate bg-[#080808] text-[color:#fff]"
     >
-      <img
-        v-if="coverUrl"
-        class="absolute inset-[-12%] opacity-[0.55] w-[124%] h-[124%] object-cover [filter:blur(70px)_saturate(150%)] [transform:scale(1.1)]"
-        :src="coverUrl" alt=""
-      />
+      <AnimatedArtwork :key="player.current.id" :cover="coverUrl" />
       <div class="absolute inset-0 [background:radial-gradient(circle_at_50%_20%,rgba(0,0,0,0.15),rgba(0,0,0,0.8)),rgba(8,8,8,0.45)]" />
 
       <div class="relative z-[4] flex items-center justify-end gap-[12px] px-[14px] py-[10px]">
@@ -49,7 +45,7 @@
         >
           <div class="!rounded-[var(--art-radius)] group relative flex w-[min(52vh,460px)] h-[min(52vh,460px)] items-center justify-center overflow-hidden rounded-[calc(var(--radius)*1.5)] bg-[rgba(255,255,255,0.05)] shadow-[0_30px_80px_rgba(0,0,0,0.55)] [&_img]:w-full [&_img]:h-full [&_img]:cursor-pointer [&_img]:object-cover">
             <Transition enter-active-class="transition duration-300 ease-out" leave-active-class="transition duration-200 ease-in" enter-from-class="opacity-0 scale-[0.99]" leave-to-class="opacity-0">
-              <AnimatedArtwork v-if="coverUrl" :key="coverUrl" :cover="coverUrl" @click="openLyrics" />
+              <img v-if="coverUrl" :key="coverUrl" :src="coverUrl" alt="" decoding="async" @click="openLyrics" />
               <Icon
                 v-else
                 name="ph:music-note"
