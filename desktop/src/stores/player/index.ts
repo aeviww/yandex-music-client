@@ -1635,8 +1635,8 @@ export const usePlayerStore = defineStore("player", {
       this.lyricsResumeNext = null;
     },
 
-    lyricsFallbackToCover(fullscreen = this.lyricsFullscreen) {
-      this.lyricsResumeNext = fullscreen ? "fullscreen" : "panel";
+    lyricsFallbackToCover(fullscreen?: boolean) {
+      this.lyricsResumeNext = (fullscreen ?? this.lyricsFullscreen) ? "fullscreen" : "panel";
       this.lyricsFullscreen = false;
       this.showLyrics = false;
       this.fullscreen = true;
