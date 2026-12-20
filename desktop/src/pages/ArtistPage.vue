@@ -10,7 +10,7 @@
 
         <template v-else-if="artist">
           <div
-            class="flex items-center flex-nowrap gap-[calc(var(--space)+12px)] rounded-[var(--radius-card)] bg-gradient-to-r from-[var(--surface-2)] to-transparent min-w-0 overflow-hidden max-h-[520px] [transition:max-height_0.34s_ease,opacity_0.24s_ease,transform_0.34s_ease,margin_0.34s_ease] max-[1360px]:gap-[20px] max-[1024px]:gap-4"
+            class="flex items-center flex-nowrap gap-[calc(var(--space)+12px)] rounded-[var(--radius-card)] min-w-0 overflow-hidden max-h-[520px] [transition:max-height_0.34s_ease,opacity_0.24s_ease,transform_0.34s_ease,margin_0.34s_ease] max-[1360px]:gap-[20px] max-[1024px]:gap-4"
             :class="{
               'max-h-0 opacity-[0] mb-0 pointer-events-none translate-y-[-8px]':
                 headerCollapsed,

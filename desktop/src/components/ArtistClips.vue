@@ -40,22 +40,16 @@ watch(rail, (el, _, cleanup) => {
 });
 watch(clips, updateRail, { flush: "post" });
 
-const pending = ref(false);
-const loadError = ref(false);
-const revision = ref(0);
-watch(() => [props.id, props.initial, revision.value] as const, async ([id, initial], _, cleanup) => {
+
+watch(() => [props.id, props.initial] as const, async ([id, initial], _, cleanup) => {
   let active = true;
   cleanup(() => { active = false; });
   clips.value = normalizeClips(initial);
-  pending.value = true;
-  loadError.value = false;
   try {
     const rows = await api.section("clips", id);
     if (active) clips.value = normalizeClips([...normalizeClips(rows), ...clips.value]);
-  } catch {
-    if (active) loadError.value = true;
-  } finally {
-    if (active) pending.value = false;
+  } catch (error) {
+    if (active) console.warn("Клипы артиста недоступны", error);
   }
 }, { immediate: true });
 
@@ -117,7 +111,7 @@ async function showLyrics() {
 </script>
 
 <template>
-  <section class="mt-8 min-w-0">
+  <section v-if="clips.length" class="mt-8 min-w-0">
     <div class="mb-3 flex items-center gap-2">
       <h2 class="m-0 text-[length:var(--section-title)] font-semibold leading-tight">Клипы</h2>
       <span v-if="clips.length" class="text-xs text-[color:var(--fg-dim)]">{{ clips.length }}</span>
@@ -130,7 +124,7 @@ async function showLyrics() {
         </button>
       </div>
     </div>
-    <div v-if="clips.length" ref="rail" class="clip-rail" @scroll.passive="updateRail">
+    <div ref="rail" class="clip-rail" @scroll.passive="updateRail">
       <button v-for="clip in clips" :key="clip.clipId" class="clip" :title="clip.title" @click="play(clip)">
         <span class="poster">
           <img v-if="poster(clip)" :src="poster(clip)" loading="lazy" alt="" />
@@ -140,11 +134,6 @@ async function showLyrics() {
         <span class="mt-2 block truncate text-[13px] font-medium">{{ clip.title }}</span>
       </button>
     </div>
-    <q-spinner v-else-if="pending" />
-    <button v-else-if="loadError" class="text-sm text-[color:var(--accent)]" @click="revision++">
-      Не удалось загрузить клипы. Повторить
-    </button>
-    <p v-else class="text-sm text-[color:var(--fg-dim)]">У артиста пока нет доступных клипов</p>
     <q-dialog :model-value="!!selected" @hide="selected = undefined">
       <ClipViewer v-if="selected" :clip="selected" :artist="artist" :source="source"
         :loading="loading" :message="message" :lyrics="!!trackId && !!source && !preview"
