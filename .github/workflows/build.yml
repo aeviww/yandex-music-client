@@ -77,7 +77,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: mashiro-${{ matrix.artifact }}
+          name: mashiro-b1.3-${{ matrix.artifact }}
           path: |
             desktop/src-tauri/${{ matrix.bundle }}/**/*.exe
             desktop/src-tauri/${{ matrix.bundle }}/**/*.msi

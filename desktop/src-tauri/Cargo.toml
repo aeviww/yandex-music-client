@@ -1,6 +1,6 @@
 [package]
 name = "mashiro"
-version = "0.3.0"
+version = "1.3.0"
 description = "mashiro - клиент Яндекс Музыки"
 authors = ["aeviww"]
 edition = "2021"

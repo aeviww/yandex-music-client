@@ -20,7 +20,7 @@
             <span
               class="rounded-full border border-[color-mix(in_srgb,var(--accent)_35%,var(--line))] px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.06em] text-[var(--accent)]"
             >
-              pre-release
+              b1.3
             </span>
           </div>
           <div class="mt-0.5 text-[12px] text-[color:var(--fg-dim)]">
