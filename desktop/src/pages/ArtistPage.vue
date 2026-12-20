@@ -120,7 +120,6 @@
                   <span>Волна по артисту</span>
                 </button>
 
-                <MusicPins :pin="{ kind: 'artist', id: props.id, name: artist.name, cover: artist.cover_url }" />
                 <TrailerButton
                   kind="artist"
                   :id="artist.id"
@@ -130,69 +129,72 @@
                   :play-full="() => playPopular(0)"
                 />
 
-                <button
-                  class="flex items-center justify-center text-[color:var(--fg-faint)] cursor-pointer p-0 border-0 appearance-none transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] w-[30px] h-[30px] rounded-[var(--radius-control)]"
-                  type="button"
-                  title="Ещё"
-                >
-                  <Icon name="ph:dots-three-vertical-bold" :size="18" />
-                  <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
-                    class="bg-[var(--surface-2)] border border-solid border-[var(--line)] rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]"
-                    anchor="bottom left"
-                    self="top left"
+                <div class="inline-flex shrink-0 items-center gap-1">
+                  <MusicPins :pin="{ kind: 'artist', id: props.id, name: artist.name, cover: artist.cover_url }" />
+                  <button
+                    class="flex items-center justify-center text-[color:var(--fg-faint)] cursor-pointer p-0 border-0 appearance-none transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] w-[30px] h-[30px] rounded-[var(--radius-control)]"
+                    type="button"
+                    title="Ещё"
                   >
-                    <div
-                      class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[224px]"
+                    <Icon name="ph:dots-three-vertical-bold" :size="18" />
+                    <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
+                      class="bg-[var(--surface-2)] border border-solid border-[var(--line)] rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]"
+                      anchor="bottom left"
+                      self="top left"
                     >
                       <div
-                        class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
-                        :class="{ disabled: !popular.length }"
-                        v-close-popup
-                        @click="enqueuePopular"
+                        class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[224px]"
                       >
-                        <Icon name="ph:plus-circle" :size="17" />
-                        <span>Популярное в очередь</span>
+                        <div
+                          class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                          :class="{ disabled: !popular.length }"
+                          v-close-popup
+                          @click="enqueuePopular"
+                        >
+                          <Icon name="ph:plus-circle" :size="17" />
+                          <span>Популярное в очередь</span>
+                        </div>
+                        <div
+                          class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                          v-close-popup
+                          @click="openAllTracks"
+                        >
+                          <Icon name="ph:book-open" :size="17" />
+                          <span>Все треки артиста</span>
+                        </div>
+                        <div
+                          class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                          v-close-popup
+                          @click="copyTitle"
+                        >
+                          <Icon name="ph:copy" :size="17" />
+                          <span>Скопировать имя</span>
+                        </div>
+                        <div
+                          class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                          v-close-popup
+                          @click="copyLink"
+                        >
+                          <Icon name="ph:share-network" :size="17" />
+                          <span>Скопировать ссылку</span>
+                        </div>
+                        <div
+                          v-if="coverImages.length"
+                          class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                          v-close-popup
+                          @click="openViewer"
+                        >
+                          <Icon name="ph:square" :size="17" />
+                          <span>{{
+                            coverImages.length > 1
+                              ? "Все фото артиста"
+                              : "Открыть фото"
+                          }}</span>
+                        </div>
                       </div>
-                      <div
-                        class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
-                        v-close-popup
-                        @click="openAllTracks"
-                      >
-                        <Icon name="ph:book-open" :size="17" />
-                        <span>Все треки артиста</span>
-                      </div>
-                      <div
-                        class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
-                        v-close-popup
-                        @click="copyTitle"
-                      >
-                        <Icon name="ph:copy" :size="17" />
-                        <span>Скопировать имя</span>
-                      </div>
-                      <div
-                        class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
-                        v-close-popup
-                        @click="copyLink"
-                      >
-                        <Icon name="ph:share-network" :size="17" />
-                        <span>Скопировать ссылку</span>
-                      </div>
-                      <div
-                        v-if="coverImages.length"
-                        class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
-                        v-close-popup
-                        @click="openViewer"
-                      >
-                        <Icon name="ph:square" :size="17" />
-                        <span>{{
-                          coverImages.length > 1
-                            ? "Все фото артиста"
-                            : "Открыть фото"
-                        }}</span>
-                      </div>
-                    </div>
-                  </q-menu>
-                </button>
+                    </q-menu>
+                  </button>
+                </div>
               </div>
 
               <div
