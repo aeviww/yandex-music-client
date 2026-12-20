@@ -85,6 +85,8 @@ pub fn map_track(t: &YTrack) -> TrackDto {
         album_id: album.map(|a| val_to_id(&a.id)),
         album_title: album.and_then(|a| a.title.clone()),
         cover_url: cover_url(&cover_uri),
+        video_url: t.background_video_uri.clone()
+            .or_else(|| album.and_then(|a| a.background_video_url.clone())),
         cover_url_large: img(cover_uri.as_deref(), "1000x1000"),
         duration_ms: t.duration_ms,
         preview_duration_ms: smart_duration.or(t.preview_duration_ms),

@@ -49,8 +49,11 @@
         >
           <div class="!rounded-[var(--art-radius)] group relative flex w-[min(52vh,460px)] h-[min(52vh,460px)] items-center justify-center overflow-hidden rounded-[calc(var(--radius)*1.5)] bg-[rgba(255,255,255,0.05)] shadow-[0_30px_80px_rgba(0,0,0,0.55)] [&_img]:w-full [&_img]:h-full [&_img]:cursor-pointer [&_img]:object-cover">
             <Transition enter-active-class="transition duration-300 ease-out" leave-active-class="transition duration-200 ease-in" enter-from-class="opacity-0 scale-[0.99]" leave-to-class="opacity-0">
+              <video v-if="videoUrl" :key="videoUrl" :src="videoUrl" :poster="coverUrl"
+                class="h-full w-full object-cover" autoplay muted loop playsinline
+                @error="failedVideo = videoUrl" @click="openLyrics" />
               <img
-                v-if="coverUrl"
+                v-else-if="coverUrl"
                 :key="coverUrl"
                 :src="coverUrl"
                 decoding="async"
@@ -244,6 +247,14 @@ const route = useRoute();
 const showQueue = ref(false);
 const native = ref(false);
 const dotsButton = ref<HTMLElement | null>(null);
+
+const failedVideo = ref("");
+const videoUrl = computed(() => {
+  const uri = player.current?.video_url;
+  if (!uri || !player.isPlaying || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return "";
+  const url = uri.startsWith("https://") ? uri : "https://" + uri.replace(/^\/\//, "");
+  return url === failedVideo.value ? "" : url;
+});
 
 const coverUrl = computed(() => {
   const track = player.current;
