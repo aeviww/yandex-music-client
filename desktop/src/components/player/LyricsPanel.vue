@@ -8,8 +8,10 @@
         : 'z-[2500]'
     "
   >
+    <ClipVideo v-if="clipSource" class="pointer-events-none absolute inset-0 z-[-3] h-full w-full object-cover opacity-75"
+      :source="clipSource" :time="player.progress" :playing="player.isPlaying" @failed="failed" />
     <img
-      v-if="s.backdrop === 'cover' && coverUrl"
+      v-else-if="s.backdrop === 'cover' && coverUrl"
       class="absolute z-[-3] inset-[calc(var(--lyrics-bg-blur)_*_-1.8)] opacity-[var(--lyrics-bg-opacity)] bg-center bg-cover [filter:blur(var(--lyrics-bg-blur))_saturate(1.35)] [transform:scale(1.08)] transition-[filter,opacity] duration-[500ms] ease-[ease] object-cover w-[120%] h-[120%]"
       :src="coverUrl" alt=""
     />
@@ -66,6 +68,17 @@
       </div>
 
       <div class="flex items-center justify-end gap-[2px]">
+        <button v-if="player.current && !player.current.id.startsWith('local:')" data-no-drag
+          class="mr-2 flex items-center gap-1 rounded-lg px-2 py-1 text-xs hover:bg-white/10"
+          :aria-pressed="!!clipSource" :disabled="clipBusy" @click="toggleClip">
+          <Icon name="ph:video-camera" :size="16" />
+          {{ clipBusy ? "Загрузка…" : clipSource ? "Обложка" : clipMessage || "Клип" }}
+        </button>
+        <div v-if="synced && clipSource" data-no-drag class="mr-2 flex items-center gap-1 text-xs tabular-nums">
+          <button class="p-2" aria-label="Текст раньше" @click="player.setLyricsDelay(player.lyricsDelay - 100)">−</button>
+          <button title="Сбросить сдвиг" @click="player.setLyricsDelay(0)">{{ (player.lyricsDelay / 1000).toFixed(1) }} с</button>
+          <button class="p-2" aria-label="Текст позже" @click="player.setLyricsDelay(player.lyricsDelay + 100)">+</button>
+        </div>
         <div
           class="flex items-center justify-center text-[color:var(--fg-faint)] cursor-pointer p-0 border-0 appearance-none transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] w-[30px] h-[30px] rounded-[calc(var(--radius)*1.5)]"
           :class="iconBtnClass()"
@@ -174,7 +187,10 @@
             "
             @click="player.toggleLyricsFullscreen()"
           >
-            <img loading="lazy" decoding="async" :src="coverUrl" />
+            <video v-if="artwork && player.isPlaying" :key="artwork" :src="artwork" :poster="coverUrl"
+              class="relative z-[1] block h-full w-full rounded-[inherit] object-cover" autoplay muted loop playsinline
+              @error="broken = artwork" />
+            <img v-else loading="lazy" decoding="async" :src="coverUrl" />
             <div
               class="absolute z-[2] top-[12px] right-[12px] flex flex-col gap-[8px] opacity-0 [transform:translateX(6px)] transition-[opacity,transform] duration-[180ms] ease-[ease] group-hover/artwork:opacity-100 group-hover/artwork:[transform:translateX(0)] group-focus-within/artwork:opacity-100 group-focus-within/artwork:[transform:translateX(0)]"
             >
@@ -502,6 +518,8 @@
 </template>
 
 <script setup lang="ts">
+import ClipVideo from "@/components/player/ClipVideo.vue";
+import { useLyricsVideo } from "@/lib/useLyricsVideo";
 import PanelTransition from "@/components/common/PanelTransition.vue";
 import { lyricTime, seekTime } from "@/lib/lyricsTiming";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
@@ -527,6 +545,7 @@ type Credit = { id: number; name: string; role: string; image: string };
 
 
 const player = usePlayerStore();
+const { artwork, broken, source: clipSource, busy: clipBusy, message: clipMessage, failed, toggle: toggleClip } = useLyricsVideo();
 const router = useRouter();
 const route = useRoute();
 const ui = useUiStore();
@@ -598,7 +617,7 @@ const writers = computed(() => player.lyrics?.writers?.join(", ") || "");
 
 const artworkVisible = computed(
   () =>
-    s.value.showArtwork &&
+    !clipSource.value && s.value.showArtwork &&
     Boolean(coverUrl.value) &&
     panelWidth.value >= ARTWORK_MIN_WIDTH,
 );
