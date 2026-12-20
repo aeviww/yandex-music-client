@@ -5,7 +5,8 @@
     description="Готовая палитра или полностью свои цвета."
     icon="ph:monitor"
   >
-    <SettingsCard>
+    <AppearanceFile asset="background" label="Фон приложения" />
+          <SettingsCard>
       <SettingsRow
         column
         class="font-settings"
@@ -265,6 +266,7 @@
 </template>
 
 <script setup lang="ts">
+import AppearanceFile from "@/components/AppearanceFile.vue";
 import PanelTransition from "@/components/common/PanelTransition.vue";
 import { computed, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";

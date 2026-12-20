@@ -1,6 +1,6 @@
 import { reactive } from "vue";
 
-export type Asset = "marker";
+export type Asset = "marker" | "background";
 export const assets = reactive<Partial<Record<Asset, string>>>({});
 
 const database = new Promise<IDBDatabase>((resolve, reject) => {
@@ -39,3 +39,5 @@ async function restore(key: Asset) {
 }
 
 void restore("marker").catch(console.warn);
+
+void restore("background").catch(console.warn);

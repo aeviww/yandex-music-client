@@ -3,6 +3,8 @@
     view="lHh LpR fFf"
     class="bg-[var(--bg)] [--page-title:calc(clamp(23px,2.1vw,30px)*var(--text-scale))] [--section-title:calc(17px*var(--text-scale))] [--release-title:calc(clamp(24px,2.6vw,36px)*var(--text-scale))]"
   >
+    <img v-if="assets.background" :src="assets.background" alt=""
+      class="pointer-events-none fixed inset-0 h-full w-full object-cover opacity-35" />
     <q-header
       :inert="preview || undefined"
       v-if="showLayout && ui.settings.topbarVisible"
@@ -861,6 +863,7 @@
 </template>
 
 <script setup lang="ts">
+import { assets } from "@/lib/appearanceFiles";
 import PanelTransition from "@/components/common/PanelTransition.vue";
 import { Notify, scroll } from "quasar";
 import SaveQueueButton from "@/components/player/SaveQueueButton.vue";
