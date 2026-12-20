@@ -63,6 +63,11 @@ impl Yandex {
     }
 
     pub(crate) async fn get_result(&self, path: &str) -> Result<serde_json::Value, String> {
+        let mut body = self.get_document(path).await?;
+        Ok(body.get_mut("result").map(serde_json::Value::take).unwrap_or_default())
+    }
+
+    pub(crate) async fn get_document(&self, path: &str) -> Result<serde_json::Value, String> {
         let resp = self
             .http
             .get(format!("{BASE}{path}"))
@@ -84,10 +89,7 @@ impl Yandex {
         if !status.is_success() {
             return Err(format!("Ошибка API Яндекса: {status}"));
         }
-        Ok(val
-            .get("result")
-            .cloned()
-            .unwrap_or(serde_json::Value::Null))
+        Ok(val)
     }
 
     async fn post_form(

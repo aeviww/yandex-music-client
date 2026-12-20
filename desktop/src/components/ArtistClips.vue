@@ -15,20 +15,26 @@ const message = ref("");
 const preview = ref(false);
 const trackId = computed(() => String(selected.value?.trackIds?.[0] ?? ""));
 
-watch(() => [props.id, props.initial] as const, async ([id, initial], _, cleanup) => {
+const pending = ref(false);
+const loadError = ref(false);
+const revision = ref(0);
+watch(() => [props.id, props.initial, revision.value] as const, async ([id, initial], _, cleanup) => {
   let active = true;
   cleanup(() => { active = false; });
   clips.value = normalizeClips(initial);
-  if (clips.value.length) return;
+  pending.value = true;
+  loadError.value = false;
   try {
     const rows = await api.section("clips", id);
-    if (active) clips.value = normalizeClips(rows);
+    if (active) clips.value = normalizeClips([...normalizeClips(rows), ...clips.value]);
   } catch {
-    if (active) clips.value = [];
+    if (active) loadError.value = true;
+  } finally {
+    if (active) pending.value = false;
   }
 }, { immediate: true });
 
-function poster(clip: Clip) {
+function posterfunction poster(clip: Clip) {
   const uri = clip.cover?.uri || clip.thumbnail;
   if (typeof uri !== "string") return;
   return "https://" + uri.replace(/^(https?:)?\/\//, "").replace("%%", "640x360");
@@ -53,6 +59,12 @@ async function play(clip: Clip) {
   preview.value = false;
   message.value = "";
   try {
+    if (!clip.playerId) {
+      const details = await api.section("clipDetails", String(clip.clipId));
+      if (selected.value?.clipId !== clip.clipId) return;
+      const match = normalizeClips(details).find(item => String(item.clipId) === String(clip.clipId));
+      if (match) Object.assign(clip, match, { clipId: clip.clipId });
+    }
     const stream = await clipStream(clip);
     if (selected.value?.clipId === clip.clipId) source.value = stream;
   } catch {
@@ -80,9 +92,9 @@ async function showLyrics() {
 </script>
 
 <template>
-  <section v-if="clips.length" class="my-6 min-w-0">
+  <section class="my-6 min-w-0">
     <h2 class="mb-3 text-[length:var(--section-title)] font-semibold leading-tight">Клипы</h2>
-    <div class="clip-rail">
+    <div v-if="clips.length" class="clip-rail">
       <button v-for="clip in clips" :key="clip.clipId" class="min-w-0 border-0 bg-transparent p-0 text-left" @click="play(clip)">
         <span class="poster">
           <img v-if="poster(clip)" :src="poster(clip)" loading="lazy" alt="" />
@@ -91,6 +103,11 @@ async function showLyrics() {
         <span class="mt-2 block truncate text-[13px] font-medium">{{ clip.title }}</span>
       </button>
     </div>
+    <q-spinner v-else-if="pending" />
+    <button v-else-if="loadError" class="text-sm text-[color:var(--accent)]" @click="revision++">
+      Не удалось загрузить клипы. Повторить
+    </button>
+    <p v-else class="text-sm text-[color:var(--fg-dim)]">У артиста пока нет доступных клипов</p>
     <q-dialog :model-value="!!selected" @hide="selected = undefined">
       <div v-if="selected" class="w-[900px] !max-w-[90vw] rounded-xl bg-[var(--surface-2)] p-4">
         <q-spinner v-if="loading" />

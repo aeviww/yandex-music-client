@@ -15,16 +15,27 @@ pub async fn music_section(
     let path = match section.as_str() {
         "clipStream" => return super::clips::stream(&id).await,
         "trackClips" => {
-            let tracks = client.get_result(&format!("/tracks?track-ids={id}")).await?;
-            let ids = tracks[0]["clipIds"].as_array().into_iter().flatten()
+            let tracks = client
+                .get_result(&format!("/tracks?track-ids={id}"))
+                .await?;
+            let ids = tracks[0]["clipIds"]
+                .as_array()
+                .into_iter()
+                .flatten()
                 .filter_map(|value| crate::yandex::val_to_id(value).parse::<u64>().ok())
-                .take(12).map(|n| n.to_string()).collect::<Vec<_>>();
+                .take(12)
+                .map(|n| n.to_string())
+                .collect::<Vec<_>>();
             if ids.is_empty() {
                 return Ok(serde_json::json!([]));
             }
             format!("/clips?clipIds={}", ids.join(","))
         }
-        "clips" => format!("/artists/{id}/blocks/artist-clips"),
+        "clips" => return super::clips::artist_clips(&client, &id).await,
+        "clipDetails" => {
+            let clip = id.parse::<u64>().map_err(|_| "Неверный номер клипа")?;
+            format!("/clips?clipIds={clip}")
+        }
         "donations" => format!("/artists/{id}/blocks/artist-donation"),
         "similarArtists" => format!("/artists/{id}/similar"),
         "likedArtists" => format!("/users/{}/likes/artists", session.uid),
