@@ -36,7 +36,8 @@
           class="flex-1 min-w-0 pb-[4px] max-[1024px]:w-full max-[1024px]:pb-0"
         >
           <div class="text-[10px] uppercase tracking-[0.15em] text-[color:var(--fg-dim)]">
-            Плейлист
+            <SimilarPlaylists :kind="kindNumber" :tracks="tracks" />
+          Плейлист
             <span
               v-if="isPinned"
               class="inline-flex items-center ml-[8px] text-[color:var(--fg-faint)] gap-[4px]"
@@ -808,6 +809,7 @@
 </template>
 
 <script setup lang="ts">
+import SimilarPlaylists from "@/components/SimilarPlaylists.vue";
 import PanelTransition from "@/components/common/PanelTransition.vue";
 import SortMenu from "@/components/common/SortMenu.vue";
 import {
