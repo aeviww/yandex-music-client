@@ -1,10 +1,17 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import type { Track } from "@/api/types";
 import { useLibraryStore } from "@/stores/library";
 
 const props = defineProps<{ kind: number; tracks: Track[] }>();
 const library = useLibraryStore();
+const visible = ref(false);
+function reveal(entry: IntersectionObserverEntry) {
+  if (entry.isIntersecting) visible.value = true;
+}
+watch(() => visible.value && library.playlists.length, ready => {
+  if (ready) void library.loadMembership();
+});
 const matches = computed(() => {
   const ids = new Set(props.tracks.map(track => track.id));
   return library.visiblePlaylists
@@ -21,16 +28,20 @@ const matches = computed(() => {
 </script>
 
 <template>
-  <button class="mr-3 text-xs normal-case tracking-normal text-[color:var(--accent)]" @click="library.loadMembership()">
-    Похожие плейлисты
-    <q-menu class="p-4">
-      <div class="mb-2 font-semibold">В твоей коллекции</div>
+  <section v-intersection="reveal" class="min-h-12 pt-6">
+    <template v-if="visible && (matches.length || library.membershipLoading)">
+      <h2 class="mb-3 text-[length:var(--section-title)] font-semibold">Похожие плейлисты</h2>
       <q-spinner v-if="library.membershipLoading" />
-      <p v-else-if="!matches.length">Нет общих треков</p>
-      <router-link v-for="{ item, shared } in matches" :key="item.kind" v-close-popup
-        class="block py-2 hover:text-[color:var(--accent)]" :to="'/playlists/' + item.kind">
-        {{ item.title }} · совпадений: {{ shared }}
-      </router-link>
-    </q-menu>
-  </button>
+      <div class="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-4">
+        <router-link v-for="{ item } in matches" :key="item.kind" class="min-w-0 hover:text-[color:var(--accent)]"
+          :to="'/playlists/' + item.kind">
+          <div class="grid aspect-square place-items-center overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface)]">
+            <img v-if="item.cover_url" :src="item.cover_url" class="h-full w-full object-cover" alt="" />
+            <Icon v-else name="ph:playlist" :size="32" />
+          </div>
+          <span class="mt-2 block truncate text-sm font-medium">{{ item.title }}</span>
+        </router-link>
+      </div>
+    </template>
+  </section>
 </template>

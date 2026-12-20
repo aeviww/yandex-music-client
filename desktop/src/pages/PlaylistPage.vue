@@ -36,7 +36,6 @@
           class="flex-1 min-w-0 pb-[4px] max-[1024px]:w-full max-[1024px]:pb-0"
         >
           <div class="text-[10px] uppercase tracking-[0.15em] text-[color:var(--fg-dim)]">
-            <SimilarPlaylists :kind="kindNumber" :tracks="tracks" />
             Плейлист
             <span
               v-if="isPinned"
@@ -514,7 +513,6 @@
       <q-virtual-scroll
         v-if="rows.length"
         ref="virtualRef"
-        v-slot="{ item }"
         class="flex-auto min-h-0 overflow-x-hidden pb-[18px] [&_.q-virtual-scroll__content]:min-w-0"
         data-track-scroll
         :items="rows"
@@ -522,6 +520,7 @@
         :virtual-scroll-slice-size="20"
         @scroll="onTracksScroll"
       >
+        <template #default="{ item }">
         <TrackRow
           :key="`${item.track.id}-${item.index}`"
           :track="item.track"
@@ -537,6 +536,10 @@
           @reorder-start="startReorder"
           @toggle-select="toggleRow(item.track, $event)"
         />
+        </template>
+        <template #after>
+          <SimilarPlaylists v-if="!filter" :kind="kindNumber" :tracks="tracks" />
+        </template>
       </q-virtual-scroll>
 
       <div
