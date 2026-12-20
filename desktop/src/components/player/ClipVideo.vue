@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { proxyStream } from "@/lib/stream";
 import { ref, watch } from "vue";
 import type { VideoSource } from "@/lib/clips";
 
@@ -26,20 +27,24 @@ watch([video, () => props.source], async ([el, source], _, cleanup) => {
     el.removeAttribute("src");
     el.load();
   });
-  if (source.format === "MP4" || el.canPlayType("application/vnd.apple.mpegurl")) {
+  if (source.format === "MP4") {
     el.src = source.url;
     return;
   }
   try {
     const { default: Hls } = await import("hls.js");
     if (!active) return;
-    if (!Hls.isSupported()) return emit("failed");
+    if (!Hls.isSupported()) {
+      if (el.canPlayType("application/vnd.apple.mpegurl")) el.src = source.url;
+      else emit("failed");
+      return;
+    }
     const hls = new Hls({ maxBufferLength: 20 });
     destroy = () => hls.destroy();
     hls.on(Hls.Events.ERROR, (_, err) => {
       if (active && err.fatal) emit("failed");
     });
-    hls.loadSource(source.url);
+    hls.loadSource(proxyStream(source.url));
     hls.attachMedia(el);
   } catch {
     if (active) emit("failed");

@@ -37,7 +37,7 @@ watch(() => [props.id, props.initial, revision.value] as const, async ([id, init
 function poster(clip: Clip) {
   const uri = clip.cover?.uri || clip.thumbnail;
   if (typeof uri !== "string") return;
-  return "https://" + uri.replace(/^(https?:)?\/\//, "").replace("%%", "640x360");
+  return "https://" + uri.replace(/^(https?:)?\/\//, "").replace("%%", "400x400");
 }
 
 function unavailable() {
