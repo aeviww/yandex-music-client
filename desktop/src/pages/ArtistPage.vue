@@ -48,7 +48,8 @@
               <div
                 class="text-[length:var(--release-title)] leading-[1.05] font-semibold tracking-[-0.045em] mt-[6px] mx-0 mb-[10px] break-words max-[1024px]:mt-[4px] max-[1024px]:mx-0 max-[1024px]:mb-[8px]"
               >
-                <span v-copyable>{{ artist.name }}</span
+                <MusicPins kind="artist" :id="props.id" />
+          <span v-copyable>{{ artist.name }}</span
                 ><AiTag :show="isAiArtistPage" />
               </div>
 
@@ -487,6 +488,7 @@
 </template>
 
 <script setup lang="ts">
+import MusicPins from "@/components/MusicPins.vue";
 import SimilarArtists from "@/components/SimilarArtists.vue";
 import ArtistSupport from "@/components/ArtistSupport.vue";
 import ArtistClips from "@/components/ArtistClips.vue";

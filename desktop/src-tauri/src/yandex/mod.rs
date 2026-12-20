@@ -6,6 +6,7 @@ mod library;
 mod lrc;
 mod lyrics;
 mod playback;
+mod pins;
 mod radio;
 mod raw;
 mod util;

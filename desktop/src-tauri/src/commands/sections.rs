@@ -24,7 +24,18 @@ pub async fn music_section(
             let tracks = client.tracks_by_ids(&ids).await?;
             return serde_json::to_value(tracks).map_err(|e| e.to_string());
         }
+        "pins" => "/pins".into(),
         _ => return Err("Неизвестный раздел".into()),
     };
     client.get_result(&path).await
+}
+
+#[tauri::command]
+pub async fn set_music_pin(
+    kind: String,
+    id: String,
+    pinned: bool,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    Yandex::new(&state.session()?.token).set_pin(&kind, &id, pinned).await
 }

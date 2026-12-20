@@ -11,7 +11,8 @@
           </button>
         </div>
 
-        <nav class="mt-5 flex gap-4 text-sm">
+        <MusicPins />
+          <nav class="mt-5 flex gap-4 text-sm">
           <router-link to="/liked">Любимые треки</router-link>
           <router-link to="/favorites/albums">Любимые альбомы</router-link>
           <router-link to="/favorites/artists">Любимые артисты</router-link>
@@ -327,6 +328,7 @@
 </template>
 
 <script setup lang="ts">
+import MusicPins from "@/components/MusicPins.vue";
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { api } from "@/api/client";

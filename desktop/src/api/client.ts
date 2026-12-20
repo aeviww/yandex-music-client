@@ -67,6 +67,8 @@ async function call<T>(
 }
 
 export const api = {
+  setPin: (kind: "artist" | "wave", id: string, pinned: boolean) =>
+    call<void>("set_music_pin", { kind, id, pinned }),
   section: <T>(section: string, id = "") =>
     call<T>("music_section", { section, id }),
   restore: (legacy: string | null) => call<boolean>("auth_restore", { legacy }),
