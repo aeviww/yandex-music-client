@@ -1,85 +1,116 @@
 <script setup lang="ts">
-import { usePlayerStore } from "@/stores/player/index";
 import { computed, ref, watch } from "vue";
-import { useSection } from "@/lib/useSection";
 import { api } from "@/api/client";
+import { usePlayerStore } from "@/stores/player";
+import { clipStream, lyricsClip, normalizeClips, type Clip, type VideoSource } from "@/lib/clips";
+import ClipVideo from "@/components/player/ClipVideo.vue";
 
-interface Clip {
-  clipId: string;
-  title: string;
-  playerId?: string;
-  previewUrl?: string;
-  thumbnail?: string;
-  cover?: { uri?: string };
-}
+const props = defineProps<{ id: string; initial?: Clip[] }>();
+const player = usePlayerStore();
+const clips = ref<Clip[]>([]);
+const selected = ref<Clip>();
+const source = ref<VideoSource>();
+const loading = ref(false);
+const message = ref("");
+const preview = ref(false);
+const trackId = computed(() => String(selected.value?.trackIds?.[0] ?? ""));
 
-const props = defineProps<{ id: string }>();
-const { data } = useSection<{ items: { data: { clip: Clip } }[] }>("clips", () => props.id);
-const clips = computed(() => data.value?.items?.map(item => item.data?.clip).filter(Boolean) ?? []);
+watch(() => [props.id, props.initial] as const, async ([id, initial], _, cleanup) => {
+  let active = true;
+  cleanup(() => { active = false; });
+  clips.value = normalizeClips(initial);
+  if (clips.value.length) return;
+  try {
+    const rows = await api.section("clips", id);
+    if (active) clips.value = normalizeClips(rows);
+  } catch {
+    if (active) clips.value = [];
+  }
+}, { immediate: true });
 
 function poster(clip: Clip) {
   const uri = clip.cover?.uri || clip.thumbnail;
   if (typeof uri !== "string") return;
-  return (uri.startsWith("https://") ? uri : "https://" + uri).replace("%%", "400x400");
+  return "https://" + uri.replace(/^(https?:)?\/\//, "").replace("%%", "640x360");
 }
 
-const player = usePlayerStore();
-const selected = ref<Clip>();
-watch(() => props.id, () => { selected.value = undefined; });
-
-const full = ref(false);
-const embed = computed(() => {
-  const id = selected.value?.playerId;
-  return id && /^[a-zA-Z0-9_-]+$/.test(id)
-    ? "https://frontend.vh.yandex.ru/player/" + id : "";
-});
-const preview = computed(() => {
+function unavailable() {
   const url = selected.value?.previewUrl;
-  return url?.startsWith("https://") ? url : "";
-});
-
-function play(clip: Clip) {
-  selected.value = clip;
-  full.value = !preview.value && !!embed.value;
-  if (!full.value && !preview.value) {
-    selected.value = undefined;
-    openClip(clip);
-  } else if (player.isPlaying) {
-    void player.toggle();
+  if (!preview.value && url?.startsWith("https://")) {
+    preview.value = true;
+    source.value = { url, format: "MP4" };
+    message.value = "Доступно только превью";
+  } else {
+    source.value = undefined;
+    message.value = "Не удалось воспроизвести клип";
   }
 }
 
-function openClip(clip: Clip) {
-  void api.openExternal("https://music.yandex.ru/clip/" + encodeURIComponent(clip.clipId));
+async function play(clip: Clip) {
+  selected.value = clip;
+  source.value = undefined;
+  loading.value = true;
+  preview.value = false;
+  message.value = "";
+  try {
+    const stream = await clipStream(clip);
+    if (selected.value?.clipId === clip.clipId) source.value = stream;
+  } catch {
+    if (selected.value?.clipId === clip.clipId) unavailable();
+  } finally {
+    if (selected.value?.clipId === clip.clipId) loading.value = false;
+  }
+}
+
+async function showLyrics() {
+  if (!source.value || !trackId.value) return;
+  const id = trackId.value;
+  const video = source.value;
+  try {
+    const track = await api.track(id);
+    if (id !== trackId.value) return;
+    selected.value = undefined;
+    lyricsClip.value = { track: id, source: video };
+    await player.playQueue([track], 0);
+    await player.openLyricsFullscreen();
+  } catch {
+    message.value = "Текст недоступен";
+  }
 }
 </script>
 
 <template>
-  <section v-if="clips.length" class="mt-7">
-    <h2 class="text-xl font-semibold">Клипы</h2>
-    <div class="flex flex-nowrap gap-4 overflow-x-auto py-3">
-      <button v-for="clip in clips" :key="clip.clipId" class="w-56 shrink-0 text-left" @click="play(clip)">
-        <img v-if="poster(clip)" :src="poster(clip)" loading="lazy" class="aspect-video w-full rounded-xl object-cover" alt="" />
-        <span class="mt-2 block truncate">▶ {{ clip.title }}</span>
+  <section v-if="clips.length" class="my-6 min-w-0">
+    <h2 class="mb-3 text-[length:var(--section-title)] font-semibold">Клипы</h2>
+    <div class="clip-rail">
+      <button v-for="clip in clips" :key="clip.clipId" class="min-w-0 text-left" @click="play(clip)">
+        <span class="poster">
+          <img v-if="poster(clip)" :src="poster(clip)" loading="lazy" alt="" />
+          <Icon name="ph:play-fill" :size="22" class="absolute bottom-3 left-3 text-white drop-shadow" />
+        </span>
+        <span class="mt-2 block truncate text-[13px] font-medium">{{ clip.title }}</span>
       </button>
     </div>
     <q-dialog :model-value="!!selected" @hide="selected = undefined">
-      <div v-if="selected" class="w-[900px] !max-w-[90vw] rounded-xl bg-[var(--surface)] p-4">
-        <iframe v-if="full" :src="embed" :title="selected.title"
-          class="aspect-video max-h-[70vh] w-full border-0" allowfullscreen
-          sandbox="allow-scripts allow-same-origin allow-presentation"
-          allow="autoplay; fullscreen; encrypted-media; picture-in-picture" />
-        <video v-else class="max-h-[70vh] w-full" :src="preview" controls autoplay
-          @play="player.isPlaying && player.toggle()" />
-        <div class="mt-3 flex items-center justify-between">
-          <span>{{ selected.title }}{{ full ? "" : " · Превью" }}</span>
-          <button v-if="embed && preview" class="text-[color:var(--accent)]" @click="full = !full">
-            {{ full ? "Вернуться к превью" : "Плеер Яндекса" }}
+      <div v-if="selected" class="w-[900px] !max-w-[90vw] rounded-xl bg-[var(--surface-2)] p-4">
+        <q-spinner v-if="loading" />
+        <ClipVideo v-else-if="source" :key="source.url" class="max-h-[70vh] w-full" :source="source"
+          @ready="player.isPlaying && player.toggle()" @failed="unavailable" />
+        <div class="mt-3 flex items-center gap-4">
+          <span class="min-w-0 flex-1 truncate">{{ selected.title }} {{ message }}</span>
+          <button v-if="trackId && source && !preview" class="text-[color:var(--accent)]" @click="showLyrics">Текст</button>
+          <button @click="api.openExternal('https://music.yandex.ru/clip/' + encodeURIComponent(selected.clipId))">
+            Яндекс Музыка
           </button>
-          <button @click="openClip(selected)">Открыть клип в Яндекс Музыке</button>
-          <button v-close-popup>Закрыть</button>
+          <button v-close-popup aria-label="Закрыть"><Icon name="ph:x" :size="18" /></button>
         </div>
       </div>
     </q-dialog>
   </section>
 </template>
+
+<style scoped>
+.clip-rail { display: grid; grid-auto-flow: column; grid-auto-columns: min(224px, 78%); gap: 16px; overflow-x: auto; padding-bottom: 8px; }
+.poster { display: block; position: relative; overflow: hidden; aspect-ratio: 16/9; border-radius: var(--radius-card); background: var(--surface); }
+.poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+</style>
