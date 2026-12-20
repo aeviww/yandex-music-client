@@ -303,6 +303,7 @@
           </template>
 
           <!-- Concerts -->
+          <ArtistClips :id="artist.id" />
           <template v-if="concerts.length">
             <div
               class="flex items-end justify-between mt-[34px] mx-0 mb-[12px] gap-[12px]"
@@ -481,6 +482,7 @@
 </template>
 
 <script setup lang="ts">
+import ArtistClips from "@/components/ArtistClips.vue";
 import SortMenu from "@/components/common/SortMenu.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";

@@ -80,6 +80,7 @@ pub fn run() {
             oauth::oauth_cancel,
             commands::get_wave,
             commands::get_wheel,
+            commands::music_section,
             commands::get_artist,
             commands::get_artist_tracks,
             commands::get_artist_concerts,

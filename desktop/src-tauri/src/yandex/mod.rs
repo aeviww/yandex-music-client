@@ -61,7 +61,7 @@ impl Yandex {
         format!("OAuth {}", self.token)
     }
 
-    async fn get_result(&self, path: &str) -> Result<serde_json::Value, String> {
+    pub(crate) async fn get_result(&self, path: &str) -> Result<serde_json::Value, String> {
         let resp = self
             .http
             .get(format!("{BASE}{path}"))

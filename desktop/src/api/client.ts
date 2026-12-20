@@ -67,6 +67,8 @@ async function call<T>(
 }
 
 export const api = {
+  section: <T>(section: string, id = "") =>
+    call<T>("music_section", { section, id }),
   restore: (legacy: string | null) => call<boolean>("auth_restore", { legacy }),
   geniusRestore: (legacy: string | null) => call<string | null>("genius_restore", { legacy }),
   geniusSave: (token: string) => call<void>("genius_save", { token }),
