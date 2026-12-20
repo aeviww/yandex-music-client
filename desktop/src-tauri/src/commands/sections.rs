@@ -15,6 +15,7 @@ pub async fn music_section(
     let path = match section.as_str() {
         "clips" => format!("/artists/{id}/blocks/artist-clips"),
         "donations" => format!("/artists/{id}/blocks/artist-donation"),
+        "similarArtists" => format!("/artists/{id}/similar"),
         _ => return Err("Неизвестный раздел".into()),
     };
     client.get_result(&path).await

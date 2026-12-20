@@ -308,6 +308,7 @@
 
           <!-- Concerts -->
           <ArtistClips :id="artist.id" />
+          <SimilarArtists :id="artist.id" />
           <template v-if="concerts.length">
             <div
               class="flex items-end justify-between mt-[34px] mx-0 mb-[12px] gap-[12px]"
@@ -486,6 +487,7 @@
 </template>
 
 <script setup lang="ts">
+import SimilarArtists from "@/components/SimilarArtists.vue";
 import ArtistSupport from "@/components/ArtistSupport.vue";
 import ArtistClips from "@/components/ArtistClips.vue";
 import SortMenu from "@/components/common/SortMenu.vue";
