@@ -64,6 +64,7 @@
       </div>
 
       <div class="flex items-center justify-end gap-[2px]">
+        <ArtworkStatus v-if="!clipSource && s.backdrop === 'cover' && !!coverUrl" />
         <button v-if="player.current && !player.current.id.startsWith('local:')" data-no-drag
           class="mr-2 flex items-center gap-1 rounded-lg px-2 py-1 text-xs hover:bg-white/10"
           :aria-pressed="!!clipSource" :disabled="clipBusy" @click="toggleClip">
@@ -511,6 +512,7 @@
 </template>
 
 <script setup lang="ts">
+import ArtworkStatus from "./ArtworkStatus.vue";
 import AnimatedArtwork from "./AnimatedArtwork.vue";
 import ClipVideo from "@/components/player/ClipVideo.vue";
 import { useLyricsVideo } from "@/lib/useLyricsVideo";

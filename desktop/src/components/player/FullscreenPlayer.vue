@@ -9,6 +9,7 @@
 
       <div class="relative z-[4] flex items-center justify-end gap-[12px] px-[14px] py-[10px]">
         <div class="self-stretch flex-1 min-h-[36px] [-webkit-app-region:drag]" @mousedown="onDrag" @dblclick="toggleNative" />
+        <ArtworkStatus v-if="coverUrl" />
         <div class="flex items-center gap-[6px]">
           <button class="flex w-[30px] h-[30px] items-center justify-center rounded-[calc(var(--radius)*3)] text-[color:var(--fg-faint)] cursor-pointer select-none transition-[background,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] p-0 border-0 appearance-none" @click="openLyrics">
             <Icon name="ph:microphone-stage" :size="18" />
@@ -211,6 +212,7 @@
 </template>
 
 <script setup lang="ts">
+import ArtworkStatus from "./ArtworkStatus.vue";
 import AnimatedArtwork from "./AnimatedArtwork.vue";
 import SaveQueueButton from "@/components/player/SaveQueueButton.vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
