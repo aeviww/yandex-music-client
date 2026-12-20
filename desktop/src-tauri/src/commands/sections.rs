@@ -39,3 +39,16 @@ pub async fn set_music_pin(
 ) -> Result<(), String> {
     Yandex::new(&state.session()?.token).set_pin(&kind, &id, pinned).await
 }
+
+#[tauri::command]
+pub async fn pinned_tracks(
+    uid: i64,
+    change: Option<(String, String, bool)>,
+    state: State<'_, AppState>,
+) -> Result<Vec<crate::yandex::TrackDto>, String> {
+    let session = state.session()?;
+    if session.uid != uid {
+        return Err("Аккаунт изменился".into());
+    }
+    Yandex::new(&session.token).pinned_tracks(uid, change).await
+}

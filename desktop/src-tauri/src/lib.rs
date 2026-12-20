@@ -83,6 +83,7 @@ pub fn run() {
             commands::music_section,
             commands::set_music_pin,
             commands::device_queue,
+            commands::pinned_tracks,
             commands::get_artist,
             commands::get_artist_tracks,
             commands::get_artist_concerts,

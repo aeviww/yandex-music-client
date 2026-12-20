@@ -173,7 +173,7 @@ impl Yandex {
         self.commit_change(uid, kind, revision, diff).await
     }
 
-    async fn commit_change(
+    pub(super) async fn commit_change(
         &self,
         uid: i64,
         kind: i64,
