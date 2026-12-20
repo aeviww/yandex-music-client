@@ -268,6 +268,7 @@
           <p v-if="artist.labels?.length" class="mt-3 text-sm text-[color:var(--fg-dim)]">
             Лейблы релизов: {{ artist.labels.join(", ") }}
           </p>
+          <ArtistSupport :id="artist.id" />
           <template v-if="popular.length">
             <div
               class="flex items-end justify-between mt-[34px] mx-0 mb-[12px] gap-[12px]"
@@ -485,6 +486,7 @@
 </template>
 
 <script setup lang="ts">
+import ArtistSupport from "@/components/ArtistSupport.vue";
 import ArtistClips from "@/components/ArtistClips.vue";
 import SortMenu from "@/components/common/SortMenu.vue";
 import { computed, onMounted, ref, watch } from "vue";
