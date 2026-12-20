@@ -11,6 +11,14 @@
           </button>
         </div>
 
+        <div class="flex items-center gap-4 mt-5">
+          <router-link to="/liked" class="flex items-center gap-2 text-[color:var(--accent)]">
+            <Icon name="ph:heart-fill" /> Мне нравится
+          </router-link>
+          <input v-model="filter" type="search" placeholder="Найти плейлист или альбом" aria-label="Поиск в коллекции"
+            class="flex-1 min-w-0 rounded-full bg-[var(--surface)] px-4 py-2" />
+        </div>
+        <p v-if="filter && !ordered.length && !likedAlbums.length" class="mt-5">Ничего не найдено</p>
         <div v-if="loading" class="mt-10">
           <q-spinner size="24px" color="primary" />
         </div>
@@ -211,7 +219,7 @@
           </div>
 
           <div
-            v-if="!playlists.length && !likedAlbums.length"
+            v-if="!filter && !playlists.length && !likedAlbums.length"
             class="p-4 text-[color:var(--fg-dim)] text-[calc(13px*var(--text-scale,1))]"
           >
             Плейлистов нет
@@ -330,7 +338,11 @@ const player = usePlayerStore();
 const playlists = ref<Playlist[]>([]);
 const loading = ref(false);
 
-const likedAlbums = computed(() => library.sortedLikedAlbums);
+const filter = ref("");
+function matches(item: { title: string }) {
+  return item.title.toLowerCase().includes(filter.value.trim().toLowerCase());
+}
+const likedAlbums = computed(() => library.sortedLikedAlbums.filter(matches));
 
 const showHidden = ref(false);
 
@@ -343,7 +355,7 @@ const sorted = computed(() => {
 });
 
 const ordered = computed(() =>
-  sorted.value.filter((pl) => !library.isHidden(pl.kind)),
+  sorted.value.filter((pl) => !library.isHidden(pl.kind) && matches(pl)),
 );
 
 const hiddenOrdered = computed(() =>
