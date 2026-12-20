@@ -127,7 +127,13 @@
             >
           </div>
           <SetupExtras v-if="d.step === 7" class="extras"/>
-          <div v-if="d.step === 8" class="panel review">
+          <div v-if="d.step === 8" class="panel">
+            <SettingToggle v-model="d.syncQueue" label="Очередь и текущий трек"
+              description="Открой коллекцию на другом устройстве, чтобы продолжить с того же трека." />
+            <SettingToggle v-model="d.syncPins" label="Закреплённые треки"
+              description="Для обмена между устройствами Mashiro создаст приватный плейлист в Яндекс Музыке при первом закреплении." />
+          </div>
+          <div v-if="d.step === 9" class="panel review">
             <button @click="go(7)">Прочее<b>Изменить</b></button>
             <button @click="go(5)">Поведение<b>Изменить</b></button>
             <button @click="go(3)">Оформление<b>Изменить</b></button>
@@ -179,16 +185,18 @@
       <button
         class="primary"
         :disabled="saving"
-        @click="d.step === 8 ? apply() : go(d.step + 1)"
+        @click="d.step === 9 ? apply() : go(d.step + 1)"
       >
-        {{ d.step === 8 ? "Готово" : "Далее" }}
-        <Icon :name="d.step === 8 ? 'ph:check' : 'ph:arrow-right'" />
+        {{ d.step === 9 ? "Готово" : "Далее" }}
+        <Icon :name="d.step === 9 ? 'ph:check' : 'ph:arrow-right'" />
       </button>
     </footer>
   </div>
 </template>
 
 <script setup lang="ts">
+import SettingToggle from "@/components/settings/SettingToggle.vue";
+import { syncPins, syncQueue } from "@/lib/syncSettings";
 import { reactive, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import WindowControls from "./window/WindowControls.vue";
@@ -226,6 +234,7 @@ const steps = [
   "Поведение",
   "Аналитика",
   "Прочее",
+  "Синхронизация",
   "Итог",
 ]
   .map((label, i) => ({ label, i }))
@@ -240,6 +249,7 @@ const titles = [
   "Поведение",
   "Аналитика",
   "Прочее",
+  "Синхронизация",
   "Всё готово",
 ];
 const descriptions = [
@@ -251,6 +261,7 @@ const descriptions = [
   "",
   analyticsMotivation,
   "",
+  "Выбери, что сохранять в Яндекс Музыке. Изменить выбор можно в настройках поведения.",
   "",
 ];
 const services = [
@@ -348,6 +359,8 @@ async function apply() {
   saving.value = true;
   try {
     await finish(d);
+    syncQueue.value = d.syncQueue;
+    syncPins.value = d.syncPins;
   } catch {
     error.value = "Не удалось сохранить настройки. Попробуй ещё раз.";
   } finally {

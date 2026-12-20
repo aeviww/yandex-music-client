@@ -1,3 +1,4 @@
+import { syncPins, syncQueue } from "./syncSettings";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { reactive, ref } from "vue";
@@ -83,6 +84,8 @@ function current() {
   });
   return {
     step: 0,
+    syncQueue: syncQueue.value,
+    syncPins: syncPins.value,
     mode: settings.mode,
     analyticsConsent: settings.analyticsConsent,
     token: share.server === defaults.share ? "" : share.token,
