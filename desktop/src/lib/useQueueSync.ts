@@ -1,11 +1,9 @@
-import { ref, watch } from "vue";
+import { watch } from "vue";
 import { useAuthStore } from "@/stores/auth";
 import { usePlayerStore } from "@/stores/player";
 import { api } from "@/api/client";
 import { syncQueue } from "./syncSettings";
 import { queueSnapshot } from "./queueSnapshot";
-
-export const queueError = ref(false);
 
 export function useQueueSync() {
   const auth = useAuthStore();
@@ -37,8 +35,7 @@ export function useQueueSync() {
           });
           previous = { uid, key, id: typeof result === "string" ? result : result.id };
         }
-        queueError.value = false;
-      }).catch(() => { queueError.value = true; });
+      }).catch(error => console.warn("Не удалось сохранить очередь", error));
     }, 900);
     cleanup(() => {
       active = false;

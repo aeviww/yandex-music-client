@@ -2,41 +2,8 @@
   <q-page class="flex flex-col h-[calc(100dvh_-_var(--header-space)_-_var(--player-height)_-_1px)] !min-h-0 !p-0 !overflow-hidden">
     <q-scroll-area class="flex-auto min-h-0" :content-style="{ width: '100%' }" :content-active-style="{ width: '100%' }">
       <div class="pt-[var(--page-top-gap)] px-[var(--page-padding,40px)] pb-[46px]">
-        <div class="flex items-center flex-nowrap gap-[12px]">
-          <div class="text-[length:var(--page-title)] font-semibold tracking-[-0.045em] leading-[1.12]">Коллекция</div>
-          <div class="min-w-0 flex-1" />
-          <button class="inline-flex h-8 items-center justify-center px-4 py-0 border-0 rounded-[var(--radius-control)] !bg-[var(--accent)] text-[color:var(--on-accent)] cursor-pointer text-[calc(12px*var(--text-scale,1))] font-medium gap-[7px] select-none transition-opacity duration-200 ease-out hover:opacity-[0.85] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none" type="button" @click="createPlaylist">
-            <Icon name="ph:plus" :size="15" />
-            <span>Новый плейлист</span>
-          </button>
-        </div>
-
-        <div class="mt-6 flex flex-wrap items-center gap-3 border-b border-[var(--line)] pb-3">
-          <nav class="flex items-center gap-1" aria-label="Раздел коллекции">
-            <button v-for="tab in tabs" :key="tab.key" :aria-pressed="view === tab.key"
-              class="rounded-[var(--radius-control)] px-3 py-2 text-[13px] font-medium"
-              :class="view === tab.key ? 'bg-[var(--surface-2)] text-[color:var(--fg)]' : 'text-[color:var(--fg-dim)] hover:bg-[var(--hover)]'"
-              @click="view = tab.key; filter = ''">{{ tab.title }}</button>
-            <button class="flex items-center gap-1 rounded-lg px-3 py-2 text-[13px] hover:bg-[var(--hover)]">
-              Оценки <Icon name="ph:caret-down" :size="12" />
-              <q-menu class="p-2">
-                <div v-for="group in ratings" :key="group.name" class="mb-1">
-                  <div class="px-3 pb-1 pt-2 text-xs text-[color:var(--fg-dim)]">{{ group.name }}</div>
-                  <router-link v-for="(path, i) in group.paths" :key="path" v-close-popup
-                    class="block rounded-md px-3 py-2 hover:bg-[var(--hover)]" :to="path">
-                    {{ ['Треки', 'Альбомы', 'Артисты'][i] }}
-                  </router-link>
-                </div>
-              </q-menu>
-            </button>
-          </nav>
-          <label class="ml-auto flex h-9 w-56 max-w-full items-center gap-2 rounded-[var(--radius-control)] bg-[var(--surface)] px-3 focus-within:ring-1 focus-within:ring-[var(--accent)]">
-            <Icon name="ph:magnifying-glass" :size="16" />
-            <input v-model="filter" type="search" :placeholder="view === 'albums' ? 'Найти альбом' : 'Найти плейлист'"
-              aria-label="Поиск в коллекции" class="min-w-0 flex-1 !border-0 !bg-transparent !p-0 text-[13px] !outline-none" />
-          </label>
-        </div>
-        <DeviceQueues v-if="syncQueue" />
+        <CollectionToolbar v-model:view="view" v-model:filter="filter"
+          :playlists="visiblePlaylists.length" :albums="library.sortedLikedAlbums.length" @create="createPlaylist" />
         <p v-if="filter && !ordered.length && !likedAlbums.length" class="mt-5">Ничего не найдено</p>
         <div v-if="loading" class="mt-10">
           <q-spinner size="24px" color="primary" />
@@ -338,8 +305,7 @@
 </template>
 
 <script setup lang="ts">
-import { syncQueue } from "@/lib/syncSettings";
-import DeviceQueues from "@/components/DeviceQueues.vue";
+import CollectionToolbar from "@/components/CollectionToolbar.vue";
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { api } from "@/api/client";
@@ -359,15 +325,7 @@ const player = usePlayerStore();
 const playlists = ref<Playlist[]>([]);
 const loading = ref(false);
 
-const tabs = [
-  { key: "playlists", title: "Плейлисты" },
-  { key: "albums", title: "Альбомы" },
-] as const;
 const view = ref<"playlists" | "albums">("playlists");
-const ratings = [
-  { name: "Мне нравится", paths: ["/liked", "/favorites/albums", "/favorites/artists"] },
-  { name: "Не нравится", paths: ["/disliked/tracks", "/disliked/albums", "/disliked/artists"] },
-];
 const filter = ref("");
 function matches(item: { title: string }) {
   return item.title.toLowerCase().includes(filter.value.trim().toLowerCase());
@@ -384,8 +342,9 @@ const sorted = computed(() => {
   return [...playlists.value].sort((a, b) => rank(a.kind) - rank(b.kind));
 });
 
+const visiblePlaylists = computed(() => sorted.value.filter(pl => !library.isHidden(pl.kind)));
 const ordered = computed(() =>
-  view.value === "playlists" ? sorted.value.filter((pl) => !library.isHidden(pl.kind) && matches(pl)) : [],
+  view.value === "playlists" ? visiblePlaylists.value.filter(matches) : [],
 );
 
 const hiddenOrdered = computed(() =>
