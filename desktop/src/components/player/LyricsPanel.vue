@@ -8,9 +8,8 @@
         : 'z-[2500]'
     "
   >
-    <ClipVideo v-if="clipSource" class="pointer-events-none absolute inset-0 z-[-3] h-full w-full object-cover opacity-75"
-      :source="clipSource" :time="player.progress" :playing="player.isPlaying" @failed="failed" />
-    <AnimatedArtwork v-else-if="s.backdrop === 'cover'" :key="player.current?.id" :cover="coverUrl" lyrics />
+    <AnimatedArtwork v-if="s.backdrop === 'cover' || lyricsClip?.track === player.current?.id"
+      ref="backdrop" :key="player.current?.id" :cover="coverUrl" lyrics />
     <div
       v-else-if="s.backdrop === 'gradient'"
       class="absolute z-[-3] inset-0 opacity-[var(--lyrics-bg-opacity)] [background:radial-gradient(120%_90%_at_12%_0%,color-mix(in_srgb,var(--accent)_55%,transparent),transparent_62%),radial-gradient(110%_80%_at_100%_100%,color-mix(in_srgb,var(--accent)_32%,transparent),transparent_58%)]"
@@ -64,13 +63,7 @@
       </div>
 
       <div class="flex items-center justify-end gap-[2px]">
-        <ArtworkStatus v-if="!clipSource && s.backdrop === 'cover' && !!coverUrl" />
-        <button v-if="player.current && !player.current.id.startsWith('local:')" data-no-drag
-          class="mr-2 flex items-center gap-1 rounded-lg px-2 py-1 text-xs hover:bg-white/10"
-          :aria-pressed="!!clipSource" :disabled="clipBusy" @click="toggleClip">
-          <Icon name="ph:video-camera" :size="16" />
-          {{ clipBusy ? "Загрузка…" : clipSource ? "Обложка" : clipMessage || "Клип" }}
-        </button>
+        <DisableClip v-if="clipSource" @click="backdrop?.disableClip()" />
         <div v-if="synced && clipSource" data-no-drag class="mr-2 flex items-center gap-1 text-xs tabular-nums">
           <button class="p-2" aria-label="Текст раньше" @click="player.setLyricsDelay(player.lyricsDelay - 100)">−</button>
           <button title="Сбросить сдвиг" @click="player.setLyricsDelay(0)">{{ (player.lyricsDelay / 1000).toFixed(1) }} с</button>
@@ -512,10 +505,9 @@
 </template>
 
 <script setup lang="ts">
-import ArtworkStatus from "./ArtworkStatus.vue";
+import DisableClip from "./DisableClip.vue";
 import AnimatedArtwork from "./AnimatedArtwork.vue";
-import ClipVideo from "@/components/player/ClipVideo.vue";
-import { useLyricsVideo } from "@/lib/useLyricsVideo";
+import { lyricsClip } from "@/lib/clips";
 import PanelTransition from "@/components/common/PanelTransition.vue";
 import { lyricTime, seekTime } from "@/lib/lyricsTiming";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
@@ -541,7 +533,8 @@ type Credit = { id: number; name: string; role: string; image: string };
 
 
 const player = usePlayerStore();
-const { source: clipSource, busy: clipBusy, message: clipMessage, failed, toggle: toggleClip } = useLyricsVideo();
+const backdrop = ref<InstanceType<typeof AnimatedArtwork>>();
+const clipSource = computed(() => backdrop.value?.source);
 const router = useRouter();
 const route = useRoute();
 const ui = useUiStore();

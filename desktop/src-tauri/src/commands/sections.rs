@@ -14,10 +14,19 @@ pub async fn music_section(
     let id = urlencode(&id);
     let path = match section.as_str() {
         "clipStream" => return super::clips::stream(&id).await,
-        "trackClips" => {
+        "trackClips" | "trackBackground" => {
             let tracks = client
                 .get_result(&format!("/tracks?track-ids={id}"))
                 .await?;
+            if section == "trackBackground" {
+                let track = &tracks[0];
+                if let Some(url) = track["backgroundVideoUri"].as_str()
+                    .or_else(|| track["albums"][0]["backgroundVideoUrl"].as_str())
+                    .filter(|url| !url.is_empty())
+                {
+                    return Ok(serde_json::json!({ "video": url }));
+                }
+            }
             let ids = tracks[0]["clipIds"]
                 .as_array()
                 .into_iter()

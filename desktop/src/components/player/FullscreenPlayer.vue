@@ -4,12 +4,12 @@
       v-if="player.fullscreen && player.current"
       class="fixed inset-0 z-[2600] flex flex-col overflow-hidden isolate bg-[#080808] text-[color:#fff]"
     >
-      <AnimatedArtwork :key="player.current.id" :cover="coverUrl" />
+      <AnimatedArtwork ref="backdrop" :key="player.current.id" :cover="coverUrl" />
       <div class="absolute inset-0 [background:radial-gradient(circle_at_50%_20%,rgba(0,0,0,0.15),rgba(0,0,0,0.8)),rgba(8,8,8,0.45)]" />
 
       <div class="relative z-[4] flex items-center justify-end gap-[12px] px-[14px] py-[10px]">
         <div class="self-stretch flex-1 min-h-[36px] [-webkit-app-region:drag]" @mousedown="onDrag" @dblclick="toggleNative" />
-        <ArtworkStatus v-if="coverUrl" />
+        <DisableClip v-if="backdrop?.source" @click="backdrop.disableClip()" />
         <div class="flex items-center gap-[6px]">
           <button class="flex w-[30px] h-[30px] items-center justify-center rounded-[calc(var(--radius)*3)] text-[color:var(--fg-faint)] cursor-pointer select-none transition-[background,color] duration-[120ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] p-0 border-0 appearance-none" @click="openLyrics">
             <Icon name="ph:microphone-stage" :size="18" />
@@ -212,7 +212,7 @@
 </template>
 
 <script setup lang="ts">
-import ArtworkStatus from "./ArtworkStatus.vue";
+import DisableClip from "./DisableClip.vue";
 import AnimatedArtwork from "./AnimatedArtwork.vue";
 import SaveQueueButton from "@/components/player/SaveQueueButton.vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
@@ -230,6 +230,7 @@ import { useLibraryStore } from "@/stores/library";
 import { usePlayerStore } from "@/stores/player/index";
 
 const player = usePlayerStore();
+const backdrop = ref<InstanceType<typeof AnimatedArtwork>>();
 const library = useLibraryStore();
 const route = useRoute();
 

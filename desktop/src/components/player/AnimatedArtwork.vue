@@ -1,39 +1,21 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
 import { usePlayerStore } from "@/stores/player";
-import { animatedArtwork } from "@/lib/motion";
-import { api } from "@/api/client";
+import { useLyricsVideo } from "@/lib/useLyricsVideo";
+import ClipVideo from "./ClipVideo.vue";
 
 defineProps<{ cover: string; lyrics?: boolean }>();
 const player = usePlayerStore();
-const extra = ref("");
-const failed = ref(false);
-const playing = computed(() => animatedArtwork.value && player.isPlaying);
-const video = computed(() => {
-  const uri = player.current?.video_url || extra.value;
-  if (!uri || failed.value || !playing.value || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return "";
-  return "https://" + uri.replace(/^(https?:)?\/\//, "");
-});
-
-watch(() => animatedArtwork.value && player.current?.id, async (id, _, cleanup) => {
-  extra.value = "";
-  failed.value = false;
-  if (!id || player.current?.video_url || !/^\d+$/.test(id)) return;
-  let active = true;
-  cleanup(() => { active = false; });
-  try {
-    const track = await api.track(id);
-    if (active) extra.value = track.video_url || "";
-  } catch {
-    // Оставляем обложку из очереди при недоступности каталога.
-  }
-}, { immediate: true });
+const { video, source, moving, broken, failed, disableClip } = useLyricsVideo();
+defineExpose({ source, disableClip });
 </script>
 
 <template>
   <div class="artwork" aria-hidden="true" :class="{ lyrics }">
-    <video v-if="video" :key="video" :src="video" :poster="cover" autoplay muted loop playsinline @error="failed = true" />
-    <img v-else-if="cover" :src="cover" :class="{ moving: playing }" alt="" decoding="async" />
+    <ClipVideo v-if="source" :key="source.url" :source="source" :time="player.progress"
+      :playing="player.isPlaying" @failed="failed" />
+    <video v-else-if="video && player.isPlaying" :key="video" :src="video" :poster="cover"
+      autoplay muted loop playsinline @error="broken = true" />
+    <img v-else-if="cover" :src="cover" :class="{ moving: moving && player.isPlaying }" alt="" decoding="async" />
   </div>
 </template>
 

@@ -144,7 +144,7 @@
         </SettingsRow>
 
         <SettingToggle v-model="animatedArtwork" label="Анимированные обложки"
-          description="Движущийся фон в полноэкранном плеере и в тексте песни с фоном «Обложка»." />
+          description="На фоне появится видеообложка или клип трека. В тексте песни выбери фон «Обложка»." />
 
         <SettingSlider
           label="Размытие фона"
