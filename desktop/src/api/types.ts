@@ -179,6 +179,7 @@ export interface ArtistLink {
 }
 
 export interface ArtistPage {
+  labels?: string[];
   id: string;
   name: string;
   cover_url: string | null;

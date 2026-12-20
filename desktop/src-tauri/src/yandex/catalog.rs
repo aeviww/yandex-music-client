@@ -368,7 +368,19 @@ impl Yandex {
             }
         }
 
+        let mut labels = Vec::new();
+        for album in result["albums"].as_array().into_iter().flatten() {
+            for label in album["labels"].as_array().into_iter().flatten() {
+                if let Some(name) = label.as_str().or_else(|| label["name"].as_str()) {
+                    if !labels.iter().any(|v| v == name) {
+                        labels.push(name.to_owned());
+                    }
+                }
+            }
+        }
+
         Ok(ArtistPageDto {
+            labels,
             id: artist_id.to_string(),
             name,
             cover_url: img(cover.as_deref(), "400x400"),

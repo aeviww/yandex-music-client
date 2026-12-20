@@ -265,6 +265,9 @@
             {{ artist.description }}
           </p>
 
+          <p v-if="artist.labels?.length" class="mt-3 text-sm text-[color:var(--fg-dim)]">
+            Лейблы релизов: {{ artist.labels.join(", ") }}
+          </p>
           <template v-if="popular.length">
             <div
               class="flex items-end justify-between mt-[34px] mx-0 mb-[12px] gap-[12px]"

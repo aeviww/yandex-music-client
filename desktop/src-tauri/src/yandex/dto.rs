@@ -144,6 +144,7 @@ pub struct ArtistLinkDto {
 
 #[derive(Serialize)]
 pub struct ArtistPageDto {
+    pub labels: Vec<String>,
     pub id: String,
     pub name: String,
     pub cover_url: Option<String>,
