@@ -16,6 +16,8 @@ pub async fn music_section(
         "clips" => format!("/artists/{id}/blocks/artist-clips"),
         "donations" => format!("/artists/{id}/blocks/artist-donation"),
         "similarArtists" => format!("/artists/{id}/similar"),
+        "likedArtists" => format!("/users/{}/likes/artists", session.uid),
+        "likedAlbums" => format!("/users/{}/likes/albums", session.uid),
         _ => return Err("Неизвестный раздел".into()),
     };
     client.get_result(&path).await

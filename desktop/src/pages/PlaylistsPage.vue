@@ -11,10 +11,12 @@
           </button>
         </div>
 
+        <nav class="mt-5 flex gap-4 text-sm">
+          <router-link to="/liked">Любимые треки</router-link>
+          <router-link to="/favorites/albums">Любимые альбомы</router-link>
+          <router-link to="/favorites/artists">Любимые артисты</router-link>
+        </nav>
         <div class="flex items-center gap-4 mt-5">
-          <router-link to="/liked" class="flex items-center gap-2 text-[color:var(--accent)]">
-            <Icon name="ph:heart-fill" /> Мне нравится
-          </router-link>
           <input v-model="filter" type="search" placeholder="Найти плейлист или альбом" aria-label="Поиск в коллекции"
             class="flex-1 min-w-0 rounded-full bg-[var(--surface)] px-4 py-2" />
         </div>
