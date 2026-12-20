@@ -11,23 +11,32 @@
           </button>
         </div>
 
-        <DeviceQueues v-if="syncQueue" />
-        <PinnedTracks />
-        <nav class="mt-5 flex gap-4 text-sm">
-          <router-link to="/liked">Любимые треки</router-link>
-          <router-link to="/favorites/albums">Любимые альбомы</router-link>
-          <router-link to="/favorites/artists">Любимые артисты</router-link>
-        </nav>
-        <nav class="mt-2 flex gap-4 text-sm">
-          <span class="opacity-60">Не нравится</span>
-          <router-link to="/disliked/tracks">Треки</router-link>
-          <router-link to="/disliked/albums">Альбомы</router-link>
-          <router-link to="/disliked/artists">Артисты</router-link>
-        </nav>
-        <div class="flex items-center gap-4 mt-5">
-          <input v-model="filter" type="search" placeholder="Найти плейлист или альбом" aria-label="Поиск в коллекции"
-            class="flex-1 min-w-0 rounded-full bg-[var(--surface)] px-4 py-2" />
+        <div class="mt-6 flex items-center gap-3 border-b border-[var(--line)] pb-3">
+          <nav class="flex items-center gap-1" aria-label="Раздел коллекции">
+            <button v-for="tab in tabs" :key="tab.key" :aria-pressed="view === tab.key"
+              class="rounded-[var(--radius-control)] px-3 py-2 text-[13px] font-medium"
+              :class="view === tab.key ? 'bg-[var(--surface-2)] text-[color:var(--fg)]' : 'text-[color:var(--fg-dim)] hover:bg-[var(--hover)]'"
+              @click="view = tab.key; filter = ''">{{ tab.title }}</button>
+            <button class="flex items-center gap-1 rounded-lg px-3 py-2 text-[13px] hover:bg-[var(--hover)]">
+              Оценки <Icon name="ph:caret-down" :size="12" />
+              <q-menu class="p-2">
+                <div v-for="group in ratings" :key="group.name" class="mb-1">
+                  <div class="px-3 pb-1 pt-2 text-xs text-[color:var(--fg-dim)]">{{ group.name }}</div>
+                  <router-link v-for="(path, i) in group.paths" :key="path" v-close-popup
+                    class="block rounded-md px-3 py-2 hover:bg-[var(--hover)]" :to="path">
+                    {{ ['Треки', 'Альбомы', 'Артисты'][i] }}
+                  </router-link>
+                </div>
+              </q-menu>
+            </button>
+          </nav>
+          <label class="ml-auto flex h-9 w-56 max-w-full items-center gap-2 rounded-[var(--radius-control)] bg-[var(--surface)] px-3 focus-within:ring-1 focus-within:ring-[var(--accent)]">
+            <Icon name="ph:magnifying-glass" :size="16" />
+            <input v-model="filter" type="search" :placeholder="view === 'albums' ? 'Найти альбом' : 'Найти плейлист'"
+              aria-label="Поиск в коллекции" class="min-w-0 flex-1 !border-0 !bg-transparent !p-0 text-[13px] !outline-none" />
+          </label>
         </div>
+        <DeviceQueues v-if="syncQueue" />
         <p v-if="filter && !ordered.length && !likedAlbums.length" class="mt-5">Ничего не найдено</p>
         <div v-if="loading" class="mt-10">
           <q-spinner size="24px" color="primary" />
@@ -229,14 +238,14 @@
           </div>
 
           <div
-            v-if="!filter && !playlists.length && !likedAlbums.length"
+            v-if="!filter && !ordered.length && !likedAlbums.length"
             class="p-4 text-[color:var(--fg-dim)] text-[calc(13px*var(--text-scale,1))]"
           >
-            Плейлистов нет
+            {{ view === "albums" ? "Пока нет сохранённых альбомов" : "Плейлистов нет" }}
           </div>
         </div>
 
-        <template v-if="hiddenOrdered.length">
+        <template v-if="view === 'playlists' && !filter && hiddenOrdered.length">
           <div class="flex items-center flex-nowrap mt-10">
             <div class="min-w-0 flex-1 text-[length:var(--section-title)] font-semibold tracking-[-0.035em]">Скрытые</div>
             <button type="button" class="inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] py-0 border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none" @click="showHidden = !showHidden">
@@ -329,7 +338,6 @@
 </template>
 
 <script setup lang="ts">
-import PinnedTracks from "@/components/PinnedTracks.vue";
 import { syncQueue } from "@/lib/syncSettings";
 import DeviceQueues from "@/components/DeviceQueues.vue";
 import { computed, onMounted, ref } from "vue";
@@ -351,11 +359,20 @@ const player = usePlayerStore();
 const playlists = ref<Playlist[]>([]);
 const loading = ref(false);
 
+const tabs = [
+  { key: "playlists", title: "Плейлисты" },
+  { key: "albums", title: "Альбомы" },
+] as const;
+const view = ref<"playlists" | "albums">("playlists");
+const ratings = [
+  { name: "Мне нравится", paths: ["/liked", "/favorites/albums", "/favorites/artists"] },
+  { name: "Не нравится", paths: ["/disliked/tracks", "/disliked/albums", "/disliked/artists"] },
+];
 const filter = ref("");
 function matches(item: { title: string }) {
   return item.title.toLowerCase().includes(filter.value.trim().toLowerCase());
 }
-const likedAlbums = computed(() => library.sortedLikedAlbums.filter(matches));
+const likedAlbums = computed(() => view.value === "albums" ? library.sortedLikedAlbums.filter(matches) : []);
 
 const showHidden = ref(false);
 
@@ -368,7 +385,7 @@ const sorted = computed(() => {
 });
 
 const ordered = computed(() =>
-  sorted.value.filter((pl) => !library.isHidden(pl.kind) && matches(pl)),
+  view.value === "playlists" ? sorted.value.filter((pl) => !library.isHidden(pl.kind) && matches(pl)) : [],
 );
 
 const hiddenOrdered = computed(() =>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onMounted, onUnmounted } from "vue";
 import { useMusicPins, type MusicPin } from "@/stores/musicPins";
 import { useTrackPins } from "@/stores/trackPins";
 import { usePlayerStore } from "@/stores/player";
@@ -8,6 +8,13 @@ const props = defineProps<{ pin?: MusicPin }>();
 const store = useMusicPins();
 const tracks = useTrackPins();
 const player = usePlayerStore();
+function reloadPins() {
+  if (!props.pin) void tracks.refresh();
+}
+onMounted(() => {
+  if (!props.pin) window.addEventListener("focus", reloadPins);
+});
+onUnmounted(() => window.removeEventListener("focus", reloadPins));
 const active = computed(() => !!props.pin && store.has(props.pin.id));
 const label = computed(() => active.value ? "Открепить" : "Закрепить в боковой панели");
 </script>
