@@ -270,6 +270,7 @@
             Лейблы релизов: {{ artist.labels.join(", ") }}
           </p>
           <ArtistSupport :id="artist.id" />
+          <ArtistClips :id="artist.id" :initial="artist.clips" />
           <template v-if="popular.length">
             <div
               class="flex items-end justify-between mt-[34px] mx-0 mb-[12px] gap-[12px]"
@@ -307,7 +308,6 @@
             </LazyTracks>
           </template>
 
-          <ArtistClips :id="artist.id" />
           <SimilarArtists :id="artist.id" />
           <template v-if="concerts.length">
             <div

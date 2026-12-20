@@ -379,7 +379,9 @@ impl Yandex {
             }
         }
 
+        let clips = result["clips"].as_array().cloned().unwrap_or_default();
         Ok(ArtistPageDto {
+            clips,
             labels,
             id: artist_id.to_string(),
             name,

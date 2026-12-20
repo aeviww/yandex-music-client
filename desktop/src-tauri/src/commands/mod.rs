@@ -9,6 +9,7 @@ mod playback;
 mod radio;
 mod queues;
 pub use queues::*;
+mod clips;
 mod sections;
 mod share;
 mod system;

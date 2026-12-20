@@ -180,6 +180,7 @@ export interface ArtistLink {
 }
 
 export interface ArtistPage {
+  clips?: import("@/lib/clips").Clip[];
   labels?: string[];
   id: string;
   name: string;
