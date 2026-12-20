@@ -8,6 +8,7 @@ const library = useLibraryStore();
 const visible = ref(false);
 function reveal(entry: IntersectionObserverEntry) {
   if (entry.isIntersecting) visible.value = true;
+  return !entry.isIntersecting;
 }
 watch(() => visible.value && library.playlists.length, ready => {
   if (ready) void library.loadMembership();
