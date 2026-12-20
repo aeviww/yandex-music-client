@@ -7,6 +7,8 @@ mod lyrics;
 mod local;
 mod playback;
 mod radio;
+mod queues;
+pub use queues::*;
 mod sections;
 mod share;
 mod system;

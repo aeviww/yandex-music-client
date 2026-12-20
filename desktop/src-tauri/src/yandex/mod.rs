@@ -33,7 +33,7 @@ use std::sync::OnceLock;
 use std::time::Duration;
 
 pub struct Yandex {
-    http: reqwest::Client,
+    pub(crate) http: reqwest::Client,
     token: String,
 }
 
@@ -58,7 +58,7 @@ impl Yandex {
         }
     }
 
-    fn auth(&self) -> String {
+    pub(crate) fn auth(&self) -> String {
         format!("OAuth {}", self.token)
     }
 

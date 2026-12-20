@@ -67,6 +67,11 @@ async function call<T>(
 }
 
 export const api = {
+  deviceQueue: <T>(uid: number, request: Record<string, unknown>) => {
+    const device = localStorage.getItem("queueDevice") || crypto.randomUUID();
+    localStorage.setItem("queueDevice", device);
+    return call<T>("device_queue", { uid, device, request });
+  },
   setPin: (kind: "artist" | "wave", id: string, pinned: boolean) =>
     call<void>("set_music_pin", { kind, id, pinned }),
   section: <T>(section: string, id = "") =>

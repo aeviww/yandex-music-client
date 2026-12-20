@@ -863,6 +863,7 @@
 </template>
 
 <script setup lang="ts">
+import { useQueueSync } from "@/lib/useQueueSync";
 import { assets } from "@/lib/appearanceFiles";
 import PanelTransition from "@/components/common/PanelTransition.vue";
 import { Notify, scroll } from "quasar";
@@ -951,6 +952,7 @@ watch(
   { immediate: true },
 );
 const auth = useAuthStore();
+useQueueSync();
 const player = usePlayerStore();
 const library = useLibraryStore();
 const ui = useUiStore();
