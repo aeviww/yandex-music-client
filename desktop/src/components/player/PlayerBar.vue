@@ -232,6 +232,7 @@
         >
           {{ formatDuration(seekValue * 1000) }}
         </div>
+        <div class="relative flex min-w-0 flex-1 items-center">
         <q-slider
           class="min-w-0 flex-1"
           :model-value="seekValue"
@@ -244,6 +245,10 @@
           @update:model-value="onSeekInput"
           @change="onSeekCommit"
         />
+          <img v-if="assets.marker" :src="assets.marker" alt=""
+            class="pointer-events-none absolute h-7 w-7 -translate-x-1/2 object-contain"
+            :style="{ left: Math.min(100, seekValue * 100 / Math.max(player.duration, 1)) + '%' }" />
+        </div>
         <div
           v-if="ui.settings.playerShowTimes"
           class="text-[color:var(--fg-faint)] text-[calc(11px*var(--text-scale,1))] w-[36px] flex-none tabular-nums first:text-right max-[900px]:hidden"
@@ -285,6 +290,7 @@
 </template>
 
 <script setup lang="ts">
+import { assets } from "@/lib/appearanceFiles";
 import PanelTransition from "@/components/common/PanelTransition.vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";

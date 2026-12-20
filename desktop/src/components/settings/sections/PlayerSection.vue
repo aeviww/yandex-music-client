@@ -6,7 +6,8 @@
     icon="ph:play-fill"
   >
     <SettingsCard>
-      <SettingsRow label="Размер плеера">
+      <AppearanceFile asset="marker" label="Картинка или GIF на шкале трека" />
+          <SettingsRow label="Размер плеера">
         <SizeChoices kind="player" />
       </SettingsRow>
       <SettingsRow label="Точная настройка" description="Высота, отступы, обложка и полоса воспроизведения.">
@@ -75,6 +76,7 @@
 </template>
 
 <script setup lang="ts">
+import AppearanceFile from "@/components/AppearanceFile.vue";
 import SizeChoices from "@/components/layout/SizeChoices.vue";
 import PlayerControlsEditor from "@/components/player/PlayerControlsEditor.vue";
 import { useRoute, useRouter } from "vue-router";
