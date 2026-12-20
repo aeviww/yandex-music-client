@@ -108,7 +108,7 @@ function external() {
       </button>
       <span>{{ elapsed }}</span>
       <q-slider class="min-w-0 flex-1" :model-value="position" :min="0" :max="duration || 1" :step="0.1"
-        aria-label="Позиция клипа" dense color="primary" thumb-size="14px" track-size="4px"
+        aria-label="Позиция клипа" dense color="primary" thumb-size="17px" track-size="4px"
         @update:model-value="seek($event ?? 0)" />
       <span>{{ formatDuration(duration * 1000) }}</span>
       <button :aria-label="muted ? 'Включить звук' : 'Выключить звук'"
@@ -116,7 +116,7 @@ function external() {
         <Icon :name="muted ? 'ph:speaker-slash' : 'ph:speaker-high'" :size="18" />
       </button>
       <q-slider class="volume" :model-value="volume" :min="0" :max="1" :step="0.01" dense
-        aria-label="Громкость" color="primary" thumb-size="12px" track-size="4px"
+        aria-label="Громкость" color="primary" thumb-size="15px" track-size="4px"
         @update:model-value="setVolume($event ?? 0)" />
       <button aria-label="Полный экран" @click="fullscreen"><Icon name="ph:corners-out" :size="18" /></button>
     </footer>
@@ -135,8 +135,9 @@ function external() {
 .viewer:fullscreen { display: flex; flex-direction: column; width: 100%; max-width: none; border-radius: 0; }
 .viewer:fullscreen .screen { flex: 1; min-height: 0; aspect-ratio: auto; }
 header, footer { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
-footer :deep(.q-slider__track-container) { background: color-mix(in srgb, var(--fg) 16%, transparent); }
-footer :deep(.q-slider__track), footer :deep(.q-slider__thumb) { color: var(--accent); }
+footer :deep(.q-slider__track) { background: color-mix(in srgb, var(--fg) 18%, transparent); }
+footer :deep(.q-slider__inner) { background: transparent; }
+footer :deep(.q-slider__selection), footer :deep(.q-slider__thumb) { color: var(--accent); }
 footer span { min-width: 3.2em; text-align: center; }
 header { padding-left: 20px; }
 footer { font-size: 12px; color: var(--fg-dim); font-variant-numeric: tabular-nums; }
