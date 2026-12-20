@@ -1,6 +1,7 @@
 export interface Clip {
   clipId: number | string;
   title: string;
+  duration?: number;
   playerId?: string;
   trackIds?: (number | string)[];
   previewUrl?: string;
