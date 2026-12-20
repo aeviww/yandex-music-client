@@ -28,9 +28,11 @@ const label = computed(() => active.value ? "Открепить" : "Закреп
     <q-tooltip>{{ label }}</q-tooltip>
   </button>
   <section v-else-if="store.pins.length || tracks.tracks.length" class="mb-3">
-    <h2 class="mx-5 my-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--fg-dim)]">
+    <h2 class="mx-5 mb-2 mt-3 flex items-center gap-2 text-[10px] font-semibold uppercase leading-4 tracking-[0.14em] text-[color:var(--fg-dim)]">
       Закреплено
-      <span v-if="store.localOnly" title="Не удалось сохранить в Яндекс Музыке"> · на устройстве</span>
+      <span v-if="store.localOnly" title="Сохранено только на этом устройстве">
+        <Icon name="ph:cloud-slash" :size="14" />
+      </span>
     </h2>
     <div v-for="entry in store.pins" :key="entry.id" class="pin-row">
       <router-link class="pin-link" :to="entry.kind === 'wave' ? '/wave' : '/artist/' + entry.id">

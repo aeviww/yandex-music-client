@@ -11,7 +11,7 @@
           </button>
         </div>
 
-        <div class="mt-6 flex items-center gap-3 border-b border-[var(--line)] pb-3">
+        <div class="mt-6 flex flex-wrap items-center gap-3 border-b border-[var(--line)] pb-3">
           <nav class="flex items-center gap-1" aria-label="Раздел коллекции">
             <button v-for="tab in tabs" :key="tab.key" :aria-pressed="view === tab.key"
               class="rounded-[var(--radius-control)] px-3 py-2 text-[13px] font-medium"

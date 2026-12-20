@@ -31,7 +31,7 @@ const matches = computed(() => {
 <template>
   <section v-intersection="reveal" class="min-h-12 pt-6">
     <template v-if="visible && (matches.length || library.membershipLoading)">
-      <h2 class="mb-3 text-[length:var(--section-title)] font-semibold">Похожие плейлисты</h2>
+      <h2 class="mb-3 text-[length:var(--section-title)] font-semibold leading-tight">Похожие плейлисты</h2>
       <q-spinner v-if="library.membershipLoading" />
       <div class="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-4">
         <router-link v-for="{ item } in matches" :key="item.kind" class="min-w-0 hover:text-[color:var(--accent)]"

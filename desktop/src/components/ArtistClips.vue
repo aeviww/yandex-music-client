@@ -81,9 +81,9 @@ async function showLyrics() {
 
 <template>
   <section v-if="clips.length" class="my-6 min-w-0">
-    <h2 class="mb-3 text-[length:var(--section-title)] font-semibold">Клипы</h2>
+    <h2 class="mb-3 text-[length:var(--section-title)] font-semibold leading-tight">Клипы</h2>
     <div class="clip-rail">
-      <button v-for="clip in clips" :key="clip.clipId" class="min-w-0 text-left" @click="play(clip)">
+      <button v-for="clip in clips" :key="clip.clipId" class="min-w-0 border-0 bg-transparent p-0 text-left" @click="play(clip)">
         <span class="poster">
           <img v-if="poster(clip)" :src="poster(clip)" loading="lazy" alt="" />
           <Icon name="ph:play-fill" :size="22" class="absolute bottom-3 left-3 text-white drop-shadow" />
