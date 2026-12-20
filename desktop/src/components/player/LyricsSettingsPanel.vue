@@ -257,6 +257,15 @@
       </label>
 
       <button
+        type="button" role="switch" :aria-checked="animatedArtwork"
+        :class="switchClass(animatedArtwork)"
+        @click="animatedArtwork = !animatedArtwork"
+      >
+        <span>Анимированные обложки</span>
+        <span class="relative w-[28px] h-[16px] flex-none rounded-full bg-[rgba(255,255,255,0.18)] transition-[background] duration-[160ms] ease-[ease] [&>i]:absolute [&>i]:top-[3px] [&>i]:left-[3px] [&>i]:w-[10px] [&>i]:h-[10px] [&>i]:rounded-full [&>i]:bg-[rgba(255,255,255,0.8)] [&>i]:[transition:transform_0.16s_cubic-bezier(0.22,0.65,0.28,1)]"><i /></span>
+      </button>
+
+      <button
         type="button"
         :class="switchClass(s.lyricsShowArtwork)"
         @click="ui.set('lyricsShowArtwork', !s.lyricsShowArtwork)"
@@ -415,6 +424,7 @@
 </template>
 
 <script setup lang="ts">
+import { animatedArtwork } from "@/lib/motion";
 import { lyricsSources } from "@/lib/lyricsSource";
 import KaraokeOptions from "@/components/player/KaraokeOptions.vue";
 import { computed, ref, watch } from "vue";

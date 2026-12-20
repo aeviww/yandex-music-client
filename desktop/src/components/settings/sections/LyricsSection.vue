@@ -143,6 +143,9 @@
           />
         </SettingsRow>
 
+        <SettingToggle v-model="animatedArtwork" label="Анимированные обложки"
+          description="Движущийся фон в полноэкранном плеере и в тексте песни с фоном «Обложка»." />
+
         <SettingSlider
           label="Размытие фона"
           :model-value="ui.settings.lyricsBackgroundBlur"
@@ -277,6 +280,7 @@
 </template>
 
 <script setup lang="ts">
+import { animatedArtwork } from "@/lib/motion";
 import LyricsProviders from "@/components/LyricsProviders.vue";
 import { lyricsSources as sources } from "@/lib/lyricsSource";
 import KaraokeOptions from "@/components/player/KaraokeOptions.vue";
