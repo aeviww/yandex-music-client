@@ -187,10 +187,7 @@
             "
             @click="player.toggleLyricsFullscreen()"
           >
-            <video v-if="artwork && player.isPlaying" :key="artwork" :src="artwork" :poster="coverUrl"
-              class="relative z-[1] block h-full w-full rounded-[inherit] object-cover" autoplay muted loop playsinline
-              @error="broken = artwork" />
-            <img v-else loading="lazy" decoding="async" :src="coverUrl" />
+            <AnimatedArtwork :key="coverUrl" :cover="coverUrl" />
             <div
               class="absolute z-[2] top-[12px] right-[12px] flex flex-col gap-[8px] opacity-0 [transform:translateX(6px)] transition-[opacity,transform] duration-[180ms] ease-[ease] group-hover/artwork:opacity-100 group-hover/artwork:[transform:translateX(0)] group-focus-within/artwork:opacity-100 group-focus-within/artwork:[transform:translateX(0)]"
             >
@@ -518,6 +515,7 @@
 </template>
 
 <script setup lang="ts">
+import AnimatedArtwork from "./AnimatedArtwork.vue";
 import ClipVideo from "@/components/player/ClipVideo.vue";
 import { useLyricsVideo } from "@/lib/useLyricsVideo";
 import PanelTransition from "@/components/common/PanelTransition.vue";
@@ -545,7 +543,7 @@ type Credit = { id: number; name: string; role: string; image: string };
 
 
 const player = usePlayerStore();
-const { artwork, broken, source: clipSource, busy: clipBusy, message: clipMessage, failed, toggle: toggleClip } = useLyricsVideo();
+const { source: clipSource, busy: clipBusy, message: clipMessage, failed, toggle: toggleClip } = useLyricsVideo();
 const router = useRouter();
 const route = useRoute();
 const ui = useUiStore();
