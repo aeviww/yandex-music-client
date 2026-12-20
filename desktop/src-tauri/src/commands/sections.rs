@@ -47,8 +47,14 @@ pub async fn music_section(
         }
         "donations" => format!("/artists/{id}/blocks/artist-donation"),
         "similarArtists" => format!("/artists/{id}/similar"),
-        "likedArtists" => format!("/users/{}/likes/artists", session.uid),
-        "likedAlbums" => format!("/users/{}/likes/albums", session.uid),
+        "likedArtists" => {
+            let artists = client.liked_artists(session.uid).await?;
+            return serde_json::to_value(artists).map_err(|e| e.to_string());
+        }
+        "likedAlbums" => {
+            let albums = client.liked_albums(session.uid).await?;
+            return serde_json::to_value(albums).map_err(|e| e.to_string());
+        }
         "dislikedArtists" => format!("/users/{}/dislikes/artists", session.uid),
         "dislikedTracks" => {
             let ids = client.disliked_ids(session.uid).await?;

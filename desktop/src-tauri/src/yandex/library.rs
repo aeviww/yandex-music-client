@@ -84,6 +84,65 @@ impl Yandex {
         self.tracks_by_ids(&ids[..ids.len().min(200)]).await
     }
 
+    pub async fn liked_albums(&self, uid: i64) -> Result<Vec<AlbumBriefDto>, String> {
+        let result = self
+            .get_result(&format!("/users/{uid}/likes/albums?rich=true"))
+            .await?;
+        let mut albums = Vec::new();
+        for entry in result.as_array().into_iter().flatten() {
+            let raw = entry.get("album").unwrap_or(entry);
+            let id = raw.get("id").map(val_to_id).unwrap_or_default();
+            let title = raw
+                .get("title")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .trim();
+            if id.is_empty() || title.is_empty() {
+                continue;
+            }
+            let uri = raw
+                .get("coverUri")
+                .and_then(|v| v.as_str())
+                .or_else(|| raw.pointer("/cover/uri").and_then(|v| v.as_str()));
+            let artist = raw
+                .get("artists")
+                .and_then(|v| v.as_array())
+                .map(|items| {
+                    items
+                        .iter()
+                        .filter_map(|a| a.get("name").and_then(|n| n.as_str()))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                })
+                .unwrap_or_default();
+            albums.push(AlbumBriefDto {
+                id,
+                title: title.to_string(),
+                artist,
+                cover_url: img(uri, "400x400"),
+                year: raw.get("year").and_then(|v| v.as_i64()),
+            });
+        }
+        Ok(albums)
+    }
+
+    pub async fn liked_artists(&self, uid: i64) -> Result<Vec<ArtistDto>, String> {
+        let result = self
+            .get_result(&format!("/users/{uid}/likes/artists"))
+            .await?;
+        let mut artists = Vec::new();
+        for entry in result.as_array().into_iter().flatten() {
+            let raw = entry.get("artist").unwrap_or(entry);
+            if let Ok(artist) = serde_json::from_value::<YArtist>(raw.clone()) {
+                let mapped = map_artist(&artist);
+                if !mapped.id.is_empty() && !mapped.name.is_empty() {
+                    artists.push(mapped);
+                }
+            }
+        }
+        Ok(artists)
+    }
+
     pub async fn tracks_by_ids(&self, ids: &[String]) -> Result<Vec<TrackDto>, String> {
         let mut tracks = Vec::new();
         for batch in ids.chunks(100) {

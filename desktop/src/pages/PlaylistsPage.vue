@@ -206,7 +206,7 @@
 
           <div
             v-if="!filter && !ordered.length && !likedAlbums.length"
-            class="p-4 text-[color:var(--fg-dim)] text-[calc(13px*var(--text-scale,1))]"
+            class="col-span-full flex min-h-[45vh] items-center justify-center p-4 text-center text-[color:var(--fg-dim)] text-[calc(13px*var(--text-scale,1))]"
           >
             {{ view === "albums" ? "Пока нет сохранённых альбомов" : "Плейлистов нет" }}
           </div>
