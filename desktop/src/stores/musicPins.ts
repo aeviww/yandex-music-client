@@ -8,6 +8,12 @@ export interface MusicPin {
   id: string;
   name: string;
   cover?: string | null;
+  wave?: {
+    station: string;
+    name: string;
+    seeds: string[];
+    settings: ReturnType<typeof import("./player").usePlayerStore>["waveSettings"];
+  };
 }
 
 export const useMusicPins = defineStore("musicPins", () => {

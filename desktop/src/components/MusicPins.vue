@@ -8,6 +8,15 @@ const props = defineProps<{ pin?: MusicPin }>();
 const store = useMusicPins();
 const tracks = useTrackPins();
 const player = usePlayerStore();
+function playWave(pin: MusicPin) {
+  if (pin.kind !== "wave") return;
+  const wave = pin.wave;
+  void player.startWave(wave?.station ?? pin.id, wave?.name ?? pin.name, {
+    seeds: wave ? [...wave.seeds] : [pin.id],
+    settings: wave?.settings ?? { moodEnergy: null, diversity: null, language: null },
+  });
+}
+
 function reloadPins() {
   if (!props.pin) void tracks.refresh();
 }
@@ -35,10 +44,10 @@ const label = computed(() => active.value ? "Открепить" : "Закреп
       </span>
     </h2>
     <div v-for="entry in store.pins" :key="entry.id" class="pin-row">
-      <router-link class="pin-link" :to="entry.kind === 'wave' ? '/wave' : '/artist/' + entry.id">
+      <router-link class="pin-link" :title="entry.name" @click="playWave(entry)" :to="entry.kind === 'wave' ? '/wave' : '/artist/' + entry.id">
         <img v-if="entry.cover" class="size-8 rounded-full object-cover" :src="entry.cover" alt="" />
         <Icon v-else :name="entry.kind === 'wave' ? 'ph:waves' : 'ph:microphone-stage'" :size="24" />
-        <span class="truncate">{{ entry.name }}</span>
+        <span :class="entry.kind === 'wave' ? 'line-clamp-2 leading-snug' : 'truncate'">{{ entry.name }}</span>
       </router-link>
       <button :disabled="store.busy" :aria-label="'Открепить ' + entry.name" @click="store.toggle(entry)">
         <Icon name="ph:push-pin-fill" :size="14" />

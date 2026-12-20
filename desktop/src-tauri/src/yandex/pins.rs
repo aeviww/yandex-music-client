@@ -4,7 +4,7 @@ impl Yandex {
     pub async fn set_pin(&self, kind: &str, id: &str, pinned: bool) -> Result<(), String> {
         let body = match kind {
             "artist" => serde_json::json!({ "id": id }),
-            "wave" => serde_json::json!({ "seeds": "user:onyourwave" }),
+            "wave" => serde_json::json!({ "seeds": id }),
             _ => return Err("Неизвестный тип закрепления".into()),
         };
         let method = if pinned {
