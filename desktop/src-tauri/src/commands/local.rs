@@ -48,7 +48,7 @@ pub struct Library {
     skipped: usize,
 }
 
-fn index_path(app: &AppHandle) -> Result<PathBuf, String> {
+pub(super) fn index_path(app: &AppHandle) -> Result<PathBuf, String> {
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     Ok(dir.join("music-index-v1.json"))

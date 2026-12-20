@@ -76,6 +76,10 @@
                 {{ displayTitle }}
               </span>
             </Transition>
+            <span
+              v-if="ui.settings.showStreamQuality && !neuroActive && player.current && player.qualityLabel"
+              class="ml-1.5 shrink-0 text-[10px] font-medium text-[var(--accent)] tabular-nums"
+            >{{ player.qualityLabel }}</span>
 
             <span
               class="flex min-w-0 flex-[0_1_auto] items-center max-w-0 overflow-hidden opacity-0 -translate-x-[4px] transition-[max-width,opacity,transform] duration-[180ms] ease-[ease] group-hover/title:max-w-[260px] group-hover/title:opacity-100 group-hover/title:translate-x-0 motion-reduce:transition-none"

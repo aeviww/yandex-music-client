@@ -96,7 +96,7 @@
             <button
               v-for="m in modes"
               :key="m.id"
-              class="panel mode"
+              class="mode"
               :aria-pressed="d.mode === m.id"
               @click="d.mode = m.id"
             >
@@ -255,7 +255,7 @@ const titles = [
 const descriptions = [
   "Давайте настроим",
   "Выбери, где слушать музыку вместе и делиться треками.",
-  "Как подключаться к сторонним сервисам, в том числе в фоне?",
+  "Когда разрешать подключения к сторонним сервисам?",
   "",
   "Где искать тексты? Сними все отметки, чтобы отключить поиск.",
   "",
@@ -385,7 +385,22 @@ async function apply() {
   font: 15px/1.45 var(--app-font);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  animation: reveal 0.55s var(--ease);
+  animation: reveal .5s var(--ease) backwards;
+}
+.first-run.arrival {
+  animation: reveal .56s .1s var(--ease) backwards;
+}
+.arrival .intro .copy > * {
+  animation-delay: .22s;
+}
+.arrival .intro .copy p {
+  animation-delay: .32s;
+}
+.arrival .intro .actions {
+  animation-delay: .42s;
+}
+.arrival .ribbon:not(.lowered) {
+  animation: unfold 1.1s .12s var(--ease) backwards;
 }
 .lowered {
   transform: translateY(29%) scaleY(0.66);
@@ -625,12 +640,6 @@ nav [aria-current] i:last-child {
   padding: 21px 4px;
   width: 100%;
 }
-.mode {
-  text-align: left;
-}
-.mode:hover {
-  border-radius: 8px;
-}
 .panel small {
   line-height: 1.5;
 }
@@ -663,8 +672,7 @@ summary {
   font-size: 14px;
   color: var(--soft);
 }
-.options button:hover,
-.mode:hover {
+.options button:hover {
   background: var(--edge);
 }
 .options [aria-pressed="true"] {
@@ -682,14 +690,40 @@ input {
   border-radius: 12px;
 }
 .mode {
-  grid-template-columns: auto 1fr auto;
-  gap: 20px;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 20px;
+  gap: 16px;
+  padding: 18px 20px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: left;
+  box-shadow: inset 0 0 0 1px transparent;
+  transition: background .2s, box-shadow .2s;
+}
+.mode:hover {
+  background: var(--surface-2);
+}
+.mode b {
+  font-size: 16px;
+  font-weight: 600;
+}
+.mode[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--peach) 8%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--peach) 32%, transparent);
+}
+.mode:not([aria-pressed="true"]) > :first-child {
+  color: var(--soft);
+}
+.mode .tick {
+  width: 20px;
+  height: 20px;
+  transition: background .2s, border-color .2s;
 }
 .mode small {
   display: block;
   margin-top: 3px;
 }
-.mode[aria-pressed="true"] {
+.mode[aria-pressed="true"] > :first-child {
   color: var(--peach);
 }
 .tick {
@@ -765,6 +799,10 @@ input {
 .next-leave-to {
   transform: translateX(-26px);
   opacity: 0;
+}
+@keyframes unfold {
+  from { opacity: 0; clip-path: inset(0 50%); }
+  to { clip-path: inset(0); }
 }
 @keyframes reveal {
   from {

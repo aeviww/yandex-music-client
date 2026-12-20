@@ -38,3 +38,13 @@ pub fn list_system_fonts() -> Vec<String> {
         Vec::new()
     }
 }
+
+#[tauri::command]
+pub fn open_developer_tools(window: tauri::WebviewWindow) {
+    window.open_devtools();
+}
+
+#[tauri::command]
+pub fn restart_client(app: tauri::AppHandle) {
+    app.request_restart();
+}

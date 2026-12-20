@@ -96,3 +96,29 @@ pub async fn auth_logout(state: State<'_, AppState>) -> Result<(), String> {
     state.clear();
     Ok(())
 }
+
+#[tauri::command]
+pub async fn reset_profile(
+    window: tauri::WebviewWindow,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    relay: State<'_, crate::together::relay::RelayState>,
+    forget_seed: bool,
+) -> Result<(), String> {
+    if window.label() != "main" {
+        return Err("Сброс доступен только в основном окне".into());
+    }
+    let index = super::local::index_path(&app)?;
+    match std::fs::remove_file(index) {
+        Ok(()) => (),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
+        Err(_) => return Err("Не удалось удалить индекс музыки".into()),
+    }
+    save(GENIUS, "")?;
+    auth_logout(state).await?;
+    if forget_seed {
+        relay.stop();
+        crate::together::relay::keys::forget()?;
+    }
+    Ok(())
+}

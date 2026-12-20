@@ -145,6 +145,7 @@ import { useRoute, useRouter } from "vue-router";
 import { Notify } from "quasar";
 import { askConfirm } from "@/lib/dialogs";
 import AppearanceSection from "@/components/settings/sections/AppearanceSection.vue";
+import DeveloperSection from "@/components/settings/sections/DeveloperSection.vue";
 import AboutSection from "@/components/settings/sections/AboutSection.vue";
 import BehaviorSection from "@/components/settings/sections/BehaviorSection.vue";
 import CacheSection from "@/components/settings/sections/CacheSection.vue";
@@ -310,8 +311,16 @@ const sections = [
     label: "О проекте",
     icon: "ph:info",
     group: "Система",
-    hint: "версия github автор мастер настройки туториал обучение",
+    hint: "версия github автор",
     component: AboutSection,
+  },
+  {
+    id: "developer",
+    label: "Для разработчиков",
+    icon: "ph:terminal-window",
+    group: "Система",
+    hint: "devtools консоль инструменты сброс мастер настройки туториал обучение лог поток битрейт кодек диагностика",
+    component: DeveloperSection,
   },
 ];
 

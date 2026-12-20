@@ -126,15 +126,10 @@
         />
       </a>
     </SettingsCard>
-    <button class="action-button mt-4" type="button" @click="wizard = true">
-      <Icon name="ph:play-circle" :size="17" />
-      Открыть мастер настройки
-    </button>
   </SettingsSection>
 </template>
 
 <script setup lang="ts">
-import { wizard } from "@/lib/network";
 import { computed, onMounted, ref } from "vue";
 import { Notify } from "quasar";
 import { api } from "@/api/client";
