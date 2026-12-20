@@ -239,6 +239,7 @@
         <div class="relative flex min-w-0 flex-1 items-center">
         <q-slider
           class="min-w-0 flex-1"
+          :class="{ 'player-progress--has-marker': markerUrl }"
           :model-value="seekValue"
           :min="0"
           :max="Math.max(player.duration, 1)"
@@ -563,3 +564,9 @@ onBeforeUnmount(() => {
   window.removeEventListener("keydown", onGlobalKeydown, true);
 });
 </script>
+
+<style scoped>
+.player-progress--has-marker :deep(.q-slider__thumb) {
+  opacity: 0 !important;
+}
+</style>
