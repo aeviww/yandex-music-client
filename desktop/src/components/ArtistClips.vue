@@ -3,9 +3,9 @@ import { computed, ref, watch } from "vue";
 import { api } from "@/api/client";
 import { usePlayerStore } from "@/stores/player";
 import { clipStream, lyricsClip, normalizeClips, type Clip, type VideoSource } from "@/lib/clips";
-import ClipVideo from "@/components/player/ClipVideo.vue";
+import ClipViewer from "@/components/player/ClipViewer.vue";
 
-const props = defineProps<{ id: string; initial?: Clip[] }>();
+const props = defineProps<{ id: string; artist: string; initial?: Clip[] }>();
 const player = usePlayerStore();
 const clips = ref<Clip[]>([]);
 const selected = ref<Clip>();
@@ -109,19 +109,10 @@ async function showLyrics() {
     </button>
     <p v-else class="text-sm text-[color:var(--fg-dim)]">У артиста пока нет доступных клипов</p>
     <q-dialog :model-value="!!selected" @hide="selected = undefined">
-      <div v-if="selected" class="w-[900px] !max-w-[90vw] rounded-xl bg-[var(--surface-2)] p-4">
-        <q-spinner v-if="loading" />
-        <ClipVideo v-else-if="source" :key="source.url" class="max-h-[70vh] w-full" :source="source"
-          @ready="player.isPlaying && player.toggle()" @failed="unavailable" />
-        <div class="mt-3 flex items-center gap-4">
-          <span class="min-w-0 flex-1 truncate">{{ selected.title }} {{ message }}</span>
-          <button v-if="trackId && source && !preview" class="text-[color:var(--accent)]" @click="showLyrics">Текст</button>
-          <button @click="api.openExternal('https://music.yandex.ru/clip/' + encodeURIComponent(selected.clipId))">
-            Яндекс Музыка
-          </button>
-          <button v-close-popup aria-label="Закрыть"><Icon name="ph:x" :size="18" /></button>
-        </div>
-      </div>
+      <ClipViewer v-if="selected" :clip="selected" :artist="artist" :source="source"
+        :loading="loading" :message="message" :lyrics="!!trackId && !!source && !preview"
+        @ready="player.isPlaying && player.toggle()" @failed="unavailable" @lyrics="showLyrics"
+        @close="selected = undefined" @retry="play(selected)" />
     </q-dialog>
   </section>
 </template>

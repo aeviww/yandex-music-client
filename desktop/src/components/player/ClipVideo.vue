@@ -7,6 +7,8 @@ const props = defineProps<{ source: VideoSource; time?: number; playing?: boolea
 const emit = defineEmits<{ failed: []; ready: [] }>();
 const video = ref<HTMLVideoElement>();
 
+defineExpose({ video });
+
 function sync() {
   const el = video.value;
   if (!el || el.readyState < 1 || props.time === undefined) return;
@@ -53,6 +55,6 @@ watch([video, () => props.source], async ([el, source], _, cleanup) => {
 </script>
 
 <template>
-  <video ref="video" playsinline :controls="time === undefined" :muted="time !== undefined"
+  <video ref="video" playsinline :muted="time !== undefined"
     :autoplay="time === undefined || playing" @loadedmetadata="sync" @playing="emit('ready')" @error="emit('failed')" />
 </template>

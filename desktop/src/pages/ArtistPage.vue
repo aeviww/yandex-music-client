@@ -403,7 +403,7 @@
             </div>
           </template>
 
-          <ArtistClips :id="artist.id" :initial="artist.clips" />
+          <ArtistClips :id="artist.id" :artist="artist.name" :initial="artist.clips" />
 
           <template v-if="concerts.length">
             <div
