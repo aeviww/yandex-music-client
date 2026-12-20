@@ -7,6 +7,7 @@ import { api } from "@/api/client";
 interface Clip {
   clipId: string;
   title: string;
+  playerId?: string;
   previewUrl?: string;
   thumbnail?: string;
   cover?: { uri?: string };
@@ -26,9 +27,26 @@ const player = usePlayerStore();
 const selected = ref<Clip>();
 watch(() => props.id, () => { selected.value = undefined; });
 
+const full = ref(false);
+const embed = computed(() => {
+  const id = selected.value?.playerId;
+  return id && /^[a-zA-Z0-9_-]+$/.test(id)
+    ? "https://frontend.vh.yandex.ru/player/" + id : "";
+});
+const preview = computed(() => {
+  const url = selected.value?.previewUrl;
+  return url?.startsWith("https://") ? url : "";
+});
+
 function play(clip: Clip) {
-  if (clip.previewUrl?.startsWith("https://")) selected.value = clip;
-  else openClip(clip);
+  selected.value = clip;
+  full.value = !preview.value && !!embed.value;
+  if (!full.value && !preview.value) {
+    selected.value = undefined;
+    openClip(clip);
+  } else if (player.isPlaying) {
+    void player.toggle();
+  }
 }
 
 function openClip(clip: Clip) {
@@ -47,10 +65,17 @@ function openClip(clip: Clip) {
     </div>
     <q-dialog :model-value="!!selected" @hide="selected = undefined">
       <div v-if="selected" class="w-[900px] !max-w-[90vw] rounded-xl bg-[var(--surface)] p-4">
-        <video class="max-h-[70vh] w-full" :src="selected.previewUrl" controls autoplay
+        <iframe v-if="full" :src="embed" :title="selected.title"
+          class="aspect-video max-h-[70vh] w-full border-0" allowfullscreen
+          sandbox="allow-scripts allow-same-origin allow-presentation"
+          allow="autoplay; fullscreen; encrypted-media; picture-in-picture" />
+        <video v-else class="max-h-[70vh] w-full" :src="preview" controls autoplay
           @play="player.isPlaying && player.toggle()" />
         <div class="mt-3 flex items-center justify-between">
-          <span>{{ selected.title }} · Превью</span>
+          <span>{{ selected.title }}{{ full ? "" : " · Превью" }}</span>
+          <button v-if="embed && preview" class="text-[color:var(--accent)]" @click="full = !full">
+            {{ full ? "Вернуться к превью" : "Плеер Яндекса" }}
+          </button>
           <button @click="openClip(selected)">Открыть клип в Яндекс Музыке</button>
           <button v-close-popup>Закрыть</button>
         </div>
