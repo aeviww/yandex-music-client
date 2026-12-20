@@ -11,7 +11,7 @@
           </button>
         </div>
 
-        <DeviceQueues />
+        <DeviceQueues v-if="syncQueue" />
           <MusicPins />
           <nav class="mt-5 flex gap-4 text-sm">
           <router-link to="/liked">Любимые треки</router-link>
@@ -329,6 +329,7 @@
 </template>
 
 <script setup lang="ts">
+import { syncQueue } from "@/lib/syncSettings";
 import DeviceQueues from "@/components/DeviceQueues.vue";
 import MusicPins from "@/components/MusicPins.vue";
 import { computed, onMounted, ref } from "vue";

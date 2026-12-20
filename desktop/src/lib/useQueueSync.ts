@@ -2,6 +2,7 @@ import { ref, watch } from "vue";
 import { useAuthStore } from "@/stores/auth";
 import { usePlayerStore } from "@/stores/player";
 import { api } from "@/api/client";
+import { syncQueue } from "./syncSettings";
 import { queueSnapshot } from "./queueSnapshot";
 
 export const queueError = ref(false);
@@ -14,7 +15,7 @@ export function useQueueSync() {
 
   watch(() => {
     const uid = auth.profile?.uid;
-    if (!uid || !player.isPlaying) return null;
+    if (!syncQueue.value || !uid || !player.isPlaying) return null;
     const snapshot = queueSnapshot(player.queue, player.index);
     return snapshot && { uid, ...snapshot };
   }, (snapshot, _, cleanup) => {
