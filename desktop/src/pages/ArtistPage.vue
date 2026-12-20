@@ -51,7 +51,6 @@
                 <span v-copyable>{{ artist.name }}</span>
                 <AiTag :show="isAiArtistPage" />
               </div>
-              <MusicPins kind="artist" :id="props.id" class="my-2" />
 
               <div
                 class="flex items-baseline flex-wrap gap-y-0 gap-x-[6px] text-[13px] text-[color:var(--fg-dim)] min-w-0 max-[760px]:text-[12px] [&>span]:whitespace-nowrap"
@@ -121,6 +120,7 @@
                   <span>Волна по артисту</span>
                 </button>
 
+                <MusicPins :pin="{ kind: 'artist', id: props.id, name: artist.name, cover: artist.cover_url }" />
                 <TrailerButton
                   kind="artist"
                   :id="artist.id"

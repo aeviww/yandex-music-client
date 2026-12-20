@@ -3,7 +3,7 @@
     <div class="flex-auto min-h-0 overscroll-contain overflow-x-hidden overflow-y-auto">
       <div class="mx-auto flex w-full max-w-[1160px] flex-col gap-[var(--space)] px-[var(--page-padding)] pb-10 pt-[var(--page-top-gap)]">
         <header class="relative isolate flex h-[clamp(220px,36vh,370px)] shrink-0 items-center justify-center">
-          <MusicPins kind="wave" class="absolute right-6 top-6 z-10" />
+          <MusicPins :pin="{ kind: 'wave', id: 'user:onyourwave', name: 'Моя волна' }" class="absolute right-6 top-6 z-10" />
           <WaveBackdrop :artwork="coverUrl" :playing="player.isPlaying" />
           <h1 class="relative m-0 min-w-0 max-w-[86%] text-[length:var(--release-title)] font-semibold leading-tight tracking-[-0.035em]">
             <button type="button" class="group flex max-w-full items-center gap-2.5 border-0 bg-transparent p-2 text-inherit transition-transform duration-300 ease-out hover:scale-[1.035] active:scale-95 disabled:opacity-70" :disabled="player.loading" :aria-label="primaryLabel + ' · ' + stationName" @click="onPrimary">

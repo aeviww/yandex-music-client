@@ -455,6 +455,8 @@
           class="mx-3 mt-1.5 mb-1 h-px bg-[color-mix(in_srgb,var(--fg)_6%,transparent)]"
         />
 
+        <q-scroll-area :inert="preview || undefined" class="min-h-0 flex-1">
+          <MusicPins />
         <div
           class="flex items-center gap-2 px-5 pt-3 pb-2 text-[10px] uppercase font-semibold tracking-[0.14em] text-[color:var(--fg-dim)]"
         >
@@ -464,9 +466,7 @@
           }}</span>
         </div>
 
-        <q-scroll-area :inert="preview || undefined" class="min-h-0 flex-1">
-          <div
-            v-for="pl in sidebarPlaylists"
+          <div v-for="pl in sidebarPlaylists"
             :key="pl.kind"
             class="flex min-w-0 flex-none cursor-pointer items-center gap-2.5 mx-2 my-px rounded-[var(--radius-item)] px-3 py-[5px] text-[calc(13px*var(--text-scale,1))] transition-[background] duration-150 hover:bg-[color-mix(in_srgb,var(--fg)_7%,transparent)]"
             :class="
@@ -863,6 +863,7 @@
 </template>
 
 <script setup lang="ts">
+import MusicPins from "@/components/MusicPins.vue";
 import { useQueueSync } from "@/lib/useQueueSync";
 import { assets } from "@/lib/appearanceFiles";
 import PanelTransition from "@/components/common/PanelTransition.vue";

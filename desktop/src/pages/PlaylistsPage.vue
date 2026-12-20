@@ -13,7 +13,6 @@
 
         <DeviceQueues v-if="syncQueue" />
         <PinnedTracks />
-        <MusicPins />
         <nav class="mt-5 flex gap-4 text-sm">
           <router-link to="/liked">Любимые треки</router-link>
           <router-link to="/favorites/albums">Любимые альбомы</router-link>
@@ -333,7 +332,6 @@
 import PinnedTracks from "@/components/PinnedTracks.vue";
 import { syncQueue } from "@/lib/syncSettings";
 import DeviceQueues from "@/components/DeviceQueues.vue";
-import MusicPins from "@/components/MusicPins.vue";
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { api } from "@/api/client";

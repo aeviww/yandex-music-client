@@ -1,50 +1,57 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import { api } from "@/api/client";
-import { useSection } from "@/lib/useSection";
+import { computed } from "vue";
+import { useMusicPins, type MusicPin } from "@/stores/musicPins";
+import { useTrackPins } from "@/stores/trackPins";
+import { usePlayerStore } from "@/stores/player";
 
-interface Pin {
-  type: string;
-  data?: { id?: string | number, name?: string, seeds?: string };
-}
-
-const props = defineProps<{ kind?: "artist" | "wave", id?: string }>();
-const version = ref(0);
-const busy = ref(false);
-const { data, loading, error } = useSection<{ pins: Pin[] }>("pins", () => String(version.value));
-const pins = computed(() => (data.value?.pins ?? []).filter(pin =>
-  pin.type === "artist" || (pin.type === "wave" && (!pin.data?.seeds || pin.data.seeds === "user:onyourwave"))
-));
-const pinned = computed(() => pins.value.some(pin =>
-  pin.type === props.kind && (props.kind === "wave" || String(pin.data?.id) === props.id)
-));
-
-async function toggle() {
-  if (!props.kind || busy.value) return;
-  busy.value = true;
-  try {
-    await api.setPin(props.kind, props.id ?? "", !pinned.value);
-    version.value++;
-  } catch {
-    error.value = true;
-  } finally {
-    busy.value = false;
-  }
-}
+const props = defineProps<{ pin?: MusicPin }>();
+const store = useMusicPins();
+const tracks = useTrackPins();
+const player = usePlayerStore();
+const active = computed(() => !!props.pin && store.has(props.pin.id));
+const label = computed(() => active.value ? "Открепить" : "Закрепить в боковой панели");
 </script>
 
 <template>
-  <div v-if="kind">
-    <button class="rounded-full bg-[var(--surface)] px-4 py-2 text-sm" :disabled="loading || busy"
-      @click="error ? version++ : toggle()">
-      {{ error ? "Обновить закрепления" : pinned ? "Открепить" : "Закрепить" }}
-    </button>
-  </div>
-  <nav v-else-if="pins.length" class="mt-5 flex gap-4">
-    <span class="opacity-60">Закреплено</span>
-    <router-link v-for="pin in pins" :key="pin.type + pin.data?.id"
-      :to="pin.type === 'wave' ? '/wave' : '/artist/' + pin.data?.id">
-      {{ pin.type === 'wave' ? 'Моя волна' : pin.data?.name || pin.data?.id }}
-    </router-link>
-  </nav>
+  <button v-if="pin" type="button" :aria-pressed="active" :aria-label="label" :disabled="store.busy"
+    class="grid size-9 place-items-center rounded-[var(--radius-control)] hover:bg-[var(--hover)]"
+    :class="active ? 'text-[color:var(--accent)]' : 'text-[color:var(--fg-dim)]'"
+    @click="store.toggle(pin)">
+    <Icon :name="active ? 'ph:push-pin-fill' : 'ph:push-pin'" :size="18" />
+    <q-tooltip>{{ label }}</q-tooltip>
+  </button>
+  <section v-else-if="store.pins.length || tracks.tracks.length" class="mb-3">
+    <h2 class="mx-5 my-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--fg-dim)]">
+      Закреплено
+      <span v-if="store.localOnly" title="Не удалось сохранить в Яндекс Музыке"> · на устройстве</span>
+    </h2>
+    <div v-for="entry in store.pins" :key="entry.id" class="pin-row">
+      <router-link class="pin-link" :to="entry.kind === 'wave' ? '/wave' : '/artist/' + entry.id">
+        <img v-if="entry.cover" class="size-8 rounded-full object-cover" :src="entry.cover" alt="" />
+        <Icon v-else :name="entry.kind === 'wave' ? 'ph:waves' : 'ph:microphone-stage'" :size="24" />
+        <span class="truncate">{{ entry.name }}</span>
+      </router-link>
+      <button :disabled="store.busy" :aria-label="'Открепить ' + entry.name" @click="store.toggle(entry)">
+        <Icon name="ph:push-pin-fill" :size="14" />
+      </button>
+    </div>
+    <div v-for="(track, index) in tracks.tracks" :key="track.id" class="pin-row">
+      <button class="pin-link" @click="player.playQueue(tracks.tracks, index)">
+        <img v-if="track.cover_url" class="size-8 rounded-md object-cover" :src="track.cover_url" alt="" />
+        <span class="truncate">{{ track.title }}</span>
+      </button>
+      <button :disabled="tracks.busy" :aria-label="'Открепить ' + track.title" @click="tracks.refresh(track)">
+        <Icon name="ph:push-pin-fill" :size="14" />
+      </button>
+    </div>
+  </section>
 </template>
+
+<style scoped>
+.pin-row, .pin-link { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pin-row { margin: 2px 8px; padding: 5px 12px; border-radius: var(--radius-item); font-size: 13px; }
+.pin-row:hover { background: var(--hover); }
+.pin-link { flex: 1; }
+.pin-row > button:last-child { color: var(--fg-dim); padding: 5px; }
+.pin-row > button:last-child:hover { color: var(--accent); }
+</style>
