@@ -15,8 +15,10 @@ export function useSection<T>(section: string, id: () => string) {
     try {
       const result = await api.section<T>(section, value);
       if (active) data.value = result;
-    } catch {
-      if (active) error.value = true;
+    } catch (cause) {
+      if (!active) return;
+      console.warn("Не удалось загрузить раздел", section, cause);
+      error.value = true;
     } finally {
       if (active) loading.value = false;
     }

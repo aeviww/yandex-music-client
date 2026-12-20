@@ -17,8 +17,7 @@ const request = tracks ?? artists;
   <q-page class="p-[var(--page-padding)]">
     <h1 class="mb-5 text-2xl font-semibold">Не нравится · {{ titles[kind] }}</h1>
     <q-spinner v-if="request?.loading.value" />
-    <p v-else-if="request?.error.value">Не удалось загрузить данные Яндекс Музыки</p>
-    <div v-else class="grid max-h-[65vh] gap-3 overflow-y-auto">
+    <div v-else-if="!request?.error.value" class="grid max-h-[65vh] gap-3 overflow-y-auto">
       <template v-if="kind === 'albums'">
         <p class="text-sm opacity-70">Список хранится на этом устройстве</p>
         <router-link v-for="(title, id) in albums" :key="id" :to="'/album/' + id">{{ title }}</router-link>
