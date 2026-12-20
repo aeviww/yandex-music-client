@@ -1,6 +1,6 @@
 <template>
   <q-page class="flex flex-col h-[calc(100dvh_-_var(--header-space)_-_var(--player-height)_-_1px)] !min-h-0 !p-0 !overflow-hidden">
-    <q-scroll-area class="flex-auto min-h-0" :content-style="{ width: '100%' }">
+    <q-scroll-area class="flex-auto min-h-0" :content-style="{ width: '100%' }" :content-active-style="{ width: '100%' }">
       <div class="pt-[var(--page-top-gap)] px-[var(--page-padding,40px)] pb-[46px]">
         <div class="flex items-center flex-nowrap gap-[12px]">
           <div class="text-[length:var(--page-title)] font-semibold tracking-[-0.045em] leading-[1.12]">Коллекция</div>

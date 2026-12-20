@@ -2,7 +2,7 @@
   <q-page
     class="flex flex-col h-[calc(100dvh_-_var(--header-space)_-_var(--player-height)_-_1px)] !min-h-0 !p-0 !overflow-hidden"
   >
-    <q-scroll-area class="flex-auto min-h-0" :content-style="{ width: '100%' }" @scroll="onScroll">
+    <q-scroll-area class="flex-auto min-h-0" :content-style="{ width: '100%' }" :content-active-style="{ width: '100%' }" @scroll="onScroll">
       <div class="pt-[var(--page-top-gap)] px-[var(--page-padding,40px)] pb-[46px]">
         <div v-if="loading" class="flex items-center justify-center h-[300px]">
           <q-spinner size="26px" color="primary" />
