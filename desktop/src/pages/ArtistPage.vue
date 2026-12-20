@@ -269,7 +269,7 @@
           <p v-if="artist.labels?.length" class="mt-3 text-sm text-[color:var(--fg-dim)]">
             Лейблы релизов: {{ artist.labels.join(", ") }}
           </p>
-          <ArtistSupport :id="artist.id" />
+          <ArtistSupport :id="artist.id" :fallback="artist.donation" />
           <ArtistClips :id="artist.id" :initial="artist.clips" />
           <template v-if="popular.length">
             <div
@@ -772,7 +772,7 @@ async function load() {
   concerts.value = [];
   showAllConcerts.value = false;
   void loadConcerts();
-  const key = `artist.${props.id}`;
+  const key = `artist.media.${props.id}`;
   headerCollapsed.value = false;
   const cached = readCache<ArtistPage>(key);
   artist.value = cached ?? null;

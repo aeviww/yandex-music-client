@@ -145,6 +145,7 @@ pub struct ArtistLinkDto {
 
 #[derive(Serialize)]
 pub struct ArtistPageDto {
+    pub donation: Option<serde_json::Value>,
     pub clips: Vec<serde_json::Value>,
     pub labels: Vec<String>,
     pub id: String,

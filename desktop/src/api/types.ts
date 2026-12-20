@@ -180,6 +180,7 @@ export interface ArtistLink {
 }
 
 export interface ArtistPage {
+  donation?: { title?: string; url?: string };
   clips?: import("@/lib/clips").Clip[];
   labels?: string[];
   id: string;
