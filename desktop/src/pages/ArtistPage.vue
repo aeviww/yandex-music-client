@@ -10,14 +10,14 @@
 
         <template v-else-if="artist">
           <div
-            class="flex items-end gap-[calc(var(--space)+12px)] min-w-0 overflow-hidden max-h-[520px] [transition:max-height_0.34s_ease,opacity_0.24s_ease,transform_0.34s_ease,margin_0.34s_ease] max-[1360px]:gap-[20px] max-[1024px]:gap-4"
+            class="flex items-center flex-nowrap gap-[calc(var(--space)+12px)] rounded-[var(--radius-card)] bg-gradient-to-r from-[var(--surface-2)] to-transparent min-w-0 overflow-hidden max-h-[520px] [transition:max-height_0.34s_ease,opacity_0.24s_ease,transform_0.34s_ease,margin_0.34s_ease] max-[1360px]:gap-[20px] max-[1024px]:gap-4"
             :class="{
               'max-h-0 opacity-[0] mb-0 pointer-events-none translate-y-[-8px]':
                 headerCollapsed,
             }"
           >
             <div
-              class="!rounded-full size-[min(calc(var(--card-size)+28px),17vw,27vh)] rounded-[var(--radius)] flex-none overflow-hidden bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
+              class="size-[min(calc(var(--card-size)+64px),22vw,32vh)] rounded-[var(--radius)] flex-none overflow-hidden bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
               :class="{ 'group/zoom cursor-pointer relative': coverImages.length }"
               @click="openViewer"
             >
@@ -44,7 +44,7 @@
             <div
               class="flex-1 min-w-0 pb-[4px] max-[1024px]:w-full max-[1024px]:pb-0"
             >
-              <div class="text-[12px] text-[color:var(--fg-dim)]">Артист</div>
+              <div class="text-[12px] text-[color:var(--fg-dim)]">Артист <span v-if="artist.genres?.length"> · {{ artist.genres.slice(0, 3).join(" / ") }}</span></div>
               <div
                 class="text-[length:var(--release-title)] leading-[1.05] font-semibold tracking-[-0.045em] mt-[6px] mx-0 mb-[10px] break-words max-[1024px]:mt-[4px] max-[1024px]:mx-0 max-[1024px]:mb-[8px]"
               >
