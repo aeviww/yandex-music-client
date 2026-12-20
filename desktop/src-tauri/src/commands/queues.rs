@@ -8,9 +8,18 @@ use tauri::State;
 #[serde(tag = "action", rename_all = "camelCase")]
 pub enum QueueAction {
     List,
-    Read { id: String },
-    Position { id: String, index: usize },
-    Publish { tracks: Vec<Value>, index: usize, modified: String },
+    Read {
+        id: String,
+    },
+    Position {
+        id: String,
+        index: usize,
+    },
+    Publish {
+        tracks: Vec<Value>,
+        index: usize,
+        modified: String,
+    },
 }
 
 #[tauri::command]
@@ -29,12 +38,22 @@ pub async fn device_queue(
     let read = matches!(request, QueueAction::Read { .. });
     let builder = match request {
         QueueAction::List => client.http.get(url),
-        QueueAction::Read { id } => client.http.get(format!("{url}/{}", crate::yandex::urlencode(&id))),
-        QueueAction::Position { id, index } => client.http
-            .post(format!("{url}/{}/update-position", crate::yandex::urlencode(&id)))
+        QueueAction::Read { id } => client
+            .http
+            .get(format!("{url}/{}", crate::yandex::urlencode(&id))),
+        QueueAction::Position { id, index } => client
+            .http
+            .post(format!(
+                "{url}/{}/update-position",
+                crate::yandex::urlencode(&id)
+            ))
             .query(&[("currentIndex", index)])
             .form(&[("isInteractive", "false")]),
-        QueueAction::Publish { tracks, index, modified } => client.http.post(url).json(&json!({
+        QueueAction::Publish {
+            tracks,
+            index,
+            modified,
+        } => client.http.post(url).json(&json!({
             "context": { "type": "various", "description": "Mashiro" },
             "tracks": tracks,
             "currentIndex": index,
@@ -42,7 +61,10 @@ pub async fn device_queue(
             "from": "mashiro"
         })),
     };
-    let header = format!("os={}; os_version=1; device_id={device}; model=Mashiro; manufacturer=Mashiro", std::env::consts::OS);
+    let header = format!(
+        "os={}; os_version=1; device_id={device}; model=Mashiro; manufacturer=Mashiro",
+        std::env::consts::OS
+    );
     let response = builder
         .header("Authorization", client.auth())
         .header("X-Yandex-Music-Client", MUSIC_CLIENT)
@@ -56,12 +78,19 @@ pub async fn device_queue(
     if read {
         let queue = &body["result"];
         let tracks = queue["tracks"].as_array().ok_or("Очередь пуста")?;
-        let ids: Vec<String> = tracks.iter().map(|t| {
-            let id = t.get("id").or_else(|| t.get("trackId")).unwrap_or(t);
-            id.as_str().map(str::to_owned).unwrap_or_else(|| id.to_string())
-        }).collect();
+        let ids: Vec<String> = tracks
+            .iter()
+            .map(|t| {
+                let id = t.get("id").or_else(|| t.get("trackId")).unwrap_or(t);
+                id.as_str()
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| id.to_string())
+            })
+            .collect();
         let details = client.tracks_by_ids(&ids).await?;
         return Ok(json!({ "ids": ids, "index": queue["currentIndex"], "tracks": details }));
     }
-    body.get("result").cloned().ok_or_else(|| "Не удалось обновить очередь".into())
+    body.get("result")
+        .cloned()
+        .ok_or_else(|| "Не удалось обновить очередь".into())
 }

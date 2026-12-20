@@ -48,10 +48,10 @@
               <div
                 class="text-[length:var(--release-title)] leading-[1.05] font-semibold tracking-[-0.045em] mt-[6px] mx-0 mb-[10px] break-words max-[1024px]:mt-[4px] max-[1024px]:mx-0 max-[1024px]:mb-[8px]"
               >
-                <MusicPins kind="artist" :id="props.id" />
-          <span v-copyable>{{ artist.name }}</span
-                ><AiTag :show="isAiArtistPage" />
+                <span v-copyable>{{ artist.name }}</span>
+                <AiTag :show="isAiArtistPage" />
               </div>
+              <MusicPins kind="artist" :id="props.id" class="my-2" />
 
               <div
                 class="flex items-baseline flex-wrap gap-y-0 gap-x-[6px] text-[13px] text-[color:var(--fg-dim)] min-w-0 max-[760px]:text-[12px] [&>span]:whitespace-nowrap"
@@ -307,7 +307,6 @@
             </LazyTracks>
           </template>
 
-          <!-- Concerts -->
           <ArtistClips :id="artist.id" />
           <SimilarArtists :id="artist.id" />
           <template v-if="concerts.length">

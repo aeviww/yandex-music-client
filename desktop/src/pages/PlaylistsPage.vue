@@ -12,9 +12,9 @@
         </div>
 
         <DeviceQueues v-if="syncQueue" />
-          <PinnedTracks />
-          <MusicPins />
-          <nav class="mt-5 flex gap-4 text-sm">
+        <PinnedTracks />
+        <MusicPins />
+        <nav class="mt-5 flex gap-4 text-sm">
           <router-link to="/liked">Любимые треки</router-link>
           <router-link to="/favorites/albums">Любимые альбомы</router-link>
           <router-link to="/favorites/artists">Любимые артисты</router-link>

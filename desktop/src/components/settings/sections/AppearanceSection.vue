@@ -5,9 +5,9 @@
     description="Готовая палитра или полностью свои цвета."
     icon="ph:monitor"
   >
-    <AppearanceFile asset="font" label="Загрузить шрифт" />
-    <AppearanceFile asset="background" label="Фон приложения" />
-          <SettingsCard>
+    <SettingsCard>
+      <AppearanceFile asset="font" label="Загрузить шрифт" />
+      <AppearanceFile asset="background" label="Фон приложения" />
       <SettingsRow
         column
         class="font-settings"

@@ -37,7 +37,9 @@ pub async fn set_music_pin(
     pinned: bool,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
-    Yandex::new(&state.session()?.token).set_pin(&kind, &id, pinned).await
+    Yandex::new(&state.session()?.token)
+        .set_pin(&kind, &id, pinned)
+        .await
 }
 
 #[tauri::command]

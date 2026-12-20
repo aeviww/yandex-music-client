@@ -37,7 +37,7 @@
         >
           <div class="text-[10px] uppercase tracking-[0.15em] text-[color:var(--fg-dim)]">
             <SimilarPlaylists :kind="kindNumber" :tracks="tracks" />
-          Плейлист
+            Плейлист
             <span
               v-if="isPinned"
               class="inline-flex items-center ml-[8px] text-[color:var(--fg-faint)] gap-[4px]"

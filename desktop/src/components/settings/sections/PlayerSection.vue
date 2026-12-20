@@ -7,7 +7,7 @@
   >
     <SettingsCard>
       <AppearanceFile asset="marker" label="Картинка или GIF на шкале трека" />
-          <SettingsRow label="Размер плеера">
+      <SettingsRow label="Размер плеера">
         <SizeChoices kind="player" />
       </SettingsRow>
       <SettingsRow label="Точная настройка" description="Высота, отступы, обложка и полоса воспроизведения.">

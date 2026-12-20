@@ -31,7 +31,7 @@
 
       <button v-if="track.album_id && !track.id.startsWith('local:')"
         class="flex h-[30px] w-full items-center gap-2 rounded-[var(--radius-control)] px-2.5 text-xs hover:bg-[var(--hover)]"
-        :disabled="pins.busy" @click.stop="pins.refresh(track)">
+        :disabled="pins.busy" @click.stop="pins.refresh(pins.error ? undefined : track)">
         <Icon name="ph:push-pin" :size="15" />
         {{ pins.error ? "Повторить обновление" : pins.pinned(track.id) ? "Открепить трек" : "Закрепить трек" }}
       </button>
@@ -50,7 +50,8 @@
         class="flex items-center gap-[8px] h-[30px] px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:text-[color:var(--fg-faint)] [&_svg]:flex-none [&_svg]:[transition:color_0.1s_ease] [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
         v-close-popup
         @click="router.push('/track/' + track.id + '/similar')"
-      >        <Icon name="ph:path" :size="18" />
+      >
+        <Icon name="ph:path" :size="18" />
         <span>Похожие треки</span>
       </div>
 
@@ -400,7 +401,6 @@
 
 <script setup lang="ts">
 import { useTrackPins } from "@/stores/trackPins";
-const pins = useTrackPins();
 import { ensureLyricsEnabled } from "@/lib/lyricsSource";
 import { askEnable } from "@/lib/network";
 import { computed, ref } from "vue";
@@ -521,6 +521,7 @@ async function openInfo() {
   }
 }
 
+const pins = useTrackPins();
 const track = computed(() => props.track);
 const playlistKind = computed(() => props.playlistKind);
 const isLiked = computed(() => library.liked(props.track.id));
