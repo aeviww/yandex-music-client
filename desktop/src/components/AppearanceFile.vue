@@ -32,7 +32,10 @@ async function change(file?: File) {
       @change="input?.files?.[0] && change(input.files[0])" />
     <div class="flex items-center gap-3">
       <span v-if="error">{{ error }}</span>
-      <button @click="input?.click()">Выбрать файл</button>
+      <img v-if="asset !== 'font' && assets[asset]" :src="assets[asset]" class="size-8 rounded-md object-cover" alt="" />
+      <span v-if="asset === 'font'" class="max-w-32 truncate">{{ assets.font }}</span>
+      <button class="rounded-[var(--radius-control)] bg-[var(--hover)] px-3 py-2 text-xs font-medium"
+        @click="input?.click()">{{ assets[asset] ? "Заменить" : "Выбрать файл" }}</button>
       <button v-if="assets[asset]" @click="change()">Сбросить</button>
     </div>
   </SettingsRow>

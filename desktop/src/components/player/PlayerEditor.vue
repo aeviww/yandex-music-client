@@ -136,6 +136,9 @@
       </div>
     </div>
 
+    <div class="mt-3 border-t border-[var(--line)]">
+      <ArtworkControls />
+    </div>
     <div
       v-if="!inline" class="mt-[9px] flex flex-wrap min-h-[32px] items-center gap-[5px] rounded-[calc(var(--radius)*0.75)] border border-dashed border-[color:var(--line)] px-[6px] py-[4px] transition-[background,border-color] duration-[140ms]"
       :class="{
@@ -168,6 +171,7 @@
 </template>
 
 <script setup lang="ts">
+import ArtworkControls from "@/components/ArtworkControls.vue";
 defineProps<{inline?:boolean}>();
 import SizeChoices from "@/components/layout/SizeChoices.vue";
 import SettingsChoice from "@/components/settings/SettingsChoice.vue";

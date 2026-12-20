@@ -225,6 +225,7 @@
 </template>
 
 <script setup lang="ts">
+import { animatedArtwork } from "@/lib/motion";
 import SaveQueueButton from "@/components/player/SaveQueueButton.vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
@@ -251,7 +252,7 @@ const dotsButton = ref<HTMLElement | null>(null);
 const failedVideo = ref("");
 const videoUrl = computed(() => {
   const uri = player.current?.video_url;
-  if (!uri || !player.isPlaying || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return "";
+  if (!animatedArtwork.value || !uri || !player.isPlaying || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return "";
   const url = uri.startsWith("https://") ? uri : "https://" + uri.replace(/^\/\//, "");
   return url === failedVideo.value ? "" : url;
 });

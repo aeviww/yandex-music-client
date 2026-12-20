@@ -6,6 +6,11 @@
     icon="ph:sidebar"
   >
     <div class="space-y-4">
+      <SettingsCard>
+        <AppearanceFile asset="background" label="Фон приложения" />
+        <AppearanceFile asset="font" label="Шрифт из файла" />
+        <ArtworkControls />
+      </SettingsCard>
       <SettingsChoice v-model="panel" :options="[
         { value: 'sidebar', label: 'Боковая панель' },
         { value: 'home', label: 'Главное' },
@@ -139,6 +144,8 @@
 </template>
 
 <script setup lang="ts">
+import AppearanceFile from "@/components/AppearanceFile.vue";
+import ArtworkControls from "@/components/ArtworkControls.vue";
 import SidebarEditor from "@/components/layout/SidebarEditor.vue";
 import HomeEditor from "@/components/layout/HomeEditor.vue";
 import { ref } from "vue";
