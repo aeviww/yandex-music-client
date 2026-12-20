@@ -61,7 +61,7 @@ function fullscreen() {
 }
 
 function onKey(event: KeyboardEvent) {
-  if ((event.target as HTMLElement).closest("button,input")) return;
+  if ((event.target as HTMLElement).closest("button,input,[role=slider]")) return;
   if (event.key === " ") toggle();
   else if (event.key === "ArrowLeft") seek(position.value - 5);
   else if (event.key === "ArrowRight") seek(position.value + 5);
@@ -107,15 +107,17 @@ function external() {
         <Icon :name="paused ? 'ph:play-fill' : 'ph:pause-fill'" :size="20" />
       </button>
       <span>{{ elapsed }}</span>
-      <input type="range" min="0" :max="duration" step="0.1" :value="position" aria-label="Позиция клипа"
-        class="min-w-0 flex-1" @input="seek(($event.target as HTMLInputElement).valueAsNumber)" />
+      <q-slider class="min-w-0 flex-1" :model-value="position" :min="0" :max="duration || 1" :step="0.1"
+        aria-label="Позиция клипа" dense color="primary" thumb-size="14px" track-size="4px"
+        @update:model-value="seek($event ?? 0)" />
       <span>{{ formatDuration(duration * 1000) }}</span>
       <button :aria-label="muted ? 'Включить звук' : 'Выключить звук'"
         @click="setVolume(muted ? previousVolume : 0)">
         <Icon :name="muted ? 'ph:speaker-slash' : 'ph:speaker-high'" :size="18" />
       </button>
-      <input class="volume" type="range" min="0" max="1" step="0.01" :value="volume" aria-label="Громкость"
-        @input="setVolume(($event.target as HTMLInputElement).valueAsNumber)" />
+      <q-slider class="volume" :model-value="volume" :min="0" :max="1" :step="0.01" dense
+        aria-label="Громкость" color="primary" thumb-size="12px" track-size="4px"
+        @update:model-value="setVolume($event ?? 0)" />
       <button aria-label="Полный экран" @click="fullscreen"><Icon name="ph:corners-out" :size="18" /></button>
     </footer>
   </div>
@@ -127,12 +129,15 @@ function external() {
   max-width: 94vw;
   overflow: hidden;
   border-radius: var(--radius-panel);
-  background: var(--surface-2);
+  background: var(--bg);
   color: var(--fg);
 }
 .viewer:fullscreen { display: flex; flex-direction: column; width: 100%; max-width: none; border-radius: 0; }
 .viewer:fullscreen .screen { flex: 1; min-height: 0; aspect-ratio: auto; }
-header, footer { display: flex; align-items: center; gap: 10px; padding: 12px 16px; }
+header, footer { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+footer :deep(.q-slider__track-container) { background: color-mix(in srgb, var(--fg) 16%, transparent); }
+footer :deep(.q-slider__track), footer :deep(.q-slider__thumb) { color: var(--accent); }
+footer span { min-width: 3.2em; text-align: center; }
 header { padding-left: 20px; }
 footer { font-size: 12px; color: var(--fg-dim); font-variant-numeric: tabular-nums; }
 button {
@@ -153,10 +158,10 @@ button:hover { background: var(--hover); }
 .screen video { position: absolute; inset: 0; cursor: pointer; }
 .overlay { position: absolute; }
 .resume { height: 54px; width: 54px; border-radius: 50%; color: var(--on-accent); background: var(--accent); }
-input { cursor: pointer; accent-color: var(--accent); height: 4px; }
-.volume { width: 76px; }
+.volume { flex: 0 0 76px; width: 76px; }
 @media (max-width: 640px) {
   header, footer { padding: 10px; gap: 4px; }
   .volume { display: none; }
+  footer span { min-width: 2.6em; }
 }
 </style>
