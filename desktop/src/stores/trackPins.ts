@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { ref, watch } from "vue";
+import { syncPins } from "@/lib/syncSettings";
 import { api } from "@/api/client";
 import type { Track } from "@/api/types";
 import { useAuthStore } from "@/stores/auth";
@@ -22,6 +23,18 @@ export const useTrackPins = defineStore("trackPins", () => {
     busy.value = true;
     error.value = false;
     try {
+      if (!syncPins.value) {
+        const key = "pinnedTracks:" + uid;
+        if (!track) {
+          tracks.value = JSON.parse(localStorage.getItem(key) || "[]");
+          return;
+        }
+        const next = pinned(track.id)
+          ? tracks.value.filter(item => item.id !== track.id) : [track, ...tracks.value];
+        localStorage.setItem(key, JSON.stringify(next));
+        tracks.value = next;
+        return;
+      }
       const result = await api.pinnedTracks(uid, track
         ? [track.id, track.album_id ?? "", !pinned(track.id)] : undefined);
       if (version === generation) tracks.value = result;
@@ -32,7 +45,7 @@ export const useTrackPins = defineStore("trackPins", () => {
     }
   }
 
-  watch(() => auth.profile?.uid, () => {
+  watch([() => auth.profile?.uid, syncPins], () => {
     generation++;
     tracks.value = [];
     busy.value = false;

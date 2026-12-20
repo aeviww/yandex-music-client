@@ -7,3 +7,5 @@ function preference(key: string) {
 }
 
 export const syncQueue = preference("syncQueue");
+
+export const syncPins = preference("syncPins");
