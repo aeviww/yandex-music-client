@@ -16,6 +16,12 @@
           <router-link to="/favorites/albums">Любимые альбомы</router-link>
           <router-link to="/favorites/artists">Любимые артисты</router-link>
         </nav>
+        <nav class="mt-2 flex gap-4 text-sm">
+          <span class="opacity-60">Не нравится</span>
+          <router-link to="/disliked/tracks">Треки</router-link>
+          <router-link to="/disliked/albums">Альбомы</router-link>
+          <router-link to="/disliked/artists">Артисты</router-link>
+        </nav>
         <div class="flex items-center gap-4 mt-5">
           <input v-model="filter" type="search" placeholder="Найти плейлист или альбом" aria-label="Поиск в коллекции"
             class="flex-1 min-w-0 rounded-full bg-[var(--surface)] px-4 py-2" />

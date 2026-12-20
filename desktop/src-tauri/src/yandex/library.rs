@@ -81,15 +81,18 @@ impl Yandex {
 
     pub async fn liked_tracks(&self, uid: i64) -> Result<Vec<TrackDto>, String> {
         let ids = self.liked_ids(uid).await?;
-        if ids.is_empty() {
-            return Ok(Vec::new());
+        self.tracks_by_ids(&ids[..ids.len().min(200)]).await
+    }
+
+    pub async fn tracks_by_ids(&self, ids: &[String]) -> Result<Vec<TrackDto>, String> {
+        let mut tracks = Vec::new();
+        for batch in ids.chunks(100) {
+            let joined = batch.iter().map(|id| urlencode(id)).collect::<Vec<_>>().join(",");
+            let result = self.get_result(&format!("/tracks?track-ids={joined}")).await?;
+            let list: Vec<YTrack> = serde_json::from_value(result).map_err(|e| e.to_string())?;
+            tracks.extend(list.iter().map(map_track));
         }
-        let joined = ids.iter().take(200).cloned().collect::<Vec<_>>().join(",");
-        let result = self
-            .get_result(&format!("/tracks?track-ids={joined}"))
-            .await?;
-        let list: Vec<YTrack> = serde_json::from_value(result).map_err(|e| e.to_string())?;
-        Ok(list.iter().map(map_track).collect())
+        Ok(tracks)
     }
 
     pub async fn playlists(&self, uid: i64) -> Result<Vec<PlaylistDto>, String> {

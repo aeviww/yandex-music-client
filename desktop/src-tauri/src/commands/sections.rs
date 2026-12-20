@@ -18,6 +18,12 @@ pub async fn music_section(
         "similarArtists" => format!("/artists/{id}/similar"),
         "likedArtists" => format!("/users/{}/likes/artists", session.uid),
         "likedAlbums" => format!("/users/{}/likes/albums", session.uid),
+        "dislikedArtists" => format!("/users/{}/dislikes/artists", session.uid),
+        "dislikedTracks" => {
+            let ids = client.disliked_ids(session.uid).await?;
+            let tracks = client.tracks_by_ids(&ids).await?;
+            return serde_json::to_value(tracks).map_err(|e| e.to_string());
+        }
         _ => return Err("Неизвестный раздел".into()),
     };
     client.get_result(&path).await

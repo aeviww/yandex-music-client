@@ -10,6 +10,7 @@ const routes: RouteRecordRaw[] = [
     path: "/",
     component: () => import("@/layouts/MainLayout.vue"),
     children: [
+      { path: "disliked/:kind(albums|artists|tracks)", component: () => import("@/pages/DislikedPage.vue"), props: true },
       { path: "favorites/:kind(albums|artists)", component: () => import("@/pages/RatingsPage.vue"), props: true },
       { path: "track/:id/similar", component: () => import("@/pages/SimilarTracksPage.vue"), props: true },
       {
