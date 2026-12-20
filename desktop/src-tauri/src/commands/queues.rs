@@ -7,6 +7,7 @@ use tauri::State;
 #[derive(serde::Deserialize)]
 #[serde(tag = "action", rename_all = "camelCase")]
 pub enum QueueAction {
+    Position { id: String, index: usize },
     Publish { tracks: Vec<Value>, index: usize, modified: String },
 }
 
@@ -24,6 +25,10 @@ pub async fn device_queue(
     let client = Yandex::new(&session.token);
     let url = format!("{BASE}/queues");
     let builder = match request {
+        QueueAction::Position { id, index } => client.http
+            .post(format!("{url}/{}/update-position", crate::yandex::urlencode(&id)))
+            .query(&[("currentIndex", index)])
+            .form(&[("isInteractive", "false")]),
         QueueAction::Publish { tracks, index, modified } => client.http.post(url).json(&json!({
             "context": { "type": "various", "description": "Mashiro" },
             "tracks": tracks,
