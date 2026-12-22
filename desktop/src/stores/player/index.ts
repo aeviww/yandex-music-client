@@ -160,7 +160,7 @@ interface PlayerState {
   translationRequest: number;
   showLyrics: boolean;
   lyricsFullscreen: boolean;
-  lyricsResumeNext: boolean;
+  lyricsResumeNext: "panel" | "fullscreen" | null;
   fullscreen: boolean;
   waveError: string | null;
   presenceError: string | null;
@@ -281,7 +281,7 @@ export const usePlayerStore = defineStore("player", {
       translationRequest: 0,
       showLyrics: false,
       lyricsFullscreen: false,
-      lyricsResumeNext: false,
+      lyricsResumeNext: null,
       fullscreen: false,
       waveError: null,
       presenceError: null,
@@ -695,7 +695,7 @@ export const usePlayerStore = defineStore("player", {
       this.lyricsOrigin = null;
       this.showLyrics = false;
       this.lyricsFullscreen = false;
-      this.lyricsResumeNext = false;
+      this.lyricsResumeNext = null;
       this.fullscreen = false;
       if (this.queue.length > 120) {
         const from = Math.max(0, this.index - 20);
@@ -1189,6 +1189,9 @@ export const usePlayerStore = defineStore("player", {
       this.lyricsOrigin = null;
       this.lyricsPick = null;
       this.clearTranslation();
+      this.lyricsRequest++;
+      this.lyricsLoading = false;
+      if (this.showLyrics || this.lyricsResumeNext) void this.loadLyrics();
       const token = nextSourceToken();
       const ui = useUiStore().settings;
       const rapid = Date.now() - lastLoadAt < 900;
@@ -1381,7 +1384,6 @@ export const usePlayerStore = defineStore("player", {
             station_id: this.stationId ?? undefined,
           });
         }
-        if (this.showLyrics || this.lyricsResumeNext) void this.loadLyrics();
       } catch (e) {
         const name = (e as DOMException | undefined)?.name;
         log.error("loadCurrent failed", e);
@@ -1496,7 +1498,8 @@ export const usePlayerStore = defineStore("player", {
     async loadLyrics(force = false, mode?: LyricsSource) {
       const track = this.current;
       if (!track) return;
-      if (!force && this.lyrics?.track_id === track.id) {
+      if (!force && this.lyrics?.track_id === track.id && hasText(this.lyrics)) {
+        this.syncLyricsView();
         void this.loadTranslation();
         return;
       }
@@ -1513,6 +1516,7 @@ export const usePlayerStore = defineStore("player", {
       if (hasText(cached)) {
         this.lyrics = cached;
         this.lyricsLoading = false;
+        this.syncLyricsView();
       } else {
         this.lyrics = null;
       }
@@ -1546,15 +1550,7 @@ export const usePlayerStore = defineStore("player", {
         if (!stale()) this.lyricsLoading = false;
       }
 
-      if (this.lyricsFullscreen && !this.lyrics?.lines?.length) {
-        this.lyricsFallbackToCover();
-      } else if (this.lyricsResumeNext && this.lyrics?.lines?.length) {
-        this.lyricsResumeNext = false;
-        this.fullscreen = false;
-        this.showLyrics = true;
-        this.lyricsFullscreen = true;
-      }
-
+      this.syncLyricsView();
       void this.loadTranslation();
     },
 
@@ -1608,44 +1604,55 @@ export const usePlayerStore = defineStore("player", {
       await this.loadLyrics(true, mode ?? undefined);
     },
 
+    syncLyricsView() {
+      if (!hasText(this.lyrics)) {
+        if (this.showLyrics) this.lyricsFallbackToCover();
+        return;
+      }
+      if (!this.lyricsResumeNext || !this.fullscreen) return;
+      this.lyricsFullscreen = this.lyricsResumeNext === "fullscreen";
+      this.lyricsResumeNext = null;
+      this.fullscreen = false;
+      this.showLyrics = true;
+    },
+
     async toggleLyrics() {
       if (!this.current) {
         this.showLyrics = false;
         return;
       }
       if (!this.showLyrics && !(await ensureLyricsEnabled())) return;
-      this.showLyrics = !this.showLyrics;
-      this.lyricsResumeNext = false;
-      if (this.showLyrics) {
-        this.fullscreen = false;
-        void this.loadLyrics();
-      }
+      if (this.showLyrics) return this.closeLyrics();
+      this.showLyrics = true;
+      this.lyricsResumeNext = null;
+      this.fullscreen = false;
+      void this.loadLyrics();
     },
 
     closeLyrics() {
       this.showLyrics = false;
       this.lyricsFullscreen = false;
-      this.lyricsResumeNext = false;
+      this.lyricsResumeNext = null;
     },
 
-    lyricsFallbackToCover() {
+    lyricsFallbackToCover(fullscreen?: boolean) {
+      this.lyricsResumeNext = (fullscreen ?? this.lyricsFullscreen) ? "fullscreen" : "panel";
       this.lyricsFullscreen = false;
       this.showLyrics = false;
       this.fullscreen = true;
-      this.lyricsResumeNext = true;
     },
 
     openFullscreen() {
       if (!this.current) return;
       this.lyricsFullscreen = false;
       this.showLyrics = false;
-      this.lyricsResumeNext = false;
+      this.lyricsResumeNext = null;
       this.fullscreen = true;
     },
 
     closeFullscreen() {
       this.fullscreen = false;
-      this.lyricsResumeNext = false;
+      this.lyricsResumeNext = null;
     },
 
     toggleFullscreen() {
@@ -1658,34 +1665,10 @@ export const usePlayerStore = defineStore("player", {
       const track = this.current;
       if (!track) return;
 
-      const ready =
-        this.lyrics?.track_id === track.id
-          ? this.lyrics
-          : readCache<Lyrics>(`lyrics.${track.id}`);
-
-      if (ready?.lines?.length) {
-        this.lyrics = ready;
-        this.lyricsError = null;
-        this.lyricsResumeNext = false;
-        this.fullscreen = false;
-        this.showLyrics = true;
-        this.lyricsFullscreen = true;
-        return;
-      }
-
-      this.lyricsFallbackToCover();
+      this.lyricsFallbackToCover(true);
       await this.loadLyrics();
-      if (
-        this.fullscreen &&
-        this.current?.id === track.id &&
-        this.lyrics?.lines?.length
-      ) {
-        this.lyricsResumeNext = false;
-        this.fullscreen = false;
-        this.showLyrics = true;
-        this.lyricsFullscreen = true;
-      }
     },
+
     toggleLyricsFullscreen() {
       this.lyricsFullscreen = !this.lyricsFullscreen;
     },

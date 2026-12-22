@@ -7,6 +7,10 @@ mod lyrics;
 mod local;
 mod playback;
 mod radio;
+mod queues;
+pub use queues::*;
+mod clips;
+mod sections;
 mod share;
 mod system;
 
@@ -19,6 +23,7 @@ pub use lyrics::*;
 pub use local::*;
 pub use playback::*;
 pub use radio::*;
+pub use sections::*;
 pub use share::*;
 pub use system::*;
 

@@ -368,7 +368,33 @@ impl Yandex {
             }
         }
 
+        let mut labels = Vec::new();
+        for album in result["albums"].as_array().into_iter().flatten() {
+            for label in album["labels"].as_array().into_iter().flatten() {
+                if let Some(name) = label.as_str().or_else(|| label["name"].as_str()) {
+                    if !labels.iter().any(|v| v == name) {
+                        labels.push(name.to_owned());
+                    }
+                }
+            }
+        }
+
+        let mut clips = result["clips"].as_array().cloned().unwrap_or_default();
+        if clips.is_empty() {
+            let ids = result["popularTracks"].as_array().into_iter().flatten()
+                .flat_map(|track| track["clipIds"].as_array().into_iter().flatten())
+                .filter_map(|id| val_to_id(id).parse::<u64>().ok())
+                .take(24).map(|n| n.to_string()).collect::<Vec<_>>();
+            if !ids.is_empty() {
+                if let Ok(rows) = self.get_result(&format!("/clips?clipIds={}", ids.join(","))).await {
+                    clips = rows.as_array().cloned().unwrap_or_default();
+                }
+            }
+        }
         Ok(ArtistPageDto {
+            clips,
+            donation: artist.get("donationInfo").cloned(),
+            labels,
             id: artist_id.to_string(),
             name,
             cover_url: img(cover.as_deref(), "400x400"),

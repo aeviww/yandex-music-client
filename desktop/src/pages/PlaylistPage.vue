@@ -513,7 +513,6 @@
       <q-virtual-scroll
         v-if="rows.length"
         ref="virtualRef"
-        v-slot="{ item }"
         class="flex-auto min-h-0 overflow-x-hidden pb-[18px] [&_.q-virtual-scroll__content]:min-w-0"
         data-track-scroll
         :items="rows"
@@ -521,6 +520,7 @@
         :virtual-scroll-slice-size="20"
         @scroll="onTracksScroll"
       >
+        <template #default="{ item }">
         <TrackRow
           :key="`${item.track.id}-${item.index}`"
           :track="item.track"
@@ -536,6 +536,10 @@
           @reorder-start="startReorder"
           @toggle-select="toggleRow(item.track, $event)"
         />
+        </template>
+        <template #after>
+          <SimilarPlaylists v-if="!filter" :kind="kindNumber" :tracks="tracks" />
+        </template>
       </q-virtual-scroll>
 
       <div
@@ -808,6 +812,7 @@
 </template>
 
 <script setup lang="ts">
+import SimilarPlaylists from "@/components/SimilarPlaylists.vue";
 import PanelTransition from "@/components/common/PanelTransition.vue";
 import SortMenu from "@/components/common/SortMenu.vue";
 import {

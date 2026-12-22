@@ -12,7 +12,11 @@
         </div>
 
         <template v-else-if="person">
-          <div class="flex items-end gap-[calc(var(--space)+12px)] min-w-0 overflow-hidden max-h-[520px] [transition:max-height_0.34s_ease,opacity_0.24s_ease,transform_0.34s_ease,margin_0.34s_ease] max-[1360px]:gap-[20px] max-[1024px]:gap-4">
+          <nav class="flex items-center gap-5 mb-5 text-sm">
+            <router-link :to="'/genius/' + person.id" exact-active-class="text-[color:var(--accent)]">Обзор</router-link>
+            <router-link :to="'/genius/' + person.id + '/songs'" exact-active-class="text-[color:var(--accent)]">Все песни ({{ person.songs.length }})</router-link>
+          </nav>
+          <div class="flex items-center flex-nowrap bg-gradient-to-br from-[var(--surface-2)] to-[var(--surface)] rounded-[var(--radius-card)] p-[var(--space)] gap-[calc(var(--space)+12px)] min-w-0 overflow-hidden max-h-[520px] [transition:max-height_0.34s_ease,opacity_0.24s_ease,transform_0.34s_ease,margin_0.34s_ease] max-[1360px]:gap-[20px] max-[1024px]:gap-4">
             <div class="!rounded-full size-[min(calc(var(--card-size)+28px),17vw,27vh)] rounded-[var(--radius-item)] overflow-hidden bg-[var(--surface-2)] flex items-center justify-center flex-none [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block">
               <img
                 v-if="person.image"

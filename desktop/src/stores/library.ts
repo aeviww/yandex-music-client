@@ -223,15 +223,12 @@ export const useLibraryStore = defineStore("library", {
       this.loading = false;
     },
 
-    persistLikedAlbums() {
+    persistLikedAlbums(onError = notifyError) {
       try {
         localStorage.setItem(scopedKey(ALBUM_KEY, this.storageUid), JSON.stringify(this.likedAlbums));
         return true;
-      } catch {
-        Notify.create({
-          type: "negative",
-          message: "Не удалось сохранить любимые альбомы",
-        });
+      } catch (error) {
+        onError(error, "Не удалось сохранить любимые альбомы");
         return false;
       }
     },
@@ -262,24 +259,21 @@ export const useLibraryStore = defineStore("library", {
       return !already;
     },
 
-    removeAlbumLike(id: string) {
+    removeAlbumLike(id: string, onError = notifyError) {
       this.likedAlbums = this.likedAlbums.filter(
         (item) => item.id !== String(id),
       );
-      this.persistLikedAlbums();
+      this.persistLikedAlbums(onError);
     },
 
-    togglePin(kind: number | string) {
+    togglePin(kind: number | string, onError = notifyError) {
       this.ensureAccount();
       const id = Number(kind);
       if (this.pinned.includes(id))
         this.pinned = this.pinned.filter((v) => v !== id);
       else this.pinned = [...this.pinned, id];
       if (!writeKinds(this.pinKey, this.pinned)) {
-        Notify.create({
-          type: "negative",
-          message: "Не удалось сохранить закреплённые",
-        });
+        onError(null, "Не удалось сохранить закреплённые");
         return;
       }
       Notify.create({
@@ -289,7 +283,7 @@ export const useLibraryStore = defineStore("library", {
       });
     },
 
-    toggleHidden(kind: number | string) {
+    toggleHidden(kind: number | string, onError = notifyError) {
       this.ensureAccount();
       const id = Number(kind);
       const wasHidden = this.hidden.includes(id);
@@ -303,10 +297,7 @@ export const useLibraryStore = defineStore("library", {
       }
 
       if (!writeKinds(this.hideKey, this.hidden)) {
-        Notify.create({
-          type: "negative",
-          message: "Не удалось сохранить скрытые плейлисты",
-        });
+        onError(null, "Не удалось сохранить скрытые плейлисты");
         return;
       }
 
@@ -409,19 +400,19 @@ export const useLibraryStore = defineStore("library", {
       }
     },
 
-    async createPlaylist(title: string, isPublic = false) {
+    async createPlaylist(title: string, isPublic = false, onError = notifyError) {
       try {
         const created = await api.playlistCreate(title, isPublic);
         this.playlists = [created, ...this.playlists];
         Notify.create({ message: `Создал «${created.title}»` });
         return created;
       } catch (e) {
-        notifyError(e, "Не удалось создать плейлист");
+        onError(e, "Не удалось создать плейлист");
         return null;
       }
     },
 
-    async renamePlaylist(kind: number, title: string) {
+    async renamePlaylist(kind: number, title: string, onError = notifyError) {
       try {
         await api.playlistRename(kind, title);
         const target = this.playlists.find((p) => p.kind === kind);
@@ -429,12 +420,12 @@ export const useLibraryStore = defineStore("library", {
         Notify.create({ message: "Переименовал плейлист" });
         return true;
       } catch (e) {
-        notifyError(e, "Не удалось переименовать");
+        onError(e, "Не удалось переименовать");
         return false;
       }
     },
 
-    async setPlaylistPublic(kind: number, isPublic: boolean) {
+    async setPlaylistPublic(kind: number, isPublic: boolean, onError = notifyError) {
       try {
         await api.playlistSetVisibility(kind, isPublic);
         Notify.create({
@@ -444,12 +435,12 @@ export const useLibraryStore = defineStore("library", {
         });
         return true;
       } catch (e) {
-        notifyError(e, "Не удалось изменить доступ");
+        onError(e, "Не удалось изменить доступ");
         return false;
       }
     },
 
-    async deletePlaylist(kind: number) {
+    async deletePlaylist(kind: number, onError = notifyError) {
       try {
         await api.playlistDelete(kind);
         this.playlists = this.playlists.filter((p) => p.kind !== kind);
@@ -460,12 +451,12 @@ export const useLibraryStore = defineStore("library", {
         Notify.create({ message: "Удалил плейлист" });
         return true;
       } catch (e) {
-        notifyError(e, "Не удалось удалить плейлист");
+        onError(e, "Не удалось удалить плейлист");
         return false;
       }
     },
 
-    async clearPlaylist(kind: number) {
+    async clearPlaylist(kind: number, onError = notifyError) {
       try {
         const removed = await api.playlistClear(kind);
         const target = this.playlists.find((p) => p.kind === kind);
@@ -476,7 +467,7 @@ export const useLibraryStore = defineStore("library", {
         });
         return true;
       } catch (e) {
-        notifyError(e, "Не удалось очистить плейлист");
+        onError(e, "Не удалось очистить плейлист");
         return false;
       }
     },

@@ -96,7 +96,7 @@
             <button
               v-for="m in modes"
               :key="m.id"
-              class="panel mode"
+              class="mode"
               :aria-pressed="d.mode === m.id"
               @click="d.mode = m.id"
             >
@@ -127,7 +127,13 @@
             >
           </div>
           <SetupExtras v-if="d.step === 7" class="extras"/>
-          <div v-if="d.step === 8" class="panel review">
+          <div v-if="d.step === 8" class="panel">
+            <SettingToggle v-model="d.syncQueue" label="Очередь и текущий трек"
+              description="Открой коллекцию на другом устройстве, чтобы продолжить с того же трека." />
+            <SettingToggle v-model="d.syncPins" label="Закреплённые треки"
+              description="Для обмена между устройствами Mashiro создаст приватный плейлист в Яндекс Музыке при первом закреплении." />
+          </div>
+          <div v-if="d.step === 9" class="panel review">
             <button @click="go(7)">Прочее<b>Изменить</b></button>
             <button @click="go(5)">Поведение<b>Изменить</b></button>
             <button @click="go(3)">Оформление<b>Изменить</b></button>
@@ -179,16 +185,18 @@
       <button
         class="primary"
         :disabled="saving"
-        @click="d.step === 8 ? apply() : go(d.step + 1)"
+        @click="d.step === 9 ? apply() : go(d.step + 1)"
       >
-        {{ d.step === 8 ? "Готово" : "Далее" }}
-        <Icon :name="d.step === 8 ? 'ph:check' : 'ph:arrow-right'" />
+        {{ d.step === 9 ? "Готово" : "Далее" }}
+        <Icon :name="d.step === 9 ? 'ph:check' : 'ph:arrow-right'" />
       </button>
     </footer>
   </div>
 </template>
 
 <script setup lang="ts">
+import SettingToggle from "@/components/settings/SettingToggle.vue";
+import { syncPins, syncQueue } from "@/lib/syncSettings";
 import { reactive, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import WindowControls from "./window/WindowControls.vue";
@@ -226,6 +234,7 @@ const steps = [
   "Поведение",
   "Аналитика",
   "Прочее",
+  "Синхронизация",
   "Итог",
 ]
   .map((label, i) => ({ label, i }))
@@ -240,17 +249,19 @@ const titles = [
   "Поведение",
   "Аналитика",
   "Прочее",
+  "Синхронизация",
   "Всё готово",
 ];
 const descriptions = [
   "Давайте настроим",
   "Выбери, где слушать музыку вместе и делиться треками.",
-  "Как подключаться к сторонним сервисам, в том числе в фоне?",
+  "Когда разрешать подключения к сторонним сервисам?",
   "",
   "Где искать тексты? Сними все отметки, чтобы отключить поиск.",
   "",
   analyticsMotivation,
   "",
+  "Выбери, что сохранять в Яндекс Музыке. Изменить выбор можно в настройках поведения.",
   "",
 ];
 const services = [
@@ -348,6 +359,8 @@ async function apply() {
   saving.value = true;
   try {
     await finish(d);
+    syncQueue.value = d.syncQueue;
+    syncPins.value = d.syncPins;
   } catch {
     error.value = "Не удалось сохранить настройки. Попробуй ещё раз.";
   } finally {
@@ -372,7 +385,22 @@ async function apply() {
   font: 15px/1.45 var(--app-font);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  animation: reveal 0.55s var(--ease);
+  animation: reveal .5s var(--ease) backwards;
+}
+.first-run.arrival {
+  animation: reveal .56s .1s var(--ease) backwards;
+}
+.arrival .intro .copy > * {
+  animation-delay: .22s;
+}
+.arrival .intro .copy p {
+  animation-delay: .32s;
+}
+.arrival .intro .actions {
+  animation-delay: .42s;
+}
+.arrival .ribbon:not(.lowered) {
+  animation: unfold 1.1s .12s var(--ease) backwards;
 }
 .lowered {
   transform: translateY(29%) scaleY(0.66);
@@ -612,12 +640,6 @@ nav [aria-current] i:last-child {
   padding: 21px 4px;
   width: 100%;
 }
-.mode {
-  text-align: left;
-}
-.mode:hover {
-  border-radius: 8px;
-}
 .panel small {
   line-height: 1.5;
 }
@@ -650,8 +672,7 @@ summary {
   font-size: 14px;
   color: var(--soft);
 }
-.options button:hover,
-.mode:hover {
+.options button:hover {
   background: var(--edge);
 }
 .options [aria-pressed="true"] {
@@ -669,14 +690,40 @@ input {
   border-radius: 12px;
 }
 .mode {
-  grid-template-columns: auto 1fr auto;
-  gap: 20px;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 20px;
+  gap: 16px;
+  padding: 18px 20px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: left;
+  box-shadow: inset 0 0 0 1px transparent;
+  transition: background .2s, box-shadow .2s;
+}
+.mode:hover {
+  background: var(--surface-2);
+}
+.mode b {
+  font-size: 16px;
+  font-weight: 600;
+}
+.mode[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--peach) 8%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--peach) 32%, transparent);
+}
+.mode:not([aria-pressed="true"]) > :first-child {
+  color: var(--soft);
+}
+.mode .tick {
+  width: 20px;
+  height: 20px;
+  transition: background .2s, border-color .2s;
 }
 .mode small {
   display: block;
   margin-top: 3px;
 }
-.mode[aria-pressed="true"] {
+.mode[aria-pressed="true"] > :first-child {
   color: var(--peach);
 }
 .tick {
@@ -752,6 +799,10 @@ input {
 .next-leave-to {
   transform: translateX(-26px);
   opacity: 0;
+}
+@keyframes unfold {
+  from { opacity: 0; clip-path: inset(0 50%); }
+  to { clip-path: inset(0); }
 }
 @keyframes reveal {
   from {

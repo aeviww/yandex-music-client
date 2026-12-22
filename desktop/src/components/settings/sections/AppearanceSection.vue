@@ -6,6 +6,8 @@
     icon="ph:monitor"
   >
     <SettingsCard>
+      <AppearanceFile asset="font" label="Загрузить шрифт" />
+      <AppearanceFile asset="background" label="Фон приложения" />
       <SettingsRow
         column
         class="font-settings"
@@ -265,6 +267,7 @@
 </template>
 
 <script setup lang="ts">
+import AppearanceFile from "@/components/AppearanceFile.vue";
 import PanelTransition from "@/components/common/PanelTransition.vue";
 import { computed, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";

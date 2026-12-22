@@ -145,6 +145,7 @@ import { useRoute, useRouter } from "vue-router";
 import { Notify } from "quasar";
 import { askConfirm } from "@/lib/dialogs";
 import AppearanceSection from "@/components/settings/sections/AppearanceSection.vue";
+import DeveloperSection from "@/components/settings/sections/DeveloperSection.vue";
 import AboutSection from "@/components/settings/sections/AboutSection.vue";
 import BehaviorSection from "@/components/settings/sections/BehaviorSection.vue";
 import CacheSection from "@/components/settings/sections/CacheSection.vue";
@@ -190,7 +191,7 @@ const sections = [
     label: "Интерфейс",
     icon: "ph:sidebar",
     group: "Основное",
-    hint: "макет сайдбар панели очередь кнопки настройки карандаш настроить плеер главное",
+    hint: "фон шрифт gif гиф картинка макет сайдбар панели очередь кнопки настройки карандаш настроить плеер главное",
     component: LayoutSection,
   },
   {
@@ -198,7 +199,7 @@ const sections = [
     label: "Поведение",
     icon: "ph:gear",
     group: "Основное",
-    hint: "трей запуск закрытие окно",
+    hint: "синхронизация очередь закрепления трей запуск закрытие окно",
     component: BehaviorSection,
   },
   {
@@ -206,7 +207,7 @@ const sections = [
     label: "Плеер",
     icon: "ph:play-fill",
     group: "Плеер",
-    hint: "качество громкость воспроизведение",
+    hint: "gif гиф картинка прогресс качество громкость воспроизведение",
     component: PlayerSection,
   },
   {
@@ -230,7 +231,7 @@ const sections = [
     label: "Текст песни",
     icon: "ph:closed-captioning",
     group: "Плеер",
-    hint: "слова караоке строки",
+    hint: "слова караоке строки анимации анимированные обложки фон",
     component: LyricsSection,
   },
   {
@@ -310,8 +311,16 @@ const sections = [
     label: "О проекте",
     icon: "ph:info",
     group: "Система",
-    hint: "версия github автор мастер настройки туториал обучение",
+    hint: "версия github автор",
     component: AboutSection,
+  },
+  {
+    id: "developer",
+    label: "Для разработчиков",
+    icon: "ph:terminal-window",
+    group: "Система",
+    hint: "devtools консоль инструменты сброс мастер настройки туториал обучение лог поток битрейт кодек диагностика",
+    component: DeveloperSection,
   },
 ];
 

@@ -1,16 +1,10 @@
 <template>
   <q-page class="flex flex-col h-[calc(100dvh_-_var(--header-space)_-_var(--player-height)_-_1px)] !min-h-0 !p-0 !overflow-hidden">
-    <q-scroll-area class="flex-auto min-h-0">
+    <q-scroll-area class="flex-auto min-h-0" :content-style="{ width: '100%' }" :content-active-style="{ width: '100%' }">
       <div class="pt-[var(--page-top-gap)] px-[var(--page-padding,40px)] pb-[46px]">
-        <div class="flex items-center flex-nowrap gap-[12px]">
-          <div class="text-[length:var(--page-title)] font-semibold tracking-[-0.045em] leading-[1.12]">Коллекция</div>
-          <div class="min-w-0 flex-1" />
-          <button class="inline-flex h-8 items-center justify-center px-4 py-0 border-0 rounded-[var(--radius-control)] !bg-[var(--accent)] text-[color:var(--on-accent)] cursor-pointer text-[calc(12px*var(--text-scale,1))] font-medium gap-[7px] select-none transition-opacity duration-200 ease-out hover:opacity-[0.85] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none" type="button" @click="createPlaylist">
-            <Icon name="ph:plus" :size="15" />
-            <span>Новый плейлист</span>
-          </button>
-        </div>
-
+        <CollectionToolbar v-model:view="view" v-model:filter="filter"
+          :playlists="visiblePlaylists.length" :albums="library.sortedLikedAlbums.length" @create="createPlaylist" />
+        <p v-if="filter && !ordered.length && !likedAlbums.length" class="mt-5">Ничего не найдено</p>
         <div v-if="loading" class="mt-10">
           <q-spinner size="24px" color="primary" />
         </div>
@@ -45,7 +39,7 @@
                 <div
                   class="flex w-[22px] h-[22px] flex-none items-center justify-center rounded-[calc(var(--radius)*0.5)] text-[color:var(--fg-faint)] cursor-pointer select-none opacity-0 transition-opacity duration-200 ease-out hover:bg-[var(--hover)] hover:text-[color:var(--fg)] group-hover/card:opacity-100 p-0 border-0 appearance-none"
                   :class="{ '!opacity-[1] !bg-transparent !text-[color:var(--accent)] hover:!bg-[var(--hover)] hover:!text-[color:var(--accent)]': library.isPinned(pl.kind) }"
-                  @click.stop="library.togglePin(pl.kind)"
+                  @click.stop="library.togglePin(pl.kind, logError)"
                 >
                   <Icon
                     :name="library.isPinned(pl.kind) ? 'ph:push-pin-slash' : 'ph:push-pin'"
@@ -65,7 +59,7 @@
                   <div
                     class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
                     v-close-popup
-                    @click="library.togglePin(pl.kind)"
+                    @click="library.togglePin(pl.kind, logError)"
                   >
                     <Icon
                       :name="library.isPinned(pl.kind) ? 'ph:push-pin-slash' : 'ph:push-pin'"
@@ -119,7 +113,7 @@
                   <div
                     class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
                     v-close-popup
-                    @click="library.toggleHidden(pl.kind)"
+                    @click="library.toggleHidden(pl.kind, logError)"
                   >
                     <Icon
                       :name="library.isHidden(pl.kind) ? 'ph:eye' : 'ph:eye-slash'"
@@ -171,7 +165,7 @@
                 <div v-copyable class="min-w-0 flex-1 text-[calc(13px*var(--text-scale,1))] font-medium truncate">{{ al.title }}</div>
                 <div
                   class="flex-none flex items-center justify-center text-[color:var(--fg-faint)] cursor-pointer p-0 border-0 appearance-none transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] w-[22px] h-[22px] rounded-[calc(var(--radius)*0.5)]"
-                  @click.stop="library.removeAlbumLike(al.id)"
+                  @click.stop="library.removeAlbumLike(al.id, logError)"
                 >
                   <Icon name="ph:heart-fill" :size="14" />
                   <q-tooltip>Убрать из коллекции</q-tooltip>
@@ -200,7 +194,7 @@
                   <div
                     class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:#f87171] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:#f87171] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
                     v-close-popup
-                    @click="library.removeAlbumLike(al.id)"
+                    @click="library.removeAlbumLike(al.id, logError)"
                   >
                     <Icon name="ph:heart-break" :size="17" />
                     <span>Убрать из коллекции</span>
@@ -211,14 +205,14 @@
           </div>
 
           <div
-            v-if="!playlists.length && !likedAlbums.length"
-            class="p-4 text-[color:var(--fg-dim)] text-[calc(13px*var(--text-scale,1))]"
+            v-if="!filter && !ordered.length && !likedAlbums.length"
+            class="col-span-full flex min-h-[45vh] items-center justify-center p-4 text-center text-[color:var(--fg-dim)] text-[calc(13px*var(--text-scale,1))]"
           >
-            Плейлистов нет
+            {{ view === "albums" ? "Пока нет сохранённых альбомов" : "Плейлистов нет" }}
           </div>
         </div>
 
-        <template v-if="hiddenOrdered.length">
+        <template v-if="view === 'playlists' && !filter && hiddenOrdered.length">
           <div class="flex items-center flex-nowrap mt-10">
             <div class="min-w-0 flex-1 text-[length:var(--section-title)] font-semibold tracking-[-0.035em]">Скрытые</div>
             <button type="button" class="inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] py-0 border border-solid border-[color:var(--line)] rounded-[var(--radius-control)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] disabled:cursor-default disabled:opacity-[0.45] disabled:pointer-events-none" @click="showHidden = !showHidden">
@@ -255,7 +249,7 @@
                       type="button"
                       class="flex items-center justify-center text-[color:var(--fg-faint)] cursor-pointer p-0 border-0 appearance-none transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] w-[22px] h-[22px] flex-none rounded-[calc(var(--radius)*0.5)]"
                       title="Вернуть в коллекцию"
-                      @click="library.toggleHidden(pl.kind)"
+                      @click="library.toggleHidden(pl.kind, logError)"
                     >
                       <Icon name="ph:eye" :size="15" />
                     </button>
@@ -269,7 +263,7 @@
                       <div
                         class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors hover:[&_svg]:text-[color:var(--fg)] [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
                         v-close-popup
-                        @click="library.toggleHidden(pl.kind)"
+                        @click="library.toggleHidden(pl.kind, logError)"
                       >
                         <Icon name="ph:eye" :size="17" />
                         <span>Вернуть в коллекцию</span>
@@ -311,6 +305,7 @@
 </template>
 
 <script setup lang="ts">
+import CollectionToolbar from "@/components/CollectionToolbar.vue";
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { api } from "@/api/client";
@@ -324,13 +319,22 @@ import { albumUrl, playlistUrl } from "@/lib/links";
 import { useLibraryStore } from "@/stores/library";
 import { usePlayerStore } from "@/stores/player/index";
 
+function logError(error: unknown, message: string) {
+  console.warn(message, error);
+}
+
 const router = useRouter();
 const library = useLibraryStore();
 const player = usePlayerStore();
 const playlists = ref<Playlist[]>([]);
 const loading = ref(false);
 
-const likedAlbums = computed(() => library.sortedLikedAlbums);
+const view = ref<"playlists" | "albums">("playlists");
+const filter = ref("");
+function matches(item: { title: string }) {
+  return item.title.toLowerCase().includes(filter.value.trim().toLowerCase());
+}
+const likedAlbums = computed(() => view.value === "albums" ? library.sortedLikedAlbums.filter(matches) : []);
 
 const showHidden = ref(false);
 
@@ -342,8 +346,9 @@ const sorted = computed(() => {
   return [...playlists.value].sort((a, b) => rank(a.kind) - rank(b.kind));
 });
 
+const visiblePlaylists = computed(() => sorted.value.filter(pl => !library.isHidden(pl.kind)));
 const ordered = computed(() =>
-  sorted.value.filter((pl) => !library.isHidden(pl.kind)),
+  view.value === "playlists" ? visiblePlaylists.value.filter(matches) : [],
 );
 
 const hiddenOrdered = computed(() =>
@@ -368,7 +373,12 @@ async function playPlaylist(pl: Playlist) {
   const key = `playlist.${pl.kind}`;
   let list = readCache<Track[]>(key) ?? [];
   if (!list.length) {
-    list = await api.playlistTracks(pl.kind).catch(() => [] as Track[]);
+    try {
+      list = await api.playlistTracks(pl.kind);
+    } catch (error) {
+      logError(error, "Не удалось загрузить треки плейлиста");
+      return;
+    }
     if (list.length) writeCache(key, list);
   }
   if (!list.length) return;
@@ -382,7 +392,7 @@ async function createPlaylist() {
     okLabel: "Создать",
   });
   if (!title) return;
-  const created = await library.createPlaylist(title);
+  const created = await library.createPlaylist(title, false, logError);
   if (created) syncFromStore();
 }
 
@@ -393,14 +403,14 @@ async function rename(pl: Playlist) {
     placeholder: "Название плейлиста",
   });
   if (!title || title === pl.title) return;
-  if (await library.renamePlaylist(pl.kind, title)) {
+  if (await library.renamePlaylist(pl.kind, title, logError)) {
     pl.title = title;
     syncFromStore();
   }
 }
 
 function share(pl: Playlist, isPublic: boolean) {
-  void library.setPlaylistPublic(pl.kind, isPublic);
+  void library.setPlaylistPublic(pl.kind, isPublic, logError);
 }
 
 function copyPlaylistLink(pl: Playlist) {
@@ -422,7 +432,7 @@ async function clearTracks(pl: Playlist) {
     danger: true,
   });
   if (!ok) return;
-  if (await library.clearPlaylist(pl.kind)) {
+  if (await library.clearPlaylist(pl.kind, logError)) {
     pl.track_count = 0;
     syncFromStore();
   }
@@ -436,7 +446,7 @@ async function removePlaylist(pl: Playlist) {
     danger: true,
   });
   if (!ok) return;
-  if (await library.deletePlaylist(pl.kind)) {
+  if (await library.deletePlaylist(pl.kind, logError)) {
     playlists.value = playlists.value.filter((item) => item.kind !== pl.kind);
     writeCache("home.playlists", playlists.value);
   }
@@ -451,6 +461,7 @@ onMounted(() => {
       playlists.value = data;
       library.playlists = data;
     },
+    onError: error => logError(error, "Не удалось обновить коллекцию"),
     onSettled: () => {
       loading.value = false;
     },

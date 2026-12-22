@@ -76,6 +76,10 @@
                 {{ displayTitle }}
               </span>
             </Transition>
+            <span
+              v-if="ui.settings.showStreamQuality && !neuroActive && player.current && player.qualityLabel"
+              class="ml-1.5 shrink-0 text-[10px] font-medium text-[var(--accent)] tabular-nums"
+            >{{ player.qualityLabel }}</span>
 
             <span
               class="flex min-w-0 flex-[0_1_auto] items-center max-w-0 overflow-hidden opacity-0 -translate-x-[4px] transition-[max-width,opacity,transform] duration-[180ms] ease-[ease] group-hover/title:max-w-[260px] group-hover/title:opacity-100 group-hover/title:translate-x-0 motion-reduce:transition-none"
@@ -232,8 +236,10 @@
         >
           {{ formatDuration(seekValue * 1000) }}
         </div>
+        <div class="relative flex min-w-0 flex-1 items-center">
         <q-slider
           class="min-w-0 flex-1"
+          :class="{ 'player-progress--has-marker': markerUrl }"
           :model-value="seekValue"
           :min="0"
           :max="Math.max(player.duration, 1)"
@@ -244,6 +250,10 @@
           @update:model-value="onSeekInput"
           @change="onSeekCommit"
         />
+          <img v-if="markerUrl" :src="markerUrl" alt=""
+            class="pointer-events-none absolute h-7 w-7 -translate-x-1/2 object-contain"
+            :style="{ left: Math.min(100, seekValue * 100 / Math.max(player.duration, 1)) + '%' }" />
+        </div>
         <div
           v-if="ui.settings.playerShowTimes"
           class="text-[color:var(--fg-faint)] text-[calc(11px*var(--text-scale,1))] w-[36px] flex-none tabular-nums first:text-right max-[900px]:hidden"
@@ -285,6 +295,7 @@
 </template>
 
 <script setup lang="ts">
+import { markerUrl } from "@/lib/markers";
 import PanelTransition from "@/components/common/PanelTransition.vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
@@ -553,3 +564,9 @@ onBeforeUnmount(() => {
   window.removeEventListener("keydown", onGlobalKeydown, true);
 });
 </script>
+
+<style scoped>
+.player-progress--has-marker :deep(.q-slider__thumb) {
+  opacity: 0 !important;
+}
+</style>

@@ -3,6 +3,7 @@
     <div class="flex-auto min-h-0 overscroll-contain overflow-x-hidden overflow-y-auto">
       <div class="mx-auto flex w-full max-w-[1160px] flex-col gap-[var(--space)] px-[var(--page-padding)] pb-10 pt-[var(--page-top-gap)]">
         <header class="relative isolate flex h-[clamp(220px,36vh,370px)] shrink-0 items-center justify-center">
+          <MusicPins :pin="wavePin" class="absolute right-6 top-6 z-10" />
           <WaveBackdrop :artwork="coverUrl" :playing="player.isPlaying" />
           <h1 class="relative m-0 min-w-0 max-w-[86%] text-[length:var(--release-title)] font-semibold leading-tight tracking-[-0.035em]">
             <button type="button" class="group flex max-w-full items-center gap-2.5 border-0 bg-transparent p-2 text-inherit transition-transform duration-300 ease-out hover:scale-[1.035] active:scale-95 disabled:opacity-70" :disabled="player.loading" :aria-label="primaryLabel + ' · ' + stationName" @click="onPrimary">
@@ -178,6 +179,8 @@
 </template>
 
 <script setup lang="ts">
+import type { MusicPin } from "@/stores/musicPins";
+import MusicPins from "@/components/MusicPins.vue";
 import {
   computed,
   nextTick,
@@ -448,6 +451,27 @@ const liked = computed(() => !!player.current && library.liked(player.current.id
 const errorText = computed(() => player.waveError || loadError.value);
 const activeStation = computed(() => stations.value.find(isActiveStation));
 const stationName = computed(() => activeStation.value?.name || "Моя волна");
+const wavePin = computed<MusicPin>(() => {
+  const station = player.stationId ?? DEFAULT_STATION;
+  const settings = { ...player.waveSettings };
+  const filters = [
+    findSeed("moodEnergy", settings.moodEnergy ?? "all"),
+    findSeed("diversity", settings.diversity ?? "default"),
+    findSeed("language", settings.language ?? "any"),
+  ].filter((value): value is string => !!value);
+  const seeds = [...new Set([station, ...filters])];
+  const labels = settingsGroups.value.flatMap(group => {
+    const option = group.options.find(item => item.value === group.current);
+    return option && findSeed(group.key, option.value) ? [option.name] : [];
+  });
+  return {
+    kind: "wave",
+    name: [stationName.value, ...labels].join(" · "),
+    id: seeds.join(","),
+    cover: activeStation.value?.cover_url,
+    wave: { station, name: stationName.value, seeds, settings },
+  };
+});
 const currentTitle = computed(() => player.current?.title ?? "");
 const coverUrl = computed(() =>
   player.current?.cover_url || player.current?.cover_url_large || activeStation.value?.cover_url,

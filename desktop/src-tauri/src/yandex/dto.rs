@@ -15,6 +15,7 @@ pub struct TrackDto {
     pub album_id: Option<String>,
     pub album_title: Option<String>,
     pub cover_url: Option<String>,
+    pub video_url: Option<String>,
     pub cover_url_large: Option<String>,
     pub duration_ms: Option<i64>,
     pub preview_duration_ms: Option<i64>,
@@ -144,6 +145,9 @@ pub struct ArtistLinkDto {
 
 #[derive(Serialize)]
 pub struct ArtistPageDto {
+    pub donation: Option<serde_json::Value>,
+    pub clips: Vec<serde_json::Value>,
+    pub labels: Vec<String>,
     pub id: String,
     pub name: String,
     pub cover_url: Option<String>,

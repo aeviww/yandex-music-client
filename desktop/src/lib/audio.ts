@@ -115,7 +115,12 @@ export function cancelFade(target: number): void {
   audio.volume = Math.max(0, Math.min(1, target));
 }
 
-export function audioRate(){ return graph?.context.sampleRate ?? 48000; }
+export function outputSampleRate() {
+  return graph?.context.sampleRate ?? null;
+}
+export function audioRate() {
+  return outputSampleRate() ?? 48000;
+}
 
 interface Graph {
   context: AudioContext;

@@ -12,6 +12,7 @@ pub struct YArtist {
 #[derive(Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]
 pub struct YAlbum {
+    pub background_video_url: Option<String>,
     pub id: serde_json::Value,
     pub title: Option<String>,
     pub cover_uri: Option<String>,
@@ -28,6 +29,7 @@ pub struct YSmartPreviewParams {
 #[derive(Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]
 pub struct YTrack {
+    pub background_video_uri: Option<String>,
     pub id: serde_json::Value,
     pub title: Option<String>,
     pub artists: Vec<YArtist>,

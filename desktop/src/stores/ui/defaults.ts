@@ -111,6 +111,7 @@ export interface InterfaceSettings {
   spacing: number;
   artworkRight: boolean;
   showTrackInfo: boolean;
+  showStreamQuality: boolean;
   radius: number;
   density: Density;
   sidebarWidth: number;
@@ -255,6 +256,7 @@ export const defaultInterfaceSettings: InterfaceSettings = {
   spacing: 16,
   artworkRight: false,
   showTrackInfo: true,
+  showStreamQuality: false,
   radius: 9,
   density: "comfortable",
   sidebarWidth: 230,

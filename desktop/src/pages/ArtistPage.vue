@@ -2,7 +2,7 @@
   <q-page
     class="flex flex-col h-[calc(100dvh_-_var(--header-space)_-_var(--player-height)_-_1px)] !min-h-0 !p-0 !overflow-hidden"
   >
-    <q-scroll-area class="flex-auto min-h-0" @scroll="onScroll">
+    <q-scroll-area class="flex-auto min-h-0" :content-style="{ width: '100%' }" :content-active-style="{ width: '100%' }" @scroll="onScroll">
       <div class="pt-[var(--page-top-gap)] px-[var(--page-padding,40px)] pb-[46px]">
         <div v-if="loading" class="flex items-center justify-center h-[300px]">
           <q-spinner size="26px" color="primary" />
@@ -10,14 +10,14 @@
 
         <template v-else-if="artist">
           <div
-            class="flex items-end gap-[calc(var(--space)+12px)] min-w-0 overflow-hidden max-h-[520px] [transition:max-height_0.34s_ease,opacity_0.24s_ease,transform_0.34s_ease,margin_0.34s_ease] max-[1360px]:gap-[20px] max-[1024px]:gap-4"
+            class="flex items-center flex-nowrap gap-[calc(var(--space)+12px)] rounded-[var(--radius-card)] min-w-0 overflow-hidden max-h-[520px] [transition:max-height_0.34s_ease,opacity_0.24s_ease,transform_0.34s_ease,margin_0.34s_ease] max-[1360px]:gap-[20px] max-[1024px]:gap-4"
             :class="{
               'max-h-0 opacity-[0] mb-0 pointer-events-none translate-y-[-8px]':
                 headerCollapsed,
             }"
           >
             <div
-              class="!rounded-full size-[min(calc(var(--card-size)+28px),17vw,27vh)] rounded-[var(--radius)] flex-none overflow-hidden bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
+              class="size-[min(calc(var(--card-size)+64px),22vw,32vh)] rounded-[var(--radius)] flex-none overflow-hidden bg-[var(--surface-2)] flex items-center justify-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
               :class="{ 'group/zoom cursor-pointer relative': coverImages.length }"
               @click="openViewer"
             >
@@ -44,12 +44,12 @@
             <div
               class="flex-1 min-w-0 pb-[4px] max-[1024px]:w-full max-[1024px]:pb-0"
             >
-              <div class="text-[12px] text-[color:var(--fg-dim)]">Артист</div>
+              <div class="text-[12px] text-[color:var(--fg-dim)]">Артист <span v-if="artist.genres?.length"> · {{ artist.genres.slice(0, 3).join(" / ") }}</span></div>
               <div
                 class="text-[length:var(--release-title)] leading-[1.05] font-semibold tracking-[-0.045em] mt-[6px] mx-0 mb-[10px] break-words max-[1024px]:mt-[4px] max-[1024px]:mx-0 max-[1024px]:mb-[8px]"
               >
-                <span v-copyable>{{ artist.name }}</span
-                ><AiTag :show="isAiArtistPage" />
+                <span v-copyable>{{ artist.name }}</span>
+                <AiTag :show="isAiArtistPage" />
               </div>
 
               <div
@@ -129,69 +129,72 @@
                   :play-full="() => playPopular(0)"
                 />
 
-                <button
-                  class="flex items-center justify-center text-[color:var(--fg-faint)] cursor-pointer p-0 border-0 appearance-none transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] w-[30px] h-[30px] rounded-[var(--radius-control)]"
-                  type="button"
-                  title="Ещё"
-                >
-                  <Icon name="ph:dots-three-vertical-bold" :size="18" />
-                  <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
-                    class="bg-[var(--surface-2)] border border-solid border-[var(--line)] rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]"
-                    anchor="bottom left"
-                    self="top left"
+                <div class="inline-flex shrink-0 items-center gap-1">
+                  <MusicPins :pin="{ kind: 'artist', id: props.id, name: artist.name, cover: artist.cover_url }" />
+                  <button
+                    class="flex items-center justify-center text-[color:var(--fg-faint)] cursor-pointer p-0 border-0 appearance-none transition-[background,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] w-[30px] h-[30px] rounded-[var(--radius-control)]"
+                    type="button"
+                    title="Ещё"
                   >
-                    <div
-                      class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[224px]"
+                    <Icon name="ph:dots-three-vertical-bold" :size="18" />
+                    <q-menu transition-show="fade" transition-hide="fade" :transition-duration="180"
+                      class="bg-[var(--surface-2)] border border-solid border-[var(--line)] rounded-[var(--radius)] overflow-x-hidden max-w-[268px] shadow-[var(--elev-1)]"
+                      anchor="bottom left"
+                      self="top left"
                     >
                       <div
-                        class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
-                        :class="{ disabled: !popular.length }"
-                        v-close-popup
-                        @click="enqueuePopular"
+                        class="p-[4px] max-w-[260px] overflow-x-hidden min-w-[224px]"
                       >
-                        <Icon name="ph:plus-circle" :size="17" />
-                        <span>Популярное в очередь</span>
+                        <div
+                          class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                          :class="{ disabled: !popular.length }"
+                          v-close-popup
+                          @click="enqueuePopular"
+                        >
+                          <Icon name="ph:plus-circle" :size="17" />
+                          <span>Популярное в очередь</span>
+                        </div>
+                        <div
+                          class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                          v-close-popup
+                          @click="openAllTracks"
+                        >
+                          <Icon name="ph:book-open" :size="17" />
+                          <span>Все треки артиста</span>
+                        </div>
+                        <div
+                          class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                          v-close-popup
+                          @click="copyTitle"
+                        >
+                          <Icon name="ph:copy" :size="17" />
+                          <span>Скопировать имя</span>
+                        </div>
+                        <div
+                          class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                          v-close-popup
+                          @click="copyLink"
+                        >
+                          <Icon name="ph:share-network" :size="17" />
+                          <span>Скопировать ссылку</span>
+                        </div>
+                        <div
+                          v-if="coverImages.length"
+                          class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                          v-close-popup
+                          @click="openViewer"
+                        >
+                          <Icon name="ph:square" :size="17" />
+                          <span>{{
+                            coverImages.length > 1
+                              ? "Все фото артиста"
+                              : "Открыть фото"
+                          }}</span>
+                        </div>
                       </div>
-                      <div
-                        class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
-                        v-close-popup
-                        @click="openAllTracks"
-                      >
-                        <Icon name="ph:book-open" :size="17" />
-                        <span>Все треки артиста</span>
-                      </div>
-                      <div
-                        class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
-                        v-close-popup
-                        @click="copyTitle"
-                      >
-                        <Icon name="ph:copy" :size="17" />
-                        <span>Скопировать имя</span>
-                      </div>
-                      <div
-                        class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
-                        v-close-popup
-                        @click="copyLink"
-                      >
-                        <Icon name="ph:share-network" :size="17" />
-                        <span>Скопировать ссылку</span>
-                      </div>
-                      <div
-                        v-if="coverImages.length"
-                        class="flex items-center gap-[8px] h-8 px-2.5 py-0 rounded-[var(--radius-control)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
-                        v-close-popup
-                        @click="openViewer"
-                      >
-                        <Icon name="ph:square" :size="17" />
-                        <span>{{
-                          coverImages.length > 1
-                            ? "Все фото артиста"
-                            : "Открыть фото"
-                        }}</span>
-                      </div>
-                    </div>
-                  </q-menu>
-                </button>
+                    </q-menu>
+                  </button>
+                </div>
               </div>
 
               <div
@@ -265,6 +268,10 @@
             {{ artist.description }}
           </p>
 
+          <p v-if="artist.labels?.length" class="mt-3 text-sm text-[color:var(--fg-dim)]">
+            Лейблы релизов: {{ artist.labels.join(", ") }}
+          </p>
+          <ArtistSupport :id="artist.id" :fallback="artist.donation" />
           <template v-if="popular.length">
             <div
               class="flex items-end justify-between mt-[34px] mx-0 mb-[12px] gap-[12px]"
@@ -300,64 +307,6 @@
                 @play="playPopular(index)"
               />
             </LazyTracks>
-          </template>
-
-          <!-- Concerts -->
-          <template v-if="concerts.length">
-            <div
-              class="flex items-end justify-between mt-[34px] mx-0 mb-[12px] gap-[12px]"
-            >
-              <div class="flex items-baseline gap-[8px]">
-                <div
-                  class="text-[length:var(--section-title)] font-semibold tracking-[-0.035em]"
-                >
-                  Концерты
-                </div>
-                <span class="text-[12px] text-[color:var(--fg-faint)]">
-                  {{ pluralWord(concerts.length, "концерт", "концерта", "концертов") }}
-                </span>
-              </div>
-
-              <button
-                v-if="concerts.length > INITIAL_CONCERT_LIMIT"
-                class="inline-flex items-center p-0 border-0 bg-transparent text-[color:var(--fg-faint)] cursor-pointer text-[12px] gap-[4px] whitespace-nowrap appearance-none transition-colors hover:text-[color:var(--fg)]"
-                type="button"
-                @click="showAllConcerts = !showAllConcerts"
-              >
-                <span>{{ showAllConcerts ? "Свернуть" : `Все ${concerts.length}` }}</span>
-                <Icon
-                  :name="showAllConcerts ? 'ph:caret-up' : 'ph:caret-down'"
-                  :size="15"
-                />
-              </button>
-            </div>
-
-            <div class="grid grid-cols-4 gap-[14px] max-[1100px]:grid-cols-3 max-[860px]:grid-cols-2 max-[560px]:grid-cols-1">
-              <ConcertCard
-                v-for="c in displayedConcerts"
-                :key="c.id"
-                :concert="c"
-                :artist-id="artist.id"
-                width="100%"
-              />
-            </div>
-
-            <div
-              v-if="concerts.length > INITIAL_CONCERT_LIMIT"
-              class="mt-[16px] flex justify-center"
-            >
-              <button
-                class="inline-flex items-center justify-center gap-[6px] h-[32px] px-[18px] rounded-[8px] bg-[var(--surface)] border border-solid border-[color:var(--line)] text-[color:var(--fg-dim)] text-[12.5px] font-medium cursor-pointer transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)] select-none"
-                type="button"
-                @click="showAllConcerts = !showAllConcerts"
-              >
-                <span>{{ showAllConcerts ? "Свернуть концерты" : `Ещё ${concerts.length - INITIAL_CONCERT_LIMIT}...` }}</span>
-                <Icon
-                  :name="showAllConcerts ? 'ph:caret-up' : 'ph:caret-down'"
-                  :size="14"
-                />
-              </button>
-            </div>
           </template>
 
           <template v-if="artist.albums.length">
@@ -456,6 +405,67 @@
             </div>
           </template>
 
+          <ArtistClips :id="artist.id" :artist="artist.name" :initial="artist.clips" />
+
+          <template v-if="concerts.length">
+            <div
+              class="flex items-end justify-between mt-[34px] mx-0 mb-[12px] gap-[12px]"
+            >
+              <div class="flex items-baseline gap-[8px]">
+                <div
+                  class="text-[length:var(--section-title)] font-semibold tracking-[-0.035em]"
+                >
+                  Концерты
+                </div>
+                <span class="text-[12px] text-[color:var(--fg-faint)]">
+                  {{ pluralWord(concerts.length, "концерт", "концерта", "концертов") }}
+                </span>
+              </div>
+
+              <button
+                v-if="concerts.length > INITIAL_CONCERT_LIMIT"
+                class="inline-flex items-center p-0 border-0 bg-transparent text-[color:var(--fg-faint)] cursor-pointer text-[12px] gap-[4px] whitespace-nowrap appearance-none transition-colors hover:text-[color:var(--fg)]"
+                type="button"
+                @click="showAllConcerts = !showAllConcerts"
+              >
+                <span>{{ showAllConcerts ? "Свернуть" : `Все ${concerts.length}` }}</span>
+                <Icon
+                  :name="showAllConcerts ? 'ph:caret-up' : 'ph:caret-down'"
+                  :size="15"
+                />
+              </button>
+            </div>
+
+            <div class="grid grid-cols-4 gap-[14px] max-[1100px]:grid-cols-3 max-[860px]:grid-cols-2 max-[560px]:grid-cols-1">
+              <ConcertCard
+                v-for="c in displayedConcerts"
+                :key="c.id"
+                :concert="c"
+                :artist-id="artist.id"
+                width="100%"
+              />
+            </div>
+
+            <div
+              v-if="concerts.length > INITIAL_CONCERT_LIMIT"
+              class="mt-[16px] flex justify-center"
+            >
+              <button
+                class="inline-flex items-center justify-center gap-[6px] h-[32px] px-[18px] rounded-[8px] bg-[var(--surface)] border border-solid border-[color:var(--line)] text-[color:var(--fg-dim)] text-[12.5px] font-medium cursor-pointer transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)] select-none"
+                type="button"
+                @click="showAllConcerts = !showAllConcerts"
+              >
+                <span>{{ showAllConcerts ? "Свернуть концерты" : `Ещё ${concerts.length - INITIAL_CONCERT_LIMIT}...` }}</span>
+                <Icon
+                  :name="showAllConcerts ? 'ph:caret-up' : 'ph:caret-down'"
+                  :size="14"
+                />
+              </button>
+            </div>
+          </template>
+
+          <SimilarArtists :id="artist.id" />
+
           <ImageViewer
             v-model:open="viewerOpen"
             :images="coverImages"
@@ -481,6 +491,10 @@
 </template>
 
 <script setup lang="ts">
+import MusicPins from "@/components/MusicPins.vue";
+import SimilarArtists from "@/components/SimilarArtists.vue";
+import ArtistSupport from "@/components/ArtistSupport.vue";
+import ArtistClips from "@/components/ArtistClips.vue";
 import SortMenu from "@/components/common/SortMenu.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
@@ -762,7 +776,7 @@ async function load() {
   concerts.value = [];
   showAllConcerts.value = false;
   void loadConcerts();
-  const key = `artist.${props.id}`;
+  const key = `artist.media.${props.id}`;
   headerCollapsed.value = false;
   const cached = readCache<ArtistPage>(key);
   artist.value = cached ?? null;

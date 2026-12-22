@@ -67,6 +67,17 @@ async function call<T>(
 }
 
 export const api = {
+  deviceQueue: <T>(uid: number, request: Record<string, unknown>) => {
+    const device = localStorage.getItem("queueDevice") || crypto.randomUUID();
+    localStorage.setItem("queueDevice", device);
+    return call<T>("device_queue", { uid, device, request });
+  },
+  pinnedTracks: (uid: number, change?: [string, string, boolean]) =>
+    call<Track[]>("pinned_tracks", { uid, change }),
+  setPin: (kind: "artist" | "wave", id: string, pinned: boolean) =>
+    call<void>("set_music_pin", { kind, id, pinned }),
+  section: <T>(section: string, id = "") =>
+    call<T>("music_section", { section, id }),
   restore: (legacy: string | null) => call<boolean>("auth_restore", { legacy }),
   geniusRestore: (legacy: string | null) => call<string | null>("genius_restore", { legacy }),
   geniusSave: (token: string) => call<void>("genius_save", { token }),

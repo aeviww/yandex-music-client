@@ -7,6 +7,12 @@
   >
     <div class="space-y-4">
       <SettingsCard>
+        <SettingToggle v-model="syncPins" label="Синхронизировать закреплённые треки"
+          description="Использовать приватный плейлист «Mashiro · Закреплённые треки». При отключении вернётся отдельный локальный список." />
+        <SettingToggle v-model="syncQueue" label="Синхронизировать очередь и текущий трек"
+          description="Сохранять очередь в Яндекс Музыке. В коллекции можно продолжить прослушивание с другого устройства." />
+      </SettingsCard>
+      <SettingsCard>
         <div class="px-5 pb-3 pt-4">
           <div
             class="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[color:var(--fg-faint)]"
@@ -182,6 +188,7 @@
 </template>
 
 <script setup lang="ts">
+import { syncQueue, syncPins } from "@/lib/syncSettings";
 import { aiActions, queueEndOptions, useQueueEnd } from "@/stores/ui/behavior";
 import SettingToggle from "@/components/settings/SettingToggle.vue";
 import SettingsCard from "@/components/settings/SettingsCard.vue";

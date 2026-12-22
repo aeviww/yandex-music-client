@@ -1,13 +1,15 @@
 <template>
+  <Transition name="login-exit">
   <div
     v-if="ready && (!auth.isAuthenticated || settings.done)"
-    class="contents"
+    :class="!auth.isAuthenticated && !settings.done ? 'login-stage' : 'contents'"
     :inert="showWizard || !!prompts.length || undefined"
   >
     <router-view />
   </div>
+  </Transition>
   <Transition name="setup">
-    <FirstRun v-if="showWizard" />
+    <FirstRun v-if="showWizard" :class="{ arrival: !settings.done }" />
   </Transition>
   <q-dialog
     :model-value="!!activation"
@@ -117,6 +119,19 @@ useUiStore().apply();
 useAnalytics();
 </script>
 <style>
+.login-stage {
+  height: 100%;
+}
+.login-stage.login-exit-leave-active {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity .32s ease, transform .45s cubic-bezier(.22,.74,.18,1);
+}
+.login-stage.login-exit-leave-to {
+  opacity: 0;
+  transform: translateY(-14px) scale(.97);
+}
 .setup-leave-active {
   transition:
     opacity 0.36s,

@@ -24,6 +24,7 @@ export interface Track {
   album_id: string | null;
   album_title: string | null;
   cover_url: string | null;
+  video_url?: string | null;
   cover_url_large?: string | null;
   duration_ms: number | null;
   preview_duration_ms?: number | null;
@@ -179,6 +180,9 @@ export interface ArtistLink {
 }
 
 export interface ArtistPage {
+  donation?: { title?: string; url?: string };
+  clips?: import("@/lib/clips").Clip[];
+  labels?: string[];
   id: string;
   name: string;
   cover_url: string | null;

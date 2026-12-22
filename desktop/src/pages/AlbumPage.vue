@@ -48,6 +48,9 @@
                 class="flex items-baseline flex-wrap gap-y-[0] gap-x-[6px] text-[13px] text-[color:var(--fg-dim)] min-w-0 max-[760px]:text-[12px] [&>span]:whitespace-nowrap"
               >
                 <ArtistsLine :artists="album.artists" :limit="3" />
+                <button class="mt-2 text-xs" @click="toggleDislike(props.id, album.title)">
+                  {{ disliked[props.id] ? "Убрать из непонравившихся" : "Не нравится альбом" }}
+                </button>
                 <span v-if="album.year" class="text-[color:var(--fg-faint)]">
                   · {{ album.year }}</span
                 >
@@ -410,6 +413,8 @@ const loading = ref(false);
 const selectedIds = ref<string[]>([]);
 const lastPicked = ref<string | null>(null);
 
+import { useDislikedAlbums } from "@/lib/dislikedAlbums";
+const { albums: disliked, toggle: toggleDislike } = useDislikedAlbums();
 const albumLiked = computed(() => library.albumLiked(props.id));
 
 const coverTint = ref<string | null>(null);
