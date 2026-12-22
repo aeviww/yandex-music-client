@@ -3,70 +3,49 @@ name: release
 on:
   push:
     tags:
-      - "a*"
-      - "b*"
-      - "r*"
+      - 'a*'
+      - 'b*'
+      - 'r*'
   workflow_dispatch:
+    inputs:
+      tag:
+        description: existing tag to release
+        required: true
+        type: string
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ inputs.tag || github.ref }}
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
     permissions:
       contents: write
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: windows-latest
-            args: ""
-          - platform: macos-latest
-            args: "--target universal-apple-darwin"
-            targets: "aarch64-apple-darwin,x86_64-apple-darwin"
-          - platform: ubuntu-22.04
-            args: ""
-
-    runs-on: ${{ matrix.platform }}
-
     steps:
       - uses: actions/checkout@v4
-
-      - name: install linux dependencies
-        if: matrix.platform == 'ubuntu-22.04'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            libxdo-dev \
-            libssl-dev \
-            build-essential \
-            curl wget file
-
-      - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.targets }}
-
-      - uses: swatinem/rust-cache@v2
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/download-artifact@v4
         with:
-          workspaces: "./desktop/src-tauri -> target"
-
-      - uses: oven-sh/setup-bun@v2
-
-      - name: install frontend dependencies
-        working-directory: ./desktop
-        run: bun install
-
-      - uses: tauri-apps/tauri-action@v0
+          path: artifacts
+      - name: create draft release and upload builds
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          projectPath: ./desktop
-          tagName: ${{ github.ref_name }}
-          releaseName: mashiro ${{ github.ref_name }}
-          releaseBody: "сборки для windows, macos и linux"
-          releaseDraft: true
-          prerelease: false
-          args: ${{ matrix.args }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        shell: bash
+        run: |
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --verify-tag --draft --title "mashiro $RELEASE_TAG" --notes 'сборки tauri и native для windows, macos и linux'
+          fi
+          mapfile -d '' files < <(find artifacts -type f -print0)
+          if (( ${#files[@]} == 0 )); then
+            echo 'no build artifacts found' >&2
+            exit 1
+          fi
+          gh release upload "$RELEASE_TAG" "${files[@]}"

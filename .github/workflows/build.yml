@@ -2,14 +2,20 @@ name: build
 
 on:
   push:
+    branches: ['**']
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: false
 
 permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build (${{ matrix.platform }})
+  tauri:
+    name: tauri (${{ matrix.artifact }})
     runs-on: ${{ matrix.platform }}
     strategy:
       fail-fast: false
@@ -17,67 +23,52 @@ jobs:
         include:
           - platform: windows-latest
             artifact: windows
-            args: ""
+            args: ''
             bundle: target/release/bundle
           - platform: macos-latest
-            artifact: macos
-            args: "--target universal-apple-darwin"
-            targets: "aarch64-apple-darwin,x86_64-apple-darwin"
+            artifact: macos-universal
+            args: '--target universal-apple-darwin'
+            targets: 'aarch64-apple-darwin,x86_64-apple-darwin'
             bundle: target/universal-apple-darwin/release/bundle
           - platform: ubuntu-22.04
             artifact: linux
-            args: ""
+            args: ''
             bundle: target/release/bundle
-
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install Linux dependencies
-        if: matrix.platform == 'ubuntu-22.04'
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - name: install linux dependencies
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            libxdo-dev \
-            libssl-dev \
-            build-essential \
-            curl wget file
-
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev build-essential curl wget file
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.targets }}
-
       - uses: swatinem/rust-cache@v2
         with:
-          workspaces: "./desktop/src-tauri -> target"
-
+          workspaces: './desktop/src-tauri -> target'
       - uses: oven-sh/setup-bun@v2
-
-      - name: Install frontend dependencies
+      - name: install frontend dependencies
         working-directory: desktop
-        run: bun install
-
-      - name: Check types and player behavior
+        run: bun install --frozen-lockfile
+      - name: check types and player behavior
         if: runner.os == 'Linux'
         working-directory: desktop
         run: |
           bun run typecheck
           bun test
-
-      - name: Build application
+      - name: build application
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectPath: desktop
           args: ${{ matrix.args }}
-
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: mashiro-b1.3-${{ matrix.artifact }}
+          name: mashiro-tauri-${{ matrix.artifact }}
           path: |
             desktop/src-tauri/${{ matrix.bundle }}/**/*.exe
             desktop/src-tauri/${{ matrix.bundle }}/**/*.msi
@@ -86,5 +77,54 @@ jobs:
             desktop/src-tauri/${{ matrix.bundle }}/**/*.deb
             desktop/src-tauri/${{ matrix.bundle }}/**/*.rpm
             desktop/src-tauri/${{ matrix.bundle }}/**/*.AppImage
+          if-no-files-found: error
+          retention-days: 30
+
+  native:
+    name: native (${{ matrix.artifact }})
+    runs-on: ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            artifact: windows-x64
+            executable: mashiro.exe
+          - platform: macos-latest
+            artifact: macos-arm64
+            executable: mashiro
+          - platform: ubuntu-22.04
+            artifact: linux-x64
+            executable: mashiro
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - name: install linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libasound2-dev libudev-dev libdbus-1-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './desktop/native -> target'
+      - name: build native application
+        working-directory: desktop/native
+        run: cargo build --release --locked
+      - name: package native application
+        shell: bash
+        run: |
+          mkdir -p package
+          cp "desktop/native/target/release/${{ matrix.executable }}" "package/${{ matrix.executable }}"
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            7z a "mashiro-native-${{ matrix.artifact }}.zip" ./package/*
+          else
+            tar -czf "mashiro-native-${{ matrix.artifact }}.tar.gz" -C package .
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mashiro-native-${{ matrix.artifact }}
+          path: mashiro-native-${{ matrix.artifact }}.*
           if-no-files-found: error
           retention-days: 30
