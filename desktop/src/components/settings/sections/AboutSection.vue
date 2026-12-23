@@ -75,7 +75,7 @@
           :href="LICENSE_URL"
           class="w-fit text-[12.5px] text-[color:var(--accent)] no-underline transition-opacity duration-150 hover:opacity-75"
           @click.prevent="openLink(LICENSE_URL)"
-          >GPL-3.0</a
+          >AGPL-3.0</a
         >
       </div>
 
@@ -140,7 +140,7 @@ import { appVersion, loadVersion } from "@/lib/version";
 
 const AUTHOR_URL = "https://github.com/aeviww";
 const AVATAR_URL = "https://github.com/aeviww.png?size=200";
-const LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html";
+const LICENSE_URL = "https://www.gnu.org/licenses/agpl-3.0.html";
 const FALLBACK = "icons/128x128.png";
 
 const avatar = ref(cachedImage("aeviww") ?? FALLBACK);

@@ -5,6 +5,7 @@ description = "mashiro - клиент Яндекс Музыки"
 authors = ["aeviww"]
 edition = "2021"
 rust-version = "1.77.2"
+license = "AGPL-3.0-or-later"
 
 [lib]
 name = "mashiro_lib"

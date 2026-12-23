@@ -669,7 +669,7 @@
               class="cursor-pointer transition-colors hover:text-[color:var(--fg-dim)]"
               title="Лицензия проекта"
               @click.prevent="openAboutLink(LICENSE_URL)"
-              >GPL-3.0</a
+              >AGPL-3.0</a
             >
             <span
               class="text-[color:color-mix(in_srgb,var(--fg-faint)_70%,transparent)]"
@@ -1082,7 +1082,7 @@ function playNeuro(item: NeuroItem) {
 }
 
 const AUTHOR_URL = "https://github.com/aeviww";
-const LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html";
+const LICENSE_URL = "https://www.gnu.org/licenses/agpl-3.0.html";
 
 const commit = computed(() => appVersion.value.hash);
 const commitTitle = computed(

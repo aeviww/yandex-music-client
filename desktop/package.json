@@ -1,6 +1,7 @@
 {
   "name": "mashiro-desktop",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "version": "1.3.0",
   "description": "mashiro - клиент я.музыки",
   "type": "module",
