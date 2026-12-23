@@ -51,6 +51,7 @@ import { useEqualizerStore } from "@/stores/equalizer";
 import { useLibraryStore } from "@/stores/library";
 import { useSleepStore } from "@/stores/sleep";
 import { useStatsStore } from "@/stores/stats";
+import { cachedRoomStream, requestRoomStream } from "@/stores/together/media";
 import { useTogetherStore } from "@/stores/together/index";
 import type { LyricsSource } from "@/stores/ui/defaults";
 import { DEFAULT_DISCORD_CLIENT_ID, useUiStore } from "@/stores/ui/index";
@@ -1313,24 +1314,29 @@ export const usePlayerStore = defineStore("player", {
         if (!source) {
           let stream: Stream;
           try {
-            stream = await log.time(`stream ${track.id}`, () =>
+            stream = await ((!preview && cachedRoomStream(track.id)) || log.time(`stream ${track.id}`, () =>
               api.stream(
                 track.id,
                 preview ? "smart_preview" : this.quality,
               ),
-            );
+            ));
           } catch (error) {
-            if (!preview) throw error;
-            log.warn("smart preview failed, fallback to full", track.title);
-            stream = await log.time(`stream ${track.id}`, () =>
-              api.stream(track.id, this.quality),
-            );
+            if (!preview) {
+              const together = useTogetherStore();
+              if (!together.isRelay || !together.isGuest) throw error;
+              stream = await requestRoomStream(track.id);
+            } else {
+              log.warn("smart preview failed, fallback to full", track.title);
+              stream = await log.time(`stream ${track.id}`, () =>
+                api.stream(track.id, this.quality),
+              );
+            }
           }
           if (!isCurrentToken(token)) return;
           this.currentCodec = stream.codec;
           this.currentBitrate = stream.bitrate;
           this.currentSource = stream.source;
-          source = proxyStream(stream.url);
+          source = stream.source === "room-cache" ? stream.url : proxyStream(stream.url);
           logQuality({
             title: track.title,
             codec: stream.codec,
@@ -1687,7 +1693,7 @@ export const usePlayerStore = defineStore("player", {
       this.quality = quality;
       this.persist();
       if (!this.current) return;
-      if (this.playingLocal || overrideUrl(this.current.id)) return;
+      if (this.playingLocal || this.currentSource === "room-cache" || overrideUrl(this.current.id)) return;
       const position = audio.currentTime;
       const wasPlaying = !audio.paused;
       if (this.censorReplaced) {

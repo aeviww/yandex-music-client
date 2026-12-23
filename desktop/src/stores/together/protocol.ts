@@ -1,3 +1,4 @@
+import type { MediaPayload } from "./media";
 import type { Track } from "@/api/types";
 
 export const DEFAULT_PORT = 7331;
@@ -61,7 +62,7 @@ export interface HandoffPayload {
 }
 
 export type TogetherPayload =
-  StatePayload | ReadyPayload | NotePayload | HandoffPayload;
+  StatePayload | ReadyPayload | NotePayload | HandoffPayload | MediaPayload;
 
 export interface TogetherMessage {
   from: number;

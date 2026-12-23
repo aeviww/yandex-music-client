@@ -51,6 +51,7 @@ struct Entered {
     id: u64,
     room: String,
     host: u64,
+    media_token: String,
 }
 
 pub async fn run(
@@ -107,6 +108,7 @@ async fn serve(
         host: entered.host,
         peers: Vec::new(),
         ping: 0,
+        media_token: entered.media_token,
     };
 
     let status = relay.update(|current| *current = status);
@@ -175,8 +177,10 @@ async fn enter(
     send(socket, &request).await?;
 
     let mut room = String::new();
+    let mut media_token = String::new();
     loop {
         match receive(socket).await? {
+            ServerMessage::MediaAccess { token } => media_token = token,
             ServerMessage::Room { id, invite } => {
                 if invite.is_some() {
 
@@ -195,6 +199,7 @@ async fn enter(
                     id,
                     room: if room.is_empty() { given } else { room },
                     host,
+                    media_token,
                 });
             }
             ServerMessage::Error { code, text } => return Err(describe(&code, &text)),

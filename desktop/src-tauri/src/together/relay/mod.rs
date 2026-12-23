@@ -2,6 +2,7 @@ pub mod client;
 pub mod commands;
 pub mod crypto;
 pub mod keys;
+pub mod media;
 pub mod wire;
 
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -40,6 +41,8 @@ pub struct RelayStatus {
     pub peers: Vec<PeerInfo>,
 
     pub ping: u64,
+    #[serde(skip)]
+    pub media_token: String,
 }
 
 impl RelayStatus {
@@ -68,6 +71,7 @@ struct Inner {
     status: Mutex<RelayStatus>,
 
     epoch: AtomicU64,
+    media_files: Mutex<Vec<tempfile::NamedTempFile>>,
 }
 
 #[derive(Clone, Default)]
@@ -90,6 +94,14 @@ impl RelayState {
             .unwrap_or_else(PoisonError::into_inner)
     }
 
+    pub fn keep_media(&self, file: tempfile::NamedTempFile) -> String {
+        let path = file.path().to_string_lossy().into_owned();
+        let mut files = self.inner.media_files.lock().unwrap();
+        files.push(file);
+        if files.len() > 3 { files.remove(0); }
+        path
+    }
+
     pub fn status(&self) -> RelayStatus {
         self.snapshot().clone()
     }
@@ -108,6 +120,7 @@ impl RelayState {
         *handle = Some(Handle { outgoing });
         drop(handle);
 
+        self.inner.media_files.lock().unwrap().clear();
         *self.snapshot() = status;
         self.inner.epoch.fetch_add(1, Ordering::SeqCst) + 1
     }
@@ -126,6 +139,7 @@ impl RelayState {
         drop(handle);
 
         *self.snapshot() = RelayStatus::default();
+        self.inner.media_files.lock().unwrap().clear();
     }
 
     pub fn is_active(&self) -> bool {
@@ -152,5 +166,6 @@ impl RelayState {
         drop(handle);
 
         *self.snapshot() = RelayStatus::default();
+        self.inner.media_files.lock().unwrap().clear();
     }
 }

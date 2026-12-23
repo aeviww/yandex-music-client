@@ -169,6 +169,8 @@ pub fn run() {
             together::commands::together_status,
             together::commands::together_peer_address,
             together::commands::together_log_path,
+            together::relay::media::together_media_upload,
+            together::relay::media::together_media_download,
             together::relay::commands::together_relay_create,
             together::relay::commands::together_relay_join,
             together::relay::commands::together_relay_leave,

@@ -26,6 +26,7 @@ import type { TogetherLogEvent } from "./log";
 import { append, formatEvent, formatLocal } from "./log";
 import { reconnect, wait } from "./handoff";
 import { keepAlive, nicksOf, withId } from "./roster";
+import { prefetchRoomTrack, receiveRoomMedia } from "./media";
 import { applyState, buildState } from "./sync";
 import { watchPlayer } from "./watch";
 import {
@@ -460,6 +461,12 @@ export const useTogetherStore = defineStore("together", {
       const payload = message.payload;
       if (!payload) return;
 
+      if (payload.kind === "media-request" || payload.kind === "media-ready") {
+        const player = usePlayerStore();
+        if (relayActive.value) await receiveRoomMedia(message.from, payload, player.current?.id ?? null, player.queue[player.index + 1]?.id ?? null);
+        return;
+      }
+
       if (payload.kind === "note") {
         this.note(formatLocal("net", `${message.nick}: ${payload.text}`));
         Notify.create({ message: `${message.nick}: ${payload.text}` });
@@ -482,6 +489,7 @@ export const useTogetherStore = defineStore("together", {
         return;
       }
 
+      if (relayActive.value && message.from !== this.hostId) return;
       if (payload.kind !== "state" || applying) return;
       if (!this.isGuest) return;
 
@@ -501,6 +509,7 @@ export const useTogetherStore = defineStore("together", {
       }
 
       this.reportReady(!player.loading);
+      if (relayActive.value) prefetchRoomTrack(player.queue[player.index + 1]?.id ?? null);
     },
 
     async onHandoff(to: number, nick: string, address: string, port: number) {

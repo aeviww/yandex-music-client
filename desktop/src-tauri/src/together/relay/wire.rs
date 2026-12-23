@@ -78,6 +78,8 @@ pub enum ServerMessage {
         nick: String,
         payload: Value,
     },
+    #[serde(rename = "media.access")]
+    MediaAccess { token: String },
     #[serde(rename = "pong")]
     Pong,
     #[serde(rename = "error")]
