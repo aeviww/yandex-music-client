@@ -64,3 +64,10 @@ patches/
 /TODO.md
 /analytics-server/
 /share-server/
+
+# The standalone Rust client belongs to the noweb branch.
+/desktop/native/
+/desktop/src/native/
+/src/native/
+/native/
+product.yml

@@ -1,0 +1,35 @@
+#!/bin/sh
+set -eu
+
+# Inspect the destination branch and the pushed tree, not the checkout.
+# This also covers `git push origin noweb:v2` and forced additions.
+while read -r local_ref local_oid remote_ref remote_oid; do
+  case "$remote_ref" in
+    refs/heads/noweb) continue ;;
+    refs/heads/*) ;;
+    *) continue ;;
+  esac
+  case "$local_oid" in
+    *[!0]*) ;;
+    *) continue ;; # Branch deletion.
+  esac
+
+  native_files=$(git ls-tree -r --name-only "$local_oid" -- \
+    desktop/native desktop/src/native src/native native)
+  if [ -n "$native_files" ]; then
+    echo "Push rejected: native sources belong only to noweb ($remote_ref)." >&2
+    exit 1
+  fi
+
+  if git grep -q -E 'desktop/(src/)?native|(^|[[:space:]])native:' \
+    "$local_oid" -- .github/workflows; then
+    echo "Push rejected: native workflows belong only to noweb ($remote_ref)." >&2
+    exit 1
+  else
+    result=$?
+    if [ "$result" -ne 1 ]; then
+      echo "Cannot inspect workflows for $remote_ref." >&2
+      exit "$result"
+    fi
+  fi
+done

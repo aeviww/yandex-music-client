@@ -1,0 +1,20 @@
+name: branch layout
+
+on:
+  push:
+    branches: [v2]
+  pull_request:
+    branches: [v2]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Keep the standalone native client in noweb
+        shell: bash
+        run: |
+          printf '%s %s %s %s\n' refs/heads/v2 "$GITHUB_SHA" refs/heads/v2 "$GITHUB_SHA" | sh .githooks/pre-push
