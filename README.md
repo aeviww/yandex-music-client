@@ -12,7 +12,7 @@
 
 [![версия](https://img.shields.io/badge/версия-b0.3-fa2d48?style=flat-square)](https://github.com/elytrya/yandex-music-client/releases)
 [![статус](https://img.shields.io/badge/статус-бета-orange?style=flat-square)](https://github.com/elytrya/yandex-music-client)
-[![лицензия](https://img.shields.io/badge/лицензия-GPL--3.0-blue?style=flat-square)](LICENSE)
+[![лицензия](https://img.shields.io/badge/лицензия-aGPL--3.0-blue?style=flat-square)](LICENSE)
 [![платформы](https://img.shields.io/badge/платформы-windows%20%7C%20linux%20%7C%20macos-lightgrey?style=flat-square)](#сборка)
 
 [![tauri](https://img.shields.io/badge/tauri-2-24C8DB?style=flat-square&logo=tauri&logoColor=white)](https://tauri.app)
