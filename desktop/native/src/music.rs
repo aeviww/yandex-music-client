@@ -170,9 +170,17 @@ impl App {
         self.player.queue.get(self.player.index)
     }
     pub fn pos(&self) -> i64 {
-        self.player.sink.as_ref().map_or(0, |s| {
-            s.get_pos().as_millis() as i64 + self.player.position_bias
-        })
+        let missed = self
+            .player
+            .stream_status
+            .as_ref()
+            .map_or(0, |state| state.silent_ms());
+        let played = self
+            .player
+            .sink
+            .as_ref()
+            .map_or(0, |sink| sink.get_pos().as_millis() as i64);
+        self.player.position_bias + (played - missed).max(0)
     }
     pub fn seek_to(&mut self, ms: i64) {
         if let Some(sink) = &self.player.sink {
@@ -180,9 +188,10 @@ impl App {
                 return;
             }
             let paused = sink.is_paused();
-            if sink
-                .try_seek(Duration::from_millis(ms.max(0) as u64))
-                .is_ok()
+            if self.player.stream_status.is_none()
+                && sink
+                    .try_seek(Duration::from_millis(ms.max(0) as u64))
+                    .is_ok()
             {
                 self.player.position_bias = 0;
             } else {
@@ -231,10 +240,10 @@ impl App {
         let rev = self.view.playlist_play_rev;
         if let Some(tracks) = self
             .view
-            .playlists_cache
-            .get(&(owner, kind))
+            .catalog_cache
+            .playlist((owner, kind))
             .filter(|t| !t.is_empty())
-            .cloned()
+            .map(<[TrackDto]>::to_vec)
         {
             self.player.wave = None;
             self.player.fetching = false;
@@ -257,12 +266,7 @@ impl App {
                 }
                 match r {
                     Ok(tracks) if !tracks.is_empty() => {
-                        if a.view.playlists_cache.len() >= 16 {
-                            if let Some(k) = a.view.playlists_cache.keys().next().copied() {
-                                a.view.playlists_cache.remove(&k);
-                            }
-                        }
-                        a.view.playlists_cache.insert((owner, kind), tracks.clone());
+                        a.view.catalog_cache.save_playlist((owner, kind), &tracks);
                         a.player.wave = None;
                         a.player.fetching = false;
                         a.player.shuffle = false;
@@ -275,6 +279,71 @@ impl App {
             },
         );
     }
+    pub(super) fn play_artist(&mut self, id: &str, shuffle: bool) {
+        self.view.playlist_play_rev += 1;
+        let revision = self.view.playlist_play_rev;
+        if let Some(tracks) = self
+            .view
+            .catalog_cache
+            .artist(&Page::ArtistTracks(id.into()))
+            .map(|cached| cached.tracks.clone())
+        {
+            self.start_artist_queue(tracks, shuffle);
+            return;
+        }
+        let id = id.to_owned();
+        self.view.artist_play_pending = Some((id.clone(), revision));
+        let api = self.api.clone();
+        let auth = self.auth_rev;
+        let serial = self.player.serial;
+        let fetch_id = id.clone();
+        self.task(
+            async move { api.artist_tracks(&fetch_id).await },
+            move |app, result| {
+                if app
+                    .view
+                    .artist_play_pending
+                    .as_ref()
+                    .is_some_and(|(_, job)| *job == revision)
+                {
+                    app.view.artist_play_pending = None;
+                }
+                if app.auth_rev != auth {
+                    return;
+                }
+                let active_request =
+                    app.view.playlist_play_rev == revision && app.player.serial == serial;
+                match result {
+                    Ok(tracks) => {
+                        app.remember_artist_tracks(id, tracks.clone());
+                        if active_request {
+                            app.start_artist_queue(tracks, shuffle);
+                        }
+                    }
+                    Err(error) if active_request => app.error = error,
+                    Err(_) => {}
+                }
+            },
+        );
+    }
+
+    fn start_artist_queue(&mut self, tracks: Vec<TrackDto>, shuffle: bool) {
+        if tracks.is_empty() {
+            self.error = "У артиста пока нет доступных треков".into();
+            return;
+        }
+        self.player.wave = None;
+        self.player.fetching = false;
+        self.player.shuffle = shuffle;
+        self.player.queue = tracks;
+        let index = if shuffle {
+            rand::random::<usize>() % self.player.queue.len()
+        } else {
+            0
+        };
+        self.play(index);
+    }
+
     pub fn start(&mut self, i: usize) {
         if i >= self.content.tracks.len() {
             return;
@@ -297,6 +366,18 @@ impl App {
                 eprintln!("[FckCensor] {e}");
             }
         });
+    }
+    pub fn retry_censor_catalog(&self) {
+        let api = self.api.clone();
+        let serial = self.player.serial;
+        self.task(
+            async move { media::refresh_catalog(&api, true).await },
+            move |app, result| {
+                if result.is_ok() && app.prefs.censor && app.player.serial == serial {
+                    app.reload_current_source();
+                }
+            },
+        );
     }
     pub fn reload_current_source(&mut self) {
         if self
@@ -344,6 +425,20 @@ impl App {
             return;
         };
         let id = track.id.clone();
+        let request = self.track_request(&id);
+        let cached = self
+            .player
+            .prepared
+            .as_ref()
+            .filter(|(key, _)| key == &request)
+            .and_then(|(_, prepared)| prepared.reusable());
+        let prefetch = self
+            .player
+            .prefetch
+            .take()
+            .filter(|next| next.request == request);
+        let active_request = request.clone();
+        let offset = Duration::from_millis(resume.max(0) as u64);
         let room_mp3 = self
             .together
             .mp3
@@ -353,7 +448,11 @@ impl App {
         let using_room_mp3 = room_mp3.is_some();
         let guest = self.together.guest();
 
-        self.player.position_bias = 0;
+        self.player.position_bias = resume.max(0);
+        self.player.stream_status = None;
+        self.player.shuffle_next = None;
+        self.player.fetching = false;
+        self.player.wave_advance = false;
         self.player.stream_label.clear();
         for b in &self.meter.spectrum {
             b.store(0, std::sync::atomic::Ordering::Relaxed);
@@ -364,13 +463,7 @@ impl App {
         self.player.loading = true;
         let serial = self.player.serial;
         let api = self.api.clone();
-        let quality = self.prefs.quality.clone();
         let uid = self.uid;
-        let censor = self.prefs.censor
-            && !self
-                .prefs
-                .censor_original
-                .contains(id.split(':').next().unwrap_or(&id));
         self.error.clear();
         if self.page == Page::Lyrics && (resume == 0 || self.content.lyrics.is_empty()) {
             self.load(Page::Lyrics, "Текст песни")
@@ -379,7 +472,7 @@ impl App {
             async move {
                 if let Some(bytes) = room_mp3 {
                     return media::guarded(std::io::Cursor::new(bytes))
-                        .map(|source| (source, "MP3 комнаты".into()));
+                        .map(|source| media::Started::local(source, "MP3 комнаты", offset));
                 }
                 if crate::together::is_room_file(&id) {
                     return Err("MP3 комнаты ещё недоступен".into());
@@ -389,9 +482,10 @@ impl App {
                 }
                 if let Some(path) = id.strip_prefix("local:") {
                     let f = File::open(path).map_err(|e| e.to_string())?;
-                    return media::guarded(BufReader::new(f)).map(|s| (s, "Локальный файл".into()));
+                    return media::guarded(BufReader::new(f))
+                        .map(|source| media::Started::local(source, "Локальный файл", offset));
                 }
-                media::source(&api, uid, &id, &quality, censor).await
+                media::source(&api, request, cached, prefetch, offset).await
             },
             move |a, r| {
                 if serial != a.player.serial {
@@ -401,16 +495,17 @@ impl App {
                 if r.is_err() && !using_room_mp3 && a.request_room_fallback(&requested_id) {
                     return;
                 }
-                let result = r.and_then(|(mut source, label)| {
-                    if resume > 0 {
-                        if source
-                            .try_seek(Duration::from_millis(resume as u64))
-                            .is_err()
-                        {
-                            a.error = "Этот формат не поддерживает перемотку".into();
-                        } else {
-                            a.player.position_bias = resume;
-                        }
+                let result = r.and_then(|started| {
+                    let media::Started {
+                        sound: source,
+                        label,
+                        state,
+                        cached,
+                        seeked,
+                    } = started;
+                    if !seeked {
+                        a.player.position_bias = 0;
+                        a.error = "Этот формат не поддерживает перемотку".into();
                     }
                     a.player.stream_label = label;
                     if a.player.stream.is_none() {
@@ -425,6 +520,8 @@ impl App {
                                 .map_err(|e| e.to_string())?,
                         );
                     }
+                    a.player.stream_status = state;
+                    a.player.prepared = cached.map(|prepared| (active_request, prepared));
                     if let Some(d) = source.total_duration() {
                         if let Some(track) = a.player.queue.get_mut(a.player.index) {
                             track.duration_ms = Some(d.as_millis() as _);
@@ -444,71 +541,177 @@ impl App {
                     Ok(())
                 });
                 if let Err(e) = result {
+                    a.player.position_bias = 0;
                     a.error = e;
                 }
             },
         );
     }
-    pub fn next(&mut self, auto: bool) {
-        let n = self.player.queue.len();
-        if n == 0 {
-            return;
-        }
-        let i = self.player.index;
-        if auto && self.player.repeat == 2 {
-            self.play(i)
-        } else if self.player.shuffle && n > 1 {
-            use rand::Rng;
-            self.play((i + rand::thread_rng().gen_range(1..n)) % n)
-        } else if i + 1 < n {
-            self.play(i + 1)
-        } else if let Some(session) = self.player.wave.clone() {
-            if self.player.fetching {
-                return;
-            }
-            self.player.fetching = true;
-            let station = self.player.station.clone();
-            let y = self.api.clone();
-            let ids = self
-                .player
-                .queue
-                .iter()
-                .rev()
-                .take(5)
-                .map(|t| t.id.clone())
-                .collect::<Vec<_>>();
-            let serial = self.player.serial;
-            self.task(
-                async move {
-                    y.wave_session(&station, Some(&session), &ids, None, None)
-                        .await
-                },
-                move |a, r| {
-                    a.player.fetching = false;
-                    if serial != a.player.serial {
-                        return;
-                    }
-                    match r {
-                        Ok(w) if !w.tracks.is_empty() => {
-                            a.player.queue.extend(w.tracks);
-                            if matches!(a.page, Page::Wave | Page::Queue) {
-                                a.content.tracks = a.player.queue.clone()
-                            }
-                            a.play(n)
-                        }
-                        Ok(_) => a.error = "Волна закончилась".into(),
-                        Err(e) => a.error = e,
-                    }
-                },
-            );
-        } else if !auto || self.player.repeat == 1 {
-            self.play(0)
+
+    fn track_request(&self, id: &str) -> media::TrackRequest {
+        media::TrackRequest {
+            id: id.into(),
+            quality: self.prefs.quality.clone(),
+            censor: self.prefs.censor
+                && !self
+                    .prefs
+                    .censor_original
+                    .contains(id.split(':').next().unwrap_or(id)),
         }
     }
+
+    fn next_index(&mut self, auto: bool) -> Option<usize> {
+        let count = self.player.queue.len();
+        if count == 0 {
+            return None;
+        }
+        let current = self.player.index;
+        if auto && self.player.repeat == 2 {
+            Some(current)
+        } else if self.player.shuffle && count > 1 {
+            use rand::Rng;
+            let index = self
+                .player
+                .shuffle_next
+                .filter(|&index| index < count && index != current)
+                .unwrap_or_else(|| (current + rand::thread_rng().gen_range(1..count)) % count);
+            self.player.shuffle_next = Some(index);
+            Some(index)
+        } else if current + 1 < count {
+            Some(current + 1)
+        } else if self.player.wave.is_none() && (!auto || self.player.repeat == 1) {
+            Some(0)
+        } else {
+            None
+        }
+    }
+
+    pub(super) fn preload_next(&mut self) {
+        if self.uid == 0 || self.together.guest() {
+            self.player.prefetch = None;
+            return;
+        }
+        let Some(index) = self.next_index(self.prefs.autoplay) else {
+            self.player.prefetch = None;
+            if self.player.wave.is_some()
+                && self.player.wave_prefetch_serial != Some(self.player.serial)
+            {
+                let left = self
+                    .current()
+                    .and_then(|track| track.duration_ms)
+                    .map(|total| total - self.pos());
+                if left.is_some_and(|left| (0..=12_000).contains(&left)) {
+                    self.player.wave_prefetch_serial = Some(self.player.serial);
+                    self.request_wave_batch(false);
+                }
+            }
+            return;
+        };
+        let id = self.player.queue[index].id.as_str();
+        if index == self.player.index
+            || id.is_empty()
+            || id.starts_with("local:")
+            || id.starts_with("neuro:")
+            || crate::together::is_room_file(id)
+        {
+            self.player.prefetch = None;
+            return;
+        }
+        let request = self.track_request(id);
+        if !self
+            .player
+            .prefetch
+            .as_ref()
+            .is_some_and(|job| job.request == request)
+        {
+            self.player.prefetch = Some(media::Prefetch::new(self.api.clone(), request));
+        }
+    }
+
+    pub(super) fn track_loading(&self) -> bool {
+        self.player.loading
+            || (self.playing()
+                && self
+                    .player
+                    .stream_status
+                    .as_ref()
+                    .is_some_and(|status| status.buffering()))
+    }
+
+    pub fn next(&mut self, auto: bool) {
+        if let Some(index) = self.next_index(auto) {
+            self.play(index);
+        } else {
+            self.request_wave_batch(true);
+        }
+    }
+
+    fn request_wave_batch(&mut self, advance: bool) {
+        let Some(session) = self.player.wave.clone() else {
+            return;
+        };
+        let index = self.player.queue.len();
+        if index == 0 {
+            return;
+        }
+        self.player.wave_advance |= advance;
+        if self.player.fetching {
+            return;
+        }
+        self.player.fetching = true;
+        let station = self.player.station.clone();
+        let api = self.api.clone();
+        let ids = self
+            .player
+            .queue
+            .iter()
+            .rev()
+            .take(5)
+            .map(|track| track.id.clone())
+            .collect::<Vec<_>>();
+        let serial = self.player.serial;
+        self.task(
+            async move {
+                api.wave_session(&station, Some(&session), &ids, None, None)
+                    .await
+            },
+            move |app, result| {
+                if serial != app.player.serial {
+                    return;
+                }
+                app.player.fetching = false;
+                let advance = std::mem::take(&mut app.player.wave_advance);
+                match result {
+                    Ok(wave) if !wave.tracks.is_empty() => {
+                        let next = if advance && app.player.index + 1 < app.player.queue.len() {
+                            app.player.index + 1
+                        } else {
+                            app.player.queue.len()
+                        };
+                        app.player.queue.extend(wave.tracks);
+                        if matches!(app.page, Page::Wave | Page::Queue) {
+                            app.content.tracks = app.player.queue.clone();
+                        }
+                        if advance {
+                            app.play(next);
+                        }
+                    }
+                    Ok(_) if advance => app.error = "Волна закончилась".into(),
+                    Err(error) if advance => app.error = error,
+                    _ => {}
+                }
+            },
+        );
+    }
+
     pub fn rate(&mut self, id: String, dislike: bool) {
         if self.uid == 0 || id.is_empty() || id.starts_with("local:") || id.starts_with("neuro:") {
             return;
         }
+        if !self.view.rating_pending.insert(id.clone()) {
+            return;
+        }
+        let pending_id = id.clone();
         let uid = self.uid;
         let api = self.api.clone();
         let remove = if dislike {
@@ -524,12 +727,16 @@ impl App {
             },
             move |a, r| {
                 if a.auth_rev == rev {
+                    a.view.rating_pending.remove(&pending_id);
                     match r {
                         Ok(id) => {
                             if remove || dislike {
                                 a.liked.remove(&id);
                             } else {
                                 a.liked.insert(id.clone());
+                            }
+                            if a.page == Page::Library {
+                                a.content.library.set_track_liked(&id, !remove && !dislike);
                             }
                             if (a.page == Page::Liked && (remove || dislike))
                                 || (a.page == Page::Disliked && dislike && remove)
