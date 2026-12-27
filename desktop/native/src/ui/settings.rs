@@ -531,15 +531,9 @@ impl App {
                     "Сохранять статистику на этом компьютере.",
                     |ui| switch(ui, &mut p.track_stats, a),
                 );
-                let sync = (p.sync_queue, p.sync_pins);
+                let sync_pins = p.sync_pins;
                 heading(ui, "Синхронизация с Яндекс Музыкой");
                 ui.add_enabled_ui(self.uid != 0, |ui| {
-                    row(
-                        ui,
-                        "Очередь воспроизведения",
-                        "Сохраняет текущую очередь и позицию в аккаунте.",
-                        |ui| switch(ui, &mut p.sync_queue, a),
-                    );
                     row(
                         ui,
                         "Закреплённые треки",
@@ -547,17 +541,6 @@ impl App {
                         |ui| switch(ui, &mut p.sync_pins, a),
                     );
                 });
-                if p.sync_queue {
-                    if let Some(error) = &self.view.queues.sync_error {
-                        ui.add(
-                            Label::new(
-                                RichText::new(format!("Очередь не сохранена: {error}"))
-                                    .color(Color32::LIGHT_RED),
-                            )
-                            .wrap(),
-                        );
-                    }
-                }
                 heading(ui, "Фильтры контента");
                 let before = p.censor;
                 let mut retry_censor = false;
@@ -600,9 +583,8 @@ impl App {
                 }
                 let changed = before != p.censor;
                 let enabled = p.censor;
-                let pins_changed = sync.1 != p.sync_pins;
-                let queue_changed = sync.0 != p.sync_queue;
-                if changed || pins_changed || queue_changed {
+                let pins_changed = sync_pins != p.sync_pins;
+                if changed || pins_changed {
                     self.save_prefs();
                 }
                 if pins_changed {

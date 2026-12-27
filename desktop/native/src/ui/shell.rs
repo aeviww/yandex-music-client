@@ -379,9 +379,9 @@ impl App {
                     }
                     let reserved = if self.uid != 0 {
                         if narrow {
-                            249.
+                            211.
                         } else {
-                            295.
+                            253.
                         }
                     } else {
                         201.
@@ -411,9 +411,6 @@ impl App {
                             }
                         } else {
                             self.profile_menu(ui, if narrow { 76. } else { 118. });
-                        }
-                        if self.uid != 0 {
-                            self.device_queue_menu(ui);
                         }
                     });
                 });
