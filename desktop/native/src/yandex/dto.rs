@@ -164,11 +164,16 @@ pub struct ArtistPageDto {
     pub covers: Vec<String>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize)]
+pub enum SearchCategory { Tracks, Artists, Albums, Playlists }
+
 #[derive(Serialize)]
 pub struct SearchDto {
     pub tracks: Vec<TrackDto>,
     pub artists: Vec<ArtistDto>,
     pub albums: Vec<AlbumBriefDto>,
+    pub playlists: Vec<PlaylistDto>,
+    pub order: Vec<SearchCategory>,
 }
 
 #[derive(Serialize)]
