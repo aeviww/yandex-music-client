@@ -8,37 +8,7 @@ impl Yandex {
             Err(err) => return Err(err),
         };
 
-        let title = result
-            .get("trailer")
-            .and_then(|trailer| trailer.get("title"))
-            .and_then(|value| value.as_str())
-            .or_else(|| result.get("title").and_then(|value| value.as_str()))
-            .unwrap_or("Трейлер")
-            .to_string();
-
-        let mut tracks = Vec::new();
-        if let Some(single) = result.get("track") {
-            if let Ok(track) = serde_json::from_value::<YTrack>(single.clone()) {
-                tracks.push(map_track(&track));
-            }
-        }
-        if let Some(list) = result
-            .get("trailer")
-            .and_then(|trailer| trailer.get("tracks"))
-            .and_then(|tracks| tracks.as_array())
-        {
-            for raw in list {
-                if let Ok(track) = serde_json::from_value::<YTrack>(raw.clone()) {
-                    tracks.push(map_track(&track));
-                }
-            }
-        }
-
-        if tracks.is_empty() {
-            return Err("Трейлер не найден".to_string());
-        }
-
-        Ok(TrailerDto { title, tracks })
+        parse_trailer(result)
     }
 
     pub async fn track_trailer(&self, track_id: &str) -> Result<TrailerDto, String> {
@@ -57,4 +27,38 @@ impl Yandex {
         self.trailer(&format!("/users/{uid}/playlists/{kind}/trailer"))
             .await
     }
+}
+
+fn parse_trailer(result: serde_json::Value) -> Result<TrailerDto, String> {
+    let title = result
+        .get("trailer")
+        .and_then(|trailer| trailer.get("title"))
+        .and_then(|value| value.as_str())
+        .or_else(|| result.get("title").and_then(|value| value.as_str()))
+        .unwrap_or("Трейлер")
+        .to_string();
+
+    let mut tracks = Vec::new();
+    if let Some(single) = result.get("track") {
+        if let Ok(track) = serde_json::from_value::<YTrack>(single.clone()) {
+            tracks.push(map_track(&track));
+        }
+    }
+    if let Some(list) = result
+        .get("trailer")
+        .and_then(|trailer| trailer.get("tracks"))
+        .and_then(|tracks| tracks.as_array())
+    {
+        for raw in list {
+            if let Ok(track) = serde_json::from_value::<YTrack>(raw.clone()) {
+                tracks.push(map_track(&track));
+            }
+        }
+    }
+
+    if tracks.is_empty() {
+        return Err("Трейлер не найден".to_string());
+    }
+
+    Ok(TrailerDto { title, tracks })
 }

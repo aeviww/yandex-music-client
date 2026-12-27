@@ -155,10 +155,7 @@ impl Yandex {
                     ),
                 }
             }
-            println!("[quality] track {track_id}: smart preview недоступен, играет обычный поток");
-            let dto = self.stream_legacy(track_id, "high", false).await?;
-            Self::report(track_id, &dto);
-            return Ok(dto);
+            return Err("Трейлер недоступен".to_string());
         }
         if quality == "lossless" {
             self.report_entitlements().await;

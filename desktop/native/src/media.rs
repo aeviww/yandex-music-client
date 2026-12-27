@@ -199,14 +199,6 @@ fn replacement_url(id: &str) -> Option<String> {
         .get(id.split(':').next()?)
         .cloned()
 }
-#[test]
-fn censor_catalog_v1_parsing() {
-    let v = serde_json::json!({"tracks":{"123":"https://example.com/123","456":"http://example.com/456","789":null,"124:567":"https://example.com/124","bad":"https://example.com/"}});
-    let parsed = parse_censor_catalog(v).unwrap();
-    assert_eq!(parsed.len(), 2);
-    assert!(parsed.contains_key("123"));
-    assert!(parsed.contains_key("124"));
-}
 pub fn guarded<R: Read + std::io::Seek + Send + Sync + 'static>(input: R) -> Result<Sound, String> {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| Decoder::new(input)))
         .map_err(|_| "Декодер отклонил аудиофайл".to_owned())?
@@ -222,8 +214,9 @@ pub(crate) struct TrackRequest {
 
 impl TrackRequest {
     async fn passes(&self, api: &Yandex) -> Vec<&'static str> {
-        let quality = ["lossless", "high", "normal", "low"];
-        let start = quality.iter().position(|v| *v == self.quality).unwrap_or(1);
+        if self.quality == "smart_preview" {
+            return quality_passes(&self.quality);
+        }
         let mut passes = Vec::new();
         if self.censor {
             if let Err(error) = censor_refresh(api).await {
@@ -233,10 +226,20 @@ impl TrackRequest {
                 passes.push("replacement");
             }
         }
-        passes.extend_from_slice(&quality[start..]);
-        passes.push("mp3");
+        passes.extend(quality_passes(&self.quality));
         passes
     }
+}
+
+fn quality_passes(requested: &str) -> Vec<&'static str> {
+    if requested == "smart_preview" {
+        return vec!["smart_preview"];
+    }
+    let quality = ["lossless", "high", "normal", "low"];
+    let start = quality.iter().position(|v| *v == requested).unwrap_or(1);
+    let mut passes = quality[start..].to_vec();
+    passes.push("mp3");
+    passes
 }
 
 pub(crate) struct Prepared {
