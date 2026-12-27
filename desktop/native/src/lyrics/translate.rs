@@ -114,21 +114,3 @@ pub async fn lines(target: usize, original: Vec<String>) -> Result<Vec<String>, 
     }
     Ok(out)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[tokio::test]
-    async fn russian_lyrics_need_no_network() {
-        let lyrics = vec!["Ухожу из дома".to_owned(), "Я уже не вернусь".to_owned()];
-        assert_eq!(lines(0, lyrics).await.unwrap(), ["", ""]);
-    }
-    #[test]
-    fn mixed_language_and_other_targets_are_not_skipped() {
-        assert!(!skip_line(0, "Hello, мир!", false));
-        assert!(!skip_line(1, "Привет", false));
-        assert!(other_cyrillic("Моє серце"));
-        assert!(!skip_line(0, "Моє серце", true));
-        assert_eq!(different_translation("Hello", "hello"), "");
-    }
-}

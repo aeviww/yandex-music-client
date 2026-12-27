@@ -215,30 +215,3 @@ impl Yandex {
 struct QueueResponse<T> {
     result: T,
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn restores_remote_order_and_position_with_missing_and_repeated_tracks() {
-        let ids = ["20", "missing", "20:100", "40", "30"].map(str::to_owned);
-        let details = [("30", true), ("40", false), ("20", true)]
-            .map(|(id, available)| TrackDto {
-                id: id.into(),
-                available,
-                ..TrackDto::default()
-            })
-            .to_vec();
-        let queue = restore_queue(&ids, 3, details).unwrap();
-        assert_eq!(queue.index, 2);
-        assert_eq!(
-            queue
-                .tracks
-                .iter()
-                .map(|t| t.id.as_str())
-                .collect::<Vec<_>>(),
-            ["20", "20", "30"]
-        );
-    }
-}

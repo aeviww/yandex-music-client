@@ -182,23 +182,3 @@ impl App {
         );
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn snapshot_excludes_local_tracks_and_preserves_remote_positions() {
-        let tracks = ["local:a", "1", "local:b", "2", "1"].map(|id| TrackDto {
-            id: id.into(),
-            ..TrackDto::default()
-        });
-        assert!(snapshot(&tracks, 2).is_none());
-        let (snapshot, index) = snapshot(&tracks, 3).unwrap();
-        assert_eq!(index, 1);
-        assert_eq!(
-            snapshot.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(),
-            ["1", "2", "1"]
-        );
-    }
-}

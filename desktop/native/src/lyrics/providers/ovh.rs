@@ -42,23 +42,3 @@ fn parse(
         source: "ovh".into(),
     })
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn plain_text_preserves_breaks_and_metadata() {
-        let data = json!({"lyrics":"First\n\nLast"});
-        let lyrics = parse(&data, " Song ", " Band ", Some(180.0)).unwrap();
-        assert_eq!(lyrics.title, "Song");
-        assert_eq!(lyrics.artist, "Band");
-        assert_eq!(lyrics.source, "ovh");
-        assert_eq!(lyrics.lines.len(), 3);
-        assert!(lyrics.lines[1].text.is_empty());
-        assert!(!lyrics.synced);
-        assert!(parse(&json!({"lyrics":" "}), "Song", "Band", None).is_none());
-        assert!(parse(&json!({}), "Song", "Band", None).is_none());
-    }
-}

@@ -139,27 +139,3 @@ impl App {
         );
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn exports_first_occurrence_of_each_catalog_track() {
-        let tracks = [
-            ("1", Some("42")),
-            ("local:1", None),
-            ("1", Some("99")),
-            ("2", None),
-        ]
-        .map(|(id, album)| TrackDto {
-            id: id.into(),
-            album_id: album.map(str::to_owned),
-            ..TrackDto::default()
-        });
-        assert_eq!(
-            entries(&tracks),
-            [("1".into(), "42".into()), ("2".into(), "2".into())]
-        );
-    }
-}

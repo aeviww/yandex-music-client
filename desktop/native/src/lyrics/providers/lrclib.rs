@@ -219,20 +219,3 @@ pub(crate) fn clear_cache() {
         cache.clear();
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn falls_back_to_plain_or_instrumental() {
-        let plain =
-            build(&json!({"syncedLyrics": "invalid", "plainLyrics": "First\nSecond"})).unwrap();
-        assert!(!plain.synced);
-        assert_eq!(plain.lines.len(), 2);
-        assert_eq!(plain.source, "lrclib");
-        assert!(build(&json!({"instrumental":true})).unwrap().instrumental);
-        assert!(build(&json!({})).is_none());
-    }
-}

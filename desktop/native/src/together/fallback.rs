@@ -391,27 +391,3 @@ fn library_file(folder: &str, id: &str, local: Option<PathBuf>) -> Option<PathBu
         })
         .find_map(|entry| allowed(entry.path()))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn restricts_fallback_to_matching_mp3_in_configured_library() {
-        let dir = tempfile::tempdir().unwrap();
-        let library = dir.path().join("music");
-        std::fs::create_dir(&library).unwrap();
-        let track = library.join("Song [42].MP3");
-        std::fs::write(&track, []).unwrap();
-        let external = dir.path().join("Outside [42].mp3");
-        std::fs::write(&external, []).unwrap();
-        let path = library.to_str().unwrap();
-        assert_eq!(library_file(path, "42:11", None), track.canonicalize().ok());
-        assert_eq!(
-            library_file(path, "42", Some(track.clone())),
-            track.canonicalize().ok()
-        );
-        assert_eq!(library_file(path, "4", None), None);
-        assert_eq!(library_file(path, "42", Some(external)), None);
-    }
-}

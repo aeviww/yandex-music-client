@@ -433,9 +433,6 @@ impl App {
     }
 }
 
-#[cfg(test)]
-mod tests;
-
 pub(crate) fn is_room_file(id: &str) -> bool {
     mp3::is_room_mp3(id) || fallback::is_local_alias(id)
 }

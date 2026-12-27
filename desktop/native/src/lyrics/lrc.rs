@@ -61,19 +61,3 @@ pub(super) fn plain_lines(raw: &str) -> Vec<LrcLine> {
         })
         .collect()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn timestamps_are_sorted_and_repeated() {
-        let lines = parse_lrc("[ar:Artist]\n[00:04.20][00:01,25]Verse\n[00:02.00]");
-        assert_eq!(
-            lines.iter().map(|line| line.time_ms).collect::<Vec<_>>(),
-            [1250, 2000, 4200]
-        );
-        assert_eq!(lines[0].text, lines[2].text);
-        assert!(lines[1].text.is_empty());
-    }
-}

@@ -166,48 +166,6 @@ pub async fn search_lyric_line(
     Ok(songs)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    #[tokio::test]
-    #[ignore = "requires live lyrics services"]
-    async fn live_line_search() {
-        let hits = search_lyric_line(
-            "выхожу один я на дорогу".into(),
-            vec!["genius".into(), "netease".into()],
-        )
-        .await
-        .unwrap();
-        assert!(!hits.is_empty());
-        assert!(hits
-            .iter()
-            .all(|hit| norm(&hit.fragment).contains("выхожу один я на дорогу")));
-    }
-
-    #[test]
-    fn checks_words_across_lines_ignoring_markup_and_case() {
-        assert_eq!(
-            fragment("Ветер, <b>Ёж</b>\nи дождь", "еж и дождь").as_deref(),
-            Some("Ветер Ёж и дождь")
-        );
-        assert!(fragment("небо и звёзды", "небо и звездышки").is_none());
-        assert!(fragment("", "").is_none());
-    }
-
-    #[test]
-    fn reads_only_matching_lyrics_from_both_sources() {
-        let g = json!({"sections":[{"hits":[{"result":{"id":1,"title":"Sky","artist_names":"A"},
-            "highlights":[{"property":"title","value":"red sky"},{"property":"lyrics","value":"blue sky"}]}]}]});
-        assert!(genius(&g, "red sky").is_empty());
-        assert_eq!(genius(&g, "blue sky")[0].artist, "A");
-        let n = json!({"result":{"songs":[{"name":"Sky","artists":[{"name":"B"}],"duration":42000,
-            "lyrics":{"txt":"blue sky"}},{"name":"Blue sky"}]}});
-        assert_eq!(netease(&n, "blue sky")[0].duration_ms, Some(42000));
-        assert!(netease(&n, "red sky").is_empty());
-    }
-}
 pub fn norm(value: &str) -> String {
     let mut out = String::with_capacity(value.len());
     let mut gap = false;

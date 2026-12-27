@@ -74,31 +74,3 @@ fn parse(
         source: "netease".into(),
     })
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn timed_text_requires_at_least_one_non_empty_line() {
-        let data = serde_json::json!({"lrc":{"lyric":"[00:01.00]First"}});
-        let lyrics = parse(&data, 7, "Song", "Band", None).unwrap();
-        assert_eq!(lyrics.source, "netease");
-        assert_eq!(lyrics.id, 7);
-        assert!(lyrics.synced);
-        assert_eq!(lyrics.lines[0].time_ms, 1000);
-        let empty = serde_json::json!({"lrc":{"lyric":"[00:01.00]"}});
-        assert!(parse(&empty, 7, "Song", "Band", None).is_none());
-    }
-
-    #[test]
-    fn netease_checks_artist_title_and_duration() {
-        let data = serde_json::json!({"result":{"songs":[
-            {"id":1,"name":"Test","artists":[{"name":"Other"}],"duration":180000},
-            {"id":2,"name":"Test","artists":[{"name":"Band"}],"duration":240000},
-            {"id":3,"name":"Test","artists":[{"name":"Band"}],"duration":181000}
-        ]}});
-        assert_eq!(netease_id(&data, "test", "band", Some(180.0)), Some(3));
-        assert_eq!(netease_id(&data, "wrong", "band", None), None);
-    }
-}

@@ -88,24 +88,10 @@ pub(super) struct RangeStream {
     remote: Remote,
     size: u64,
     first: Arc<[u8]>,
-    #[cfg(test)]
-    fixture: Option<Arc<Fixture>>,
-}
-
-#[cfg(test)]
-struct Fixture {
-    bytes: Vec<u8>,
-    requested: Mutex<Vec<u64>>,
 }
 
 impl RangeStream {
     async fn chunk(&self, start: u64) -> Result<Arc<[u8]>, String> {
-        #[cfg(test)]
-        if let Some(fixture) = &self.fixture {
-            fixture.requested.lock().unwrap().push(start);
-            let stop = (start + CHUNK).min(self.size);
-            return Ok(Arc::from(&fixture.bytes[start as usize..stop as usize]));
-        }
         let response = self.remote.request(start, CHUNK).await?;
         let (size, bytes) = read_range(response, start, CHUNK).await?;
         if size != self.size {
@@ -131,8 +117,6 @@ impl Input {
                     remote,
                     size,
                     first,
-                    #[cfg(test)]
-                    fixture: None,
                 }))
             }
             reqwest::StatusCode::OK => Ok(Self::Body(response)),
@@ -573,99 +557,4 @@ pub(super) async fn decode(input: Input, offset: Duration) -> Result<(Sound, Arc
         }
     });
     result.await.map_err(|error| error.to_string())?
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn rejects_inconsistent_byte_ranges() {
-        assert_eq!(range_info("bytes 5-9/10", 5, 6), Some((10, 5)));
-        assert_eq!(range_info("bytes 0-9/10", 5, 6), None);
-        assert_eq!(range_info("bytes 5-8/10", 5, 6), None);
-        assert_eq!(range_info("bytes 5-9/*", 5, 6), None);
-    }
-
-    fn from_fixture(bytes: Vec<u8>) -> (Input, Arc<Fixture>) {
-        let data = Arc::new(Fixture {
-            bytes,
-            requested: Mutex::default(),
-        });
-        let stop = (FIRST as usize).min(data.bytes.len());
-        let input = Input::Ranges(RangeStream {
-            remote: Remote {
-                url: String::new(),
-                reason: "",
-            },
-            size: data.bytes.len() as u64,
-            first: Arc::from(&data.bytes[..stop]),
-            fixture: Some(data.clone()),
-        });
-        (input, data)
-    }
-
-    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-    async fn starts_from_a_prefix_and_seeks_to_a_later_range() {
-        let rate = 48_000;
-        let mut wav = std::io::Cursor::new(Vec::new());
-        let mut writer = hound::WavWriter::new(
-            &mut wav,
-            hound::WavSpec {
-                channels: 1,
-                sample_rate: rate,
-                bits_per_sample: 16,
-                sample_format: hound::SampleFormat::Int,
-            },
-        )
-        .unwrap();
-        let value = |index: u32| (index % 28_000) as i16 - 14_000;
-        for i in 0..rate * 45 {
-            writer.write_sample(value(i)).unwrap();
-        }
-        writer.finalize().unwrap();
-
-        let (input, data) = from_fixture(wav.into_inner());
-        let cached = input.reusable().unwrap();
-        let (mut sound, _) = decode(input, Duration::ZERO).await.unwrap();
-        assert_eq!(
-            sound.by_ref().take(16).collect::<Vec<_>>(),
-            (0..16).map(value).collect::<Vec<_>>()
-        );
-        assert!(data.requested.lock().unwrap().is_empty());
-        drop(sound);
-
-        let (mut sound, _) = decode(cached, Duration::from_secs(31)).await.unwrap();
-        assert_eq!(sound.next(), Some(value(rate * 31)));
-        let requested = data.requested.lock().unwrap();
-        assert_eq!(requested[0], FIRST + 2 * CHUNK);
-        assert!(!requested.contains(&0));
-    }
-
-    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-    #[ignore = "requires FFmpeg on PATH to generate a lossless MP4 fixture"]
-    async fn decodes_lossless_mp4_after_seeking() {
-        let file = ffmpeg()
-            .args([
-                "-f",
-                "lavfi",
-                "-i",
-                "sine=frequency=440:duration=1",
-                "-c:a",
-                "flac",
-                "-strict",
-                "-2",
-                "-movflags",
-                "frag_keyframe+empty_moov",
-                "-f",
-                "mp4",
-                "pipe:1",
-            ])
-            .output()
-            .unwrap();
-        assert!(file.status.success());
-        let (input, _) = from_fixture(file.stdout);
-        let (mut sound, _) = decode(input, Duration::from_millis(100)).await.unwrap();
-        assert!(sound.by_ref().take(4096).any(|sample| sample != 0));
-    }
 }

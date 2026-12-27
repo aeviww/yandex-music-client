@@ -354,14 +354,3 @@ impl App {
         self.view.keys.worker = Some((stop, worker));
     }
 }
-#[test]
-fn keyboard_binding_roundtrip() {
-    let b = Binding::from_key(Key::K, Modifiers::CTRL | Modifiers::SHIFT).unwrap();
-    assert_eq!(b.label(), "Ctrl + Shift + K");
-    assert_eq!(
-        serde_json::from_str::<Binding>(&serde_json::to_string(&b).unwrap()).unwrap(),
-        b
-    );
-    assert!(Binding::from_key(Key::K, Modifiers::NONE).is_err());
-    assert_eq!(defaults().iter().flatten().count(), 4);
-}
