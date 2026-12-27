@@ -1,0 +1,143 @@
+use super::*;
+
+const CLASSIC_ACCENT: [u8; 3] = [255, 40, 133];
+const CLASSIC_PADDING: f32 = 40.;
+
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub(super) struct Prefs {
+    #[serde(default)]
+    pub(super) appearance_version: u8,
+    pub(super) app_font: usize,
+    pub(super) mini_top: bool,
+    pub(super) mini_width: f32,
+    pub(super) mini_wave: bool,
+    pub(super) motion: bool,
+    pub(super) show_search: bool,
+    pub(super) show_covers: bool,
+    pub(super) show_local: bool,
+    pub(super) autoplay: bool,
+    pub(super) lyrics_follow: bool,
+    pub(super) lyrics_size: f32,
+    pub(super) text: ui::LyricsStyle,
+    pub(super) delays: HashMap<String, i64>,
+    pub(super) player_height: f32,
+    pub(super) padding: f32,
+    pub(super) eq: [i8; 10],
+    pub(super) eq_on: bool,
+    pub(super) stats: Vec<Play>,
+    pub(super) track_stats: bool,
+    pub(super) censor: bool,
+    pub(super) censor_badge: bool,
+    pub(super) censor_original: HashSet<String>,
+    pub(super) global_keys: bool,
+    #[cfg(windows)]
+    pub(super) global_bindings: hotkeys::Bindings,
+    pub(super) shortcuts: bool,
+    pub(super) cache_size: usize,
+    pub(super) show_playlists: bool,
+    pub(super) sync_queue: bool,
+    pub(super) close_to_tray: bool,
+    pub(super) discord: discord::DiscordPrefs,
+    pub(super) together: together::TogetherPrefs,
+    pub(super) queue_device: String,
+    pub(super) sync_pins: bool,
+    pub(super) pinned_tracks: HashMap<i64, Vec<TrackDto>>,
+    pub(super) pending_queue_playlists: HashMap<i64, HashMap<i64, queue_playlist::PlaylistEntries>>,
+
+    pub(super) volume: f32,
+    pub(super) accent: [u8; 3],
+    pub(super) width: f32,
+    pub(super) folder: String,
+    pub(super) history: Vec<(String, String, u64)>,
+    pub(super) quality: String,
+}
+impl Default for Prefs {
+    fn default() -> Self {
+        Self {
+            appearance_version: 1,
+            app_font: 0,
+            mini_top: true,
+            mini_width: 396.,
+            mini_wave: true,
+            motion: true,
+            show_search: true,
+            show_covers: true,
+            show_local: true,
+            autoplay: true,
+            lyrics_follow: true,
+            lyrics_size: 36.,
+            text: Default::default(),
+            delays: Default::default(),
+            player_height: 78.,
+            padding: CLASSIC_PADDING,
+            eq: [0; 10],
+            eq_on: false,
+            stats: vec![],
+            track_stats: true,
+            censor: false,
+            censor_badge: true,
+            censor_original: HashSet::new(),
+            global_keys: false,
+            #[cfg(windows)]
+            global_bindings: hotkeys::defaults(),
+            shortcuts: true,
+            cache_size: 160,
+            show_playlists: true,
+            sync_queue: false,
+            close_to_tray: true,
+            discord: Default::default(),
+            together: Default::default(),
+            queue_device: String::new(),
+            sync_pins: false,
+            pinned_tracks: HashMap::new(),
+            pending_queue_playlists: HashMap::new(),
+            volume: 0.6,
+            accent: CLASSIC_ACCENT,
+            width: 230.,
+            folder: String::new(),
+            history: vec![],
+            quality: "high".into(),
+        }
+    }
+}
+impl Prefs {
+    pub(super) fn restore_classic_defaults(&mut self) {
+        if self.appearance_version != 0 {
+            return;
+        }
+        if self.accent == [255, 181, 158] && self.padding == 32. && self.width == 230. {
+            self.accent = CLASSIC_ACCENT;
+            self.padding = CLASSIC_PADDING;
+        }
+        self.appearance_version = 1;
+    }
+}
+pub(super) fn prefs_path() -> Option<std::path::PathBuf> {
+    std::env::var_os("APPDATA")
+        .or_else(|| std::env::var_os("HOME"))
+        .map(|v| {
+            std::path::PathBuf::from(v)
+                .join(".mashiro")
+                .join("native.json")
+        })
+}
+
+impl App {
+    pub(super) fn save_prefs(&self) {
+        if let Err(error) = self.try_save_prefs() {
+            eprintln!("Не удалось сохранить настройки: {error}");
+        }
+    }
+    pub(super) fn try_save_prefs(&self) -> Result<(), String> {
+        use std::io::Write;
+        let path = prefs_path().ok_or("Не найдена папка настроек Mashiro")?;
+        let dir = path.parent().ok_or("Не найдена папка настроек Mashiro")?;
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        let bytes = serde_json::to_vec(&self.prefs).map_err(|e| e.to_string())?;
+        let mut file = tempfile::NamedTempFile::new_in(dir).map_err(|e| e.to_string())?;
+        file.write_all(&bytes).map_err(|e| e.to_string())?;
+        file.persist(path).map_err(|e| e.error.to_string())?;
+        Ok(())
+    }
+}

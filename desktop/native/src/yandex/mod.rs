@@ -7,6 +7,7 @@ mod lrc;
 mod lyrics;
 mod pins;
 mod playback;
+mod queues;
 mod radio;
 mod raw;
 mod util;
@@ -14,6 +15,7 @@ mod util;
 pub use dto::*;
 
 pub(crate) use lrc::*;
+pub(crate) use queues::*;
 pub(crate) use raw::*;
 pub(crate) use util::*;
 

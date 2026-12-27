@@ -60,6 +60,9 @@ impl App {
         let Some(t) = self.current().cloned() else {
             return;
         };
+        if crate::together::is_room_file(&t.id) {
+            return;
+        }
         let at = Local::now().timestamp();
         self.view.active = Some(self.player.serial);
         let stats = &mut self.prefs.stats;

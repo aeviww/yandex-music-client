@@ -1,5 +1,5 @@
 use super::*;
-const SECTIONS: [(&str, &str, &str, &str); 12] = [
+const SECTIONS: [(&str, &str, &str, &str); 14] = [
     (
         "ОСНОВНОЕ",
         SQUARE,
@@ -16,7 +16,7 @@ const SECTIONS: [(&str, &str, &str, &str); 12] = [
         "",
         SLIDERS_HORIZONTAL,
         "Поведение",
-        "Автопереход, история и FckCensor",
+        "Воспроизведение, синхронизация и фильтры контента",
     ),
     (
         "ПЛЕЕР",
@@ -52,33 +52,40 @@ const SECTIONS: [(&str, &str, &str, &str); 12] = [
         "О проекте",
         "Версия, автор и открытый код клиента",
     ),
+    ("", DISCORD, "Discord", "Текущий трек в профиле Discord"),
+    (
+        "СЕТЬ",
+        USER,
+        "Слушать вместе",
+        "Комнаты в локальной сети и через сервер",
+    ),
 ];
-fn row(ui: &mut Ui, title: &str, desc: &str, control: impl FnOnce(&mut Ui)) {
+pub(super) fn row(ui: &mut Ui, title: &str, desc: &str, control: impl FnOnce(&mut Ui)) {
     let width = ui.available_width();
-    let hover = ui.rect_contains_pointer(Rect::from_min_size(
-        ui.next_widget_position(),
-        vec2(width, 70.),
-    ));
-    let t = ui
-        .ctx()
-        .animate_bool_with_time(ui.id().with(title), hover, ui.style().animation_time);
     egui::Frame::new()
-        .inner_margin(Margin::symmetric(20, 16))
-        .fill(blend(SURFACE, ACTIVE, t))
-        .corner_radius(9.)
+        .inner_margin(Margin::symmetric(16, 13))
+        .fill(SURFACE)
+        .corner_radius(ART_RADIUS)
         .show(ui, |ui| {
-            ui.set_width(width - 40.);
-            ui.horizontal(|ui| {
-                ui.allocate_ui_with_layout(
-                    vec2((width * 0.54).min(width - 235.).max(1.), 38.),
-                    Layout::top_down(Align::Min),
-                    |ui| {
-                        label(ui, title, 13., true, WHITE);
-                        ui.add(Label::new(RichText::new(desc).size(11.5).color(DIM)).wrap());
-                    },
-                );
+            ui.set_width((width - 32.).max(1.));
+            let copy = |ui: &mut Ui| {
+                label(ui, title, 13., true, WHITE);
+                ui.add(Label::new(RichText::new(desc).size(12.).color(DIM)).wrap());
+            };
+            if width < 410. {
+                copy(ui);
+                ui.add_space(5.);
                 ui.with_layout(Layout::right_to_left(Align::Center), control);
-            });
+            } else {
+                ui.horizontal(|ui| {
+                    ui.allocate_ui_with_layout(
+                        vec2((width * 0.56).min(width - 218.).max(1.), 36.),
+                        Layout::top_down(Align::Min),
+                        copy,
+                    );
+                    ui.with_layout(Layout::right_to_left(Align::Center), control);
+                });
+            }
         });
     ui.add_space(5.);
 }
@@ -120,6 +127,9 @@ impl App {
         }
     }
     pub(super) fn close_settings(&mut self) {
+        self.together.seed_reveal = None;
+        self.together.seed_input.clear();
+        self.together.confirm_forget = false;
         self.save_prefs();
         if let Some((p, t, q)) = self.back.pop() {
             self.query = q;
@@ -134,6 +144,7 @@ impl App {
         let a = self.accent();
         TopBottomPanel::top("settings_header")
             .exact_height(69.)
+            .show_separator_line(false)
             .frame(panel().inner_margin(Margin::symmetric(20, 0)))
             .show(ctx, |ui| {
                 ui.horizontal_centered(|ui| {
@@ -154,13 +165,12 @@ impl App {
                 });
             });
         let query = self.filter.trim().to_lowercase();
-        let hits: Vec<_> = SECTIONS
-            .iter()
-            .enumerate()
-            .filter(|(_, (_, _, name, sub))| {
+        let hits: Vec<_> = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 12, 10, 11]
+            .into_iter()
+            .filter(|&i| {
+                let (_, _, name, sub) = SECTIONS[i];
                 format!("{name} {sub}").to_lowercase().contains(&query)
             })
-            .map(|(i, _)| i)
             .collect();
         if !hits.contains(&self.view.section) {
             if let Some(i) = hits.first() {
@@ -168,8 +178,9 @@ impl App {
             }
         }
         SidePanel::left("settings_menu")
-            .exact_width(276.)
+            .exact_width((ctx.screen_rect().width() * 0.223).clamp(170., 264.))
             .resizable(false)
+            .show_separator_line(false)
             .frame(panel().inner_margin(12))
             .show(ctx, |ui| {
                 ui.allocate_ui(
@@ -211,6 +222,13 @@ impl App {
                                 if res.on_hover_cursor(CursorIcon::PointingHand).clicked() {
                                     self.view.section = i;
                                     self.view.entered = ctx.input(|i| i.time);
+                                }
+                                if active {
+                                    let id = ui.id().with("settings-scroll-section");
+                                    if ui.data_mut(|data| data.get_temp::<usize>(id)) != Some(i) {
+                                        ui.scroll_to_rect(r, None);
+                                        ui.data_mut(|data| data.insert_temp(id, i));
+                                    }
                                 }
                             }
                             if hits.is_empty() {
@@ -257,11 +275,21 @@ impl App {
                             *p = Prefs {
                                 stats: std::mem::take(&mut p.stats),
                                 history: std::mem::take(&mut p.history),
+                                pinned_tracks: std::mem::take(&mut p.pinned_tracks),
+                                pending_queue_playlists: std::mem::take(
+                                    &mut p.pending_queue_playlists,
+                                ),
+                                queue_device: std::mem::take(&mut p.queue_device),
                                 folder: p.folder.clone(),
                                 ..Default::default()
                             };
                             self.apply_eq();
                             self.volume();
+                            self.leave_together();
+                            self.together.seed_reveal = None;
+                            self.together.seed_input.clear();
+                            self.together.confirm_forget = false;
+                            self.load_track_pins();
                             self.view.reset = false;
                             self.save_prefs();
                         }
@@ -387,6 +415,15 @@ impl App {
         }
     }
     fn controls_for(&mut self, ui: &mut Ui, i: usize, a: Color32, ctx: &Context) {
+        if i != 13 {
+            self.together.seed_reveal = None;
+            self.together.confirm_forget = false;
+        }
+        match i {
+            12 => return self.discord_settings(ui),
+            13 => return self.together_settings(ui),
+            _ => {}
+        }
         let p = &mut self.prefs;
         match i {
             0 => {
@@ -528,6 +565,16 @@ impl App {
             2 => {
                 row(
                     ui,
+                    "Закрывать в трей",
+                    "Плеер и комната продолжат работать после закрытия окна.",
+                    |ui| {
+                        ui.add_enabled_ui(self.tray.available(), |ui| {
+                            switch(ui, &mut p.close_to_tray, a)
+                        });
+                    },
+                );
+                row(
+                    ui,
                     "Автопереход",
                     "Включать следующий трек после завершения текущего.",
                     |ui| switch(ui, &mut p.autoplay, a),
@@ -538,6 +585,33 @@ impl App {
                     "Сохранять статистику на этом компьютере.",
                     |ui| switch(ui, &mut p.track_stats, a),
                 );
+                let sync = (p.sync_queue, p.sync_pins);
+                heading(ui, "Синхронизация с Яндекс Музыкой");
+                ui.add_enabled_ui(self.uid != 0, |ui| {
+                    row(
+                        ui,
+                        "Очередь воспроизведения",
+                        "Сохраняет текущую очередь и позицию в аккаунте.",
+                        |ui| switch(ui, &mut p.sync_queue, a),
+                    );
+                    row(
+                        ui,
+                        "Закреплённые треки",
+                        "Хранит закрепления в приватном плейлисте. При отключении вернётся локальный список.",
+                        |ui| switch(ui, &mut p.sync_pins, a),
+                    );
+                });
+                if p.sync_queue {
+                    if let Some(error) = &self.view.queues.sync_error {
+                        ui.add(
+                            Label::new(
+                                RichText::new(format!("Очередь не сохранена: {error}"))
+                                    .color(Color32::LIGHT_RED),
+                            )
+                            .wrap(),
+                        );
+                    }
+                }
                 heading(ui, "Фильтры контента");
                 let before = p.censor;
                 row(
@@ -575,8 +649,15 @@ impl App {
                 }
                 let changed = before != p.censor;
                 let enabled = p.censor;
-                if changed {
+                let pins_changed = sync.1 != p.sync_pins;
+                let queue_changed = sync.0 != p.sync_queue;
+                if changed || pins_changed || queue_changed {
                     self.save_prefs();
+                }
+                if pins_changed {
+                    self.load_track_pins();
+                }
+                if changed {
                     if enabled {
                         self.refresh_censor_catalog();
                     }

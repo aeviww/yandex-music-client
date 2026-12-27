@@ -324,8 +324,19 @@ impl App {
                 )
                 .show(ctx, |ui| {
                     ui.set_width(364.);
+                    let saving = self.view.queue_playlist_tracks.is_some();
                     ui.horizontal(|ui| {
-                        label(ui, "Новый плейлист", 21., true, WHITE);
+                        label(
+                            ui,
+                            if saving {
+                                "Сохранить очередь"
+                            } else {
+                                "Новый плейлист"
+                            },
+                            21.,
+                            true,
+                            WHITE,
+                        );
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             if icon(ui, X, "Закрыть", DIM) {
                                 self.view.create = false;
@@ -338,19 +349,41 @@ impl App {
                         r.request_focus();
                     }
                     ui.add_space(10.);
-                    ui.horizontal(|ui| {
-                        label(ui, "Публичный плейлист", 13., false, WHITE);
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            let a = self.accent();
-                            settings::switch(ui, &mut self.view.public, a)
+                    if let Some(tracks) = &self.view.queue_playlist_tracks {
+                        label(
+                            ui,
+                            format!("Треков в приватном плейлисте: {}", tracks.len()),
+                            13.,
+                            false,
+                            DIM,
+                        );
+                        if !self.error.is_empty() {
+                            ui.add(
+                                Label::new(RichText::new(&self.error).color(Color32::LIGHT_RED))
+                                    .wrap(),
+                            );
+                        }
+                    } else {
+                        ui.horizontal(|ui| {
+                            label(ui, "Публичный плейлист", 13., false, WHITE);
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                let a = self.accent();
+                                settings::switch(ui, &mut self.view.public, a)
+                            });
                         });
-                    });
+                    }
                     ui.add_space(20.);
                     let valid = !self.new_list.trim().is_empty() && !self.view.creating;
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         let submit = btn(
                             ui,
-                            "Создать",
+                            if self.view.creating {
+                                "Создаём…"
+                            } else if saving {
+                                "Сохранить"
+                            } else {
+                                "Создать"
+                            },
                             108.,
                             36.,
                             if valid { self.accent() } else { ACTIVE },
@@ -360,9 +393,13 @@ impl App {
                         .clicked()
                             || r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
                         if valid && submit {
+                            let title = self.new_list.trim().to_owned();
+                            if let Some(tracks) = self.view.queue_playlist_tracks.clone() {
+                                self.create_queue_playlist(title, tracks);
+                                return;
+                            }
                             let api = self.api.clone();
                             let uid = self.uid;
-                            let title = self.new_list.trim().to_owned();
                             let public = self.view.public;
                             self.view.creating = true;
                             self.task(
@@ -391,6 +428,9 @@ impl App {
                 });
             if response.should_close() {
                 self.view.create = false;
+            }
+            if !self.view.create {
+                self.view.queue_playlist_tracks = None;
             }
         }
     }

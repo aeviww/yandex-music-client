@@ -339,11 +339,19 @@ impl App {
             );
         }
     }
-    fn play_at(&mut self, i: usize, resume: i64, paused: bool) {
+    pub(crate) fn play_at(&mut self, i: usize, resume: i64, paused: bool) {
         let Some(track) = self.player.queue.get(i) else {
             return;
         };
         let id = track.id.clone();
+        let room_mp3 = self
+            .together
+            .mp3
+            .audio(&id)
+            .or_else(|| self.fallback_audio(&id));
+        let requested_id = id.clone();
+        let using_room_mp3 = room_mp3.is_some();
+        let guest = self.together.guest();
 
         self.player.position_bias = 0;
         self.player.stream_label.clear();
@@ -369,6 +377,16 @@ impl App {
         }
         self.task(
             async move {
+                if let Some(bytes) = room_mp3 {
+                    return media::guarded(std::io::Cursor::new(bytes))
+                        .map(|source| (source, "MP3 комнаты".into()));
+                }
+                if crate::together::is_room_file(&id) {
+                    return Err("MP3 комнаты ещё недоступен".into());
+                }
+                if guest && uid == 0 {
+                    return Err("Войди в Яндекс Музыку, чтобы слушать треки каталога".into());
+                }
                 if let Some(path) = id.strip_prefix("local:") {
                     let f = File::open(path).map_err(|e| e.to_string())?;
                     return media::guarded(BufReader::new(f)).map(|s| (s, "Локальный файл".into()));
@@ -380,6 +398,9 @@ impl App {
                     return;
                 }
                 a.player.loading = false;
+                if r.is_err() && !using_room_mp3 && a.request_room_fallback(&requested_id) {
+                    return;
+                }
                 let result = r.and_then(|(mut source, label)| {
                     if resume > 0 {
                         if source
@@ -405,7 +426,9 @@ impl App {
                         );
                     }
                     if let Some(d) = source.total_duration() {
-                        a.player.queue[i].duration_ms = Some(d.as_millis() as _)
+                        if let Some(track) = a.player.queue.get_mut(a.player.index) {
+                            track.duration_ms = Some(d.as_millis() as _);
+                        }
                     }
                     if paused {
                         if let Some(s) = &a.player.sink {

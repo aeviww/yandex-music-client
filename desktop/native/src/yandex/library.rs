@@ -301,6 +301,9 @@ impl Yandex {
             let snapshot = self
                 .get_result(&format!("/users/{uid}/playlists/{kind}"))
                 .await?;
+            if snapshot["visibility"] != "private" {
+                return Err("Для сохранения очереди плейлист должен быть приватным".into());
+            }
             if !snapshot["tracks"].as_array().is_some_and(Vec::is_empty) {
                 return Err("Плейлист уже содержит треки. Проверь его состав".into());
             }

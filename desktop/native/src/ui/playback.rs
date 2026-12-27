@@ -9,6 +9,7 @@ impl App {
     }
     pub(super) fn wave_page(&mut self, ui: &mut Ui) {
         self.wave(ui);
+        ui.add_space(9.);
         let mut selected = None;
         ScrollArea::horizontal()
             .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
@@ -54,9 +55,9 @@ impl App {
             self.auto_wave = true;
             return;
         }
-        ui.add_space(12.);
+        ui.add_space(16.);
         line(ui);
-        if ui.ctx().screen_rect().width() >= 1200.
+        if ui.available_width() >= 555.
             && self.content.station.is_some()
             && !self.content.tracks.is_empty()
         {

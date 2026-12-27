@@ -9,6 +9,7 @@ use std::{
 use yandex::*;
 mod artwork;
 mod audio;
+mod discord;
 #[cfg(windows)]
 mod hotkeys;
 #[allow(dead_code)]
@@ -17,8 +18,16 @@ mod lines;
 mod lyrics;
 mod media;
 mod music;
+mod navigation;
 mod network;
 mod oauth;
+mod preferences;
+mod queue_playlist;
+mod queues;
+use preferences::{prefs_path, Prefs};
+mod together;
+mod track_pins;
+mod tray;
 mod ui;
 mod wave;
 #[allow(dead_code)]
@@ -32,6 +41,7 @@ enum Page {
     Search,
     Wave,
     Liked,
+    Pinned,
     Collection,
     Library,
     Stats,
@@ -84,94 +94,6 @@ struct Player {
     wave: Option<String>,
     fetching: bool,
 }
-#[derive(serde::Serialize, serde::Deserialize)]
-#[serde(default)]
-struct Prefs {
-    app_font: usize,
-    mini_top: bool,
-    mini_width: f32,
-    mini_wave: bool,
-    motion: bool,
-    show_search: bool,
-    show_covers: bool,
-    show_local: bool,
-    autoplay: bool,
-    lyrics_follow: bool,
-    lyrics_size: f32,
-    text: ui::LyricsStyle,
-    delays: HashMap<String, i64>,
-    player_height: f32,
-    padding: f32,
-    eq: [i8; 10],
-    eq_on: bool,
-    stats: Vec<Play>,
-    track_stats: bool,
-    censor: bool,
-    censor_badge: bool,
-    censor_original: HashSet<String>,
-    global_keys: bool,
-    #[cfg(windows)]
-    global_bindings: hotkeys::Bindings,
-    shortcuts: bool,
-    cache_size: usize,
-    show_playlists: bool,
-
-    volume: f32,
-    accent: [u8; 3],
-    width: f32,
-    folder: String,
-    history: Vec<(String, String, u64)>,
-    quality: String,
-}
-impl Default for Prefs {
-    fn default() -> Self {
-        Self {
-            app_font: 0,
-            mini_top: true,
-            mini_width: 396.,
-            mini_wave: true,
-            motion: true,
-            show_search: true,
-            show_covers: true,
-            show_local: true,
-            autoplay: true,
-            lyrics_follow: true,
-            lyrics_size: 36.,
-            text: Default::default(),
-            delays: Default::default(),
-            player_height: 78.,
-            padding: 32.,
-            eq: [0; 10],
-            eq_on: false,
-            stats: vec![],
-            track_stats: true,
-            censor: false,
-            censor_badge: true,
-            censor_original: HashSet::new(),
-            global_keys: false,
-            #[cfg(windows)]
-            global_bindings: hotkeys::defaults(),
-            shortcuts: true,
-            cache_size: 160,
-            show_playlists: true,
-            volume: 0.6,
-            accent: [255, 181, 158],
-            width: 230.,
-            folder: String::new(),
-            history: vec![],
-            quality: "high".into(),
-        }
-    }
-}
-fn prefs_path() -> Option<std::path::PathBuf> {
-    std::env::var_os("APPDATA")
-        .or_else(|| std::env::var_os("HOME"))
-        .map(|v| {
-            std::path::PathBuf::from(v)
-                .join(".mashiro")
-                .join("native.json")
-        })
-}
 #[derive(serde::Serialize, serde::Deserialize, Clone, Default)]
 struct Play {
     #[serde(default)]
@@ -185,6 +107,11 @@ struct Play {
 }
 #[derive(Default)]
 struct View {
+    queue_playlist_tracks: Option<queue_playlist::PlaylistEntries>,
+    saving_queue: bool,
+    queue_saved: Option<String>,
+    queues: queues::Queues,
+    track_pins: track_pins::TrackPins,
     #[cfg(windows)]
     keys: hotkeys::GlobalKeys,
     by_line: bool,
@@ -216,6 +143,10 @@ struct View {
     entered: f64,
 }
 struct App {
+    tray: tray::Tray,
+    discord: discord::Discord,
+    together: together::Together,
+    native_window: bool,
     view: View,
     meter: Arc<audio::Meter>,
     wave_fx: wave::Wave,
@@ -263,16 +194,18 @@ impl App {
     fn new(ctx: Context) -> Self {
         ui::style(&ctx);
         let (tx, rx) = mpsc::channel();
-        let prefs = prefs_path()
+        let mut prefs: Prefs = prefs_path()
             .and_then(|p| std::fs::read(p).ok())
             .and_then(|b| serde_json::from_slice(&b).ok())
             .unwrap_or_default();
+        prefs.restore_classic_defaults();
         let logo = ctx.load_texture(
             "logo",
             pixels(image::load_from_memory(include_bytes!("../icon.png")).unwrap()),
             Default::default(),
         );
         let mut a = Self::from_prefs(ctx, prefs, logo, tx, rx);
+        a.native_window = true;
         if !std::env::args().any(|s| s == "--offline") {
             if let Ok(t) = key().and_then(|k| k.get_password().map_err(|e| e.to_string())) {
                 a.authenticate(t, false)
@@ -290,6 +223,10 @@ impl App {
         rx: mpsc::Receiver<Update>,
     ) -> Self {
         Self {
+            tray: Default::default(),
+            discord: Default::default(),
+            together: Default::default(),
+            native_window: false,
             ctx,
             tx,
             rx,
@@ -329,14 +266,6 @@ impl App {
             images: HashMap::new(),
             limit: Arc::new(tokio::sync::Semaphore::new(5)),
             logo,
-        }
-    }
-    fn save_prefs(&self) {
-        if let Some(p) = prefs_path() {
-            if let Ok(bytes) = serde_json::to_vec(&self.prefs) {
-                let _ = std::fs::create_dir_all(p.parent().unwrap());
-                let _ = std::fs::write(p, bytes);
-            }
         }
     }
     fn task<T: Send + 'static>(
@@ -429,6 +358,7 @@ impl App {
                         a.login = false;
                         a.manual = false;
                         a.back.clear();
+                        a.load_track_pins();
                         a.load(Page::Home, "Главное");
                         if save
                             && key()
@@ -473,6 +403,7 @@ impl App {
                 Ok(()) => {}
             }
         }
+        self.leave_together();
         self.cancel();
         self.rev += 1;
         self.player = Player {
@@ -497,266 +428,6 @@ impl App {
         self.images.clear();
         self.page = Page::Home;
     }
-    fn open(&mut self, page: Page, title: &str) {
-        if self.uid == 0 && !matches!(page, Page::Local | Page::Lyrics) {
-            return;
-        }
-        if self.page != page && !self.login {
-            self.back.push((
-                self.page.clone(),
-                self.content.title.clone(),
-                self.query.clone(),
-            ));
-        }
-        self.load(page, title);
-    }
-    fn load(&mut self, page: Page, title: &str) {
-        if self.uid == 0 && !matches!(page, Page::Local | Page::Lyrics) {
-            return;
-        }
-        self.auto_wave = false;
-        self.rev += 1;
-        let rev = self.rev;
-        self.view.entered = self.ctx.input(|i| i.time);
-        self.view.last_lyric = None;
-        if page != Page::Lyrics && self.view.fullscreen {
-            self.ctx
-                .send_viewport_cmd(ViewportCommand::Fullscreen(false));
-            self.view.fullscreen = false;
-        }
-        self.view.create = false;
-        self.page = page.clone();
-        self.error.clear();
-        self.filter.clear();
-        self.tab = 0;
-        self.content = Content {
-            title: title.into(),
-            ..Default::default()
-        };
-        self.loading = false;
-        let cache_key = if let Page::Playlist(u, k) = page {
-            Some((u, k))
-        } else {
-            None
-        };
-        if let Some(tracks) = cache_key.and_then(|k| self.view.playlists_cache.get(&k)) {
-            self.content.tracks = tracks.clone();
-        }
-        match page {
-            Page::Local => {
-                self.content.tracks = self.local.clone();
-                return;
-            }
-            Page::Queue => {
-                self.content.tracks = self.player.queue.clone();
-                self.content.session = self.player.wave.clone();
-                return;
-            }
-            Page::Stats | Page::Settings => return,
-            Page::Search if self.query.trim().is_empty() => return,
-            Page::Playlist(u, k) => {
-                self.content.cover = self
-                    .playlists
-                    .iter()
-                    .find(|p| p.kind == k && p.owner_uid.unwrap_or(self.uid) == u)
-                    .and_then(|p| p.cover_url.clone())
-            }
-            _ => {}
-        }
-        if self.uid == 0 {
-            if page == Page::Lyrics {
-                return;
-            }
-            self.error = "Для доступа к Яндекс Музыке войди в аккаунт".into();
-            return;
-        }
-        let api = self.api.clone();
-        let uid = self.uid;
-        let q = self.query.trim().to_owned();
-        let by_line = self.view.by_line;
-        let station_id = self.view.station.clone();
-        if page == Page::Wave && self.view.stations.len() == 1 {
-            let y = api.clone();
-            let auth = self.auth_rev;
-            self.task(async move { y.wheel().await }, move |a, r| {
-                if auth == a.auth_rev {
-                    if let Ok(items) = r {
-                        for item in items {
-                            let id = item.station.unwrap_or(item.id);
-                            if !id.is_empty() && !a.view.stations.iter().any(|v| v.0 == id) {
-                                a.view.stations.push((id, item.name));
-                            }
-                        }
-                    }
-                }
-            });
-        }
-        let track = self.current().cloned().unwrap_or_default();
-        let source = self.prefs.text.provider;
-        let known_track = if let Page::Track(ref id) = page {
-            self.player.queue.iter().find(|t| t.id == *id).cloned()
-        } else {
-            None
-        };
-        self.loading = self.content.tracks.is_empty();
-        self.task(
-            async move {
-                let mut c = Content::default();
-                match page {
-                    Page::Home => {
-                        let (albums, neuro) = tokio::join!(api.new_releases(), api.neuro_items());
-                        c.neuro = neuro.unwrap_or_default();
-                        c.albums = if c.neuro.is_empty() {
-                            albums?
-                        } else {
-                            albums.unwrap_or_default()
-                        };
-                    }
-                    Page::Search => {
-                        if by_line {
-                            c.hits = lines::search_lyric_line(
-                                q,
-                                vec!["genius".into(), "netease".into()],
-                            )
-                            .await?;
-                            return Ok(c);
-                        }
-                        let s = api.search(&q).await?;
-                        c.tracks = s.tracks;
-                        c.artists = s.artists;
-                        c.albums = s.albums;
-                    }
-                    Page::Liked => c.tracks = api.liked_tracks(uid).await?,
-                    Page::Disliked => {
-                        c.tracks = api.tracks_by_ids(&api.disliked_ids(uid).await?).await?
-                    }
-                    Page::Collection => {
-                        c.albums = api.liked_albums(uid).await?;
-                        c.artists = api.liked_artists(uid).await?;
-                    }
-                    Page::Library => {
-                        let (likes, lists) =
-                            tokio::try_join!(api.liked_ids(uid), api.playlists(uid))?;
-                        let mut ids = likes;
-                        for batch in lists
-                            .iter()
-                            .filter(|p| p.owner_uid.unwrap_or(uid) == uid)
-                            .map(|p| p.kind.to_string())
-                            .collect::<Vec<_>>()
-                            .chunks(40)
-                        {
-                            for list in api.playlists_track_ids(uid, &batch.join(",")).await? {
-                                ids.extend(list.track_ids);
-                            }
-                        }
-                        let mut seen = HashSet::new();
-                        ids.retain(|id| seen.insert(id.clone()));
-                        c.tracks = api.tracks_by_ids(&ids).await?;
-                    }
-                    Page::Playlist(u, k) => c.tracks = api.playlist_tracks(u, k).await?,
-                    Page::Artist(id) => {
-                        let (info, tracks) = tokio::join!(api.artist(&id), api.artist_tracks(&id));
-                        if let Ok(ar) = info {
-                            c.cover = ar.cover_url;
-                            c.bio = ar.description.unwrap_or_default();
-                            c.genres = ar
-                                .genres
-                                .into_iter()
-                                .take(3)
-                                .collect::<Vec<_>>()
-                                .join(" / ");
-                            c.albums = ar.albums;
-                            c.details = ar
-                                .listeners
-                                .map(|n| format!("{n} слушателей в месяц"))
-                                .unwrap_or_default();
-                            if let Some(n) = ar.likes {
-                                if !c.details.is_empty() {
-                                    c.details.push_str("  ·  ")
-                                }
-                                c.details.push_str(&format!("{n} лайков"));
-                            }
-                            c.tracks = tracks.unwrap_or(ar.tracks);
-                        } else {
-                            c.tracks = tracks?;
-                        }
-                    }
-                    Page::Track(id) => {
-                        let meta = api.track_info(&id).await;
-                        if let Ok(m) = meta {
-                            c.details = [m.album, m.year.map(|v| v.to_string()), m.genre, m.label]
-                                .into_iter()
-                                .flatten()
-                                .collect::<Vec<_>>()
-                                .join("  ·  ");
-                        }
-                        if let Some(t) = known_track {
-                            c.cover = t.cover_url.clone();
-                            c.tracks.insert(0, t);
-                        } else if let Ok(mut tracks) = api.tracks_by_ids(&[id.clone()]).await {
-                            if let Some(t) = tracks.pop() {
-                                c.cover = t.cover_url.clone();
-                                c.tracks.insert(0, t);
-                            }
-                        }
-                    }
-                    Page::Album(id) => {
-                        let album = api.album(&id).await?;
-                        c.tracks = album.tracks;
-                        c.cover = album.cover_url;
-                    }
-                    Page::Similar(id) => c.tracks = api.similar_tracks(&id).await?,
-                    Page::Wave => {
-                        let (wave, station) = tokio::join!(
-                            api.wave_session(&station_id, None, &[], None, None),
-                            api.station_info(&station_id)
-                        );
-                        c.station = station.ok();
-                        let w = wave?;
-                        c.tracks = w.tracks;
-                        c.session = w.radio_session_id;
-                    }
-                    Page::Lyrics => {
-                        crate::lyrics::load(&api, &track, source, &mut c).await?;
-                    }
-                    _ => {}
-                }
-                Ok(c)
-            },
-            move |a, r| {
-                if rev == a.rev {
-                    a.loading = false;
-                    match r {
-                        Ok(mut c) => {
-                            c.title = std::mem::take(&mut a.content.title);
-                            c.cover = c.cover.or(a.content.cover.take());
-                            if let Some(key) = cache_key {
-                                if a.view.playlists_cache.len() >= 16 {
-                                    if let Some(k) = a.view.playlists_cache.keys().next().copied() {
-                                        a.view.playlists_cache.remove(&k);
-                                    }
-                                }
-                                a.view.playlists_cache.insert(key, c.tracks.clone());
-                            }
-                            if matches!(a.page, Page::Track(_)) {
-                                if let Some(t) = a.content.tracks.first() {
-                                    c.tracks.retain(|x| x.id != t.id);
-                                    c.cover = c.cover.or(a.content.cover.take());
-                                    c.tracks.insert(0, t.clone());
-                                }
-                            }
-                            a.content = c;
-                            if a.auto_wave {
-                                a.auto_wave = false;
-                                a.start(0)
-                            }
-                        }
-                        Err(e) => a.error = e,
-                    }
-                }
-            },
-        );
-    }
 }
 #[tokio::main(worker_threads = 3)]
 async fn main() -> eframe::Result {
@@ -779,6 +450,25 @@ async fn main() -> eframe::Result {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    #[ignore = "uses the signed-in Mashiro account and the live Yandex Music API"]
+    async fn live_saved_account() {
+        let token = key()
+            .and_then(|entry| entry.get_password().map_err(|e| e.to_string()))
+            .expect("Mashiro has no usable saved session");
+        let api = Yandex::new(&token);
+        let (_, uid) = api
+            .account_status()
+            .await
+            .expect("Yandex Music rejected the saved session");
+        assert!(uid > 0);
+        api.playlists(uid)
+            .await
+            .expect("Could not read the user's playlists");
+        api.device_queues("f9b9ae2f-4977-4a56-989e-15b78b501638")
+            .await
+            .expect("Could not list the user's device queues");
+    }
     #[test]
     fn formats_playback_time() {
         assert_eq!(music::clock(-1), "0:00");
@@ -790,7 +480,7 @@ mod tests {
         let p: Prefs = serde_json::from_str(r#"{"volume":0.25}"#).unwrap();
         assert_eq!(p.volume, 0.25);
         assert_eq!(p.width, 230.);
-        assert_eq!(p.accent, [255, 181, 158]);
+        assert_eq!(p.accent, [255, 40, 133]);
     }
     #[test]
     fn timestamps_are_sorted() {

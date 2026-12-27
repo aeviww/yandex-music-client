@@ -151,13 +151,13 @@ impl App {
                 });
             });
     }
-    pub(super) fn feature(&mut self, ui: &mut Ui) {
+    pub(super) fn resume_card(&mut self, ui: &mut Ui) {
         let Some(t) = self.current().cloned() else {
             self.wave(ui);
             return;
         };
-        let size = (ui.ctx().screen_rect().height() * 0.19).min(142.);
-        let width = (ui.available_width() - 16.) / 2.;
+        let width = ui.available_width();
+        let size = ((ui.ctx().screen_rect().height() * 0.19).min(width * 0.39)).clamp(54., 152.);
         ui.allocate_ui_with_layout(
             vec2(width, size),
             Layout::left_to_right(Align::Center),
@@ -186,11 +186,11 @@ impl App {
                     WHITE.gamma_multiply(fade),
                 );
                 if cover.clicked() {
-                    self.fullscreen()
+                    self.toggle()
                 }
                 ui.add_space(6.);
                 ui.allocate_ui_with_layout(
-                    vec2((width - size - 24.).max(100.), 98.),
+                    vec2((width - size - 16.).max(78.), 98.),
                     Layout::top_down(Align::Min),
                     |ui| {
                         self.links(ui, &t, 20., 13.);
@@ -205,7 +205,7 @@ impl App {
                                     "Продолжить"
                                 }
                             ),
-                            124.,
+                            if self.playing() { 90. } else { 124. },
                             32.,
                             WHITE,
                             Color32::BLACK,
@@ -219,7 +219,5 @@ impl App {
                 );
             },
         );
-        ui.add_space(4.);
-        ui.vertical(|ui| self.wave(ui));
     }
 }

@@ -1,13 +1,14 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Serialize, Clone)]
+#[derive(Deserialize, Serialize, Clone)]
 pub struct ArtistDto {
     pub id: String,
     pub name: String,
     pub cover_url: Option<String>,
 }
 
-#[derive(Serialize, Clone, Default)]
+#[derive(Deserialize, Serialize, Clone, Default)]
+#[serde(default)]
 pub struct TrackDto {
     pub id: String,
     pub title: String,
