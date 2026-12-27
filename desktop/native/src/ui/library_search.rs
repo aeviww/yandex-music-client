@@ -345,6 +345,7 @@ impl App {
         let rows = index.results(&self.content.tracks, &self.filter, filters);
         if !self.loading {
             ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing.x = 16.;
                 label(
                     ui,
                     format!("Найдено треков · {}", rows.len()),
@@ -352,10 +353,13 @@ impl App {
                     false,
                     ink_dim(),
                 );
-                if !rows.is_empty() && pill(ui, "Слушать найденное", true) {
+                if !rows.is_empty()
+                    && outline_button(ui, &format!("{PLAY_FILL}  Слушать найденное"), 168.)
+                {
                     self.play_library_results(&rows, 0);
                 }
             });
+            ui.add_space(6.);
         }
         self.rows_indexed(ui, &rows);
     }
