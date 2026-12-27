@@ -329,8 +329,9 @@ impl App {
                 }
                 let pins = self.sidebar_catalog_pins();
                 let track_pins = self.view.track_pins.tracks.len();
+                let visible_playlists = self.playlist_indices(false);
                 if self.uid != 0 && self.prefs.show_playlists
-                    && (!self.playlists.is_empty() || track_pins > 0 || !pins.is_empty())
+                    && (!visible_playlists.is_empty() || track_pins > 0 || !pins.is_empty())
                 {
                     ui.add_space(6.);
                     line(ui);
@@ -340,11 +341,11 @@ impl App {
                         label(ui, "ПЛЕЙЛИСТЫ", 11., true, ink_dim());
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             ui.add_space(12.);
-                            label(ui, self.playlists.len().to_string(), 11., false, ink_muted());
+                            label(ui, visible_playlists.len().to_string(), 11., false, ink_muted());
                         });
                     });
                     ui.add_space(4.);
-                    let playlists: Vec<_> = (0..self.playlists.len())
+                    let playlists: Vec<_> = visible_playlists.into_iter()
                         .filter(|&i| {
                             let p = &self.playlists[i];
                             !pins.iter().any(|pin| pin.is_playlist(p.owner_uid.unwrap_or(self.uid), p.kind))
@@ -459,7 +460,7 @@ impl App {
         ui.painter()
             .circle_filled(center, 13., if open { divider() } else { surface_hover() });
         let initial: String = self
-            .name
+            .account_display_name()
             .chars()
             .next()
             .unwrap_or('Я')
@@ -468,7 +469,7 @@ impl App {
         ui.painter()
             .text(center, Align2::CENTER_CENTER, initial, font(13., true), ink_dim());
         let font = font(12., true);
-        let name = WidgetText::from(RichText::new(&self.name).font(font).color(ink())).into_galley(
+        let name = WidgetText::from(RichText::new(self.account_display_name()).font(font).color(ink())).into_galley(
             ui,
             Some(TextWrapMode::Truncate),
             (width - 51.).max(8.),
@@ -485,7 +486,7 @@ impl App {
             Stroke::new(1.0_f32, ink_muted()),
         ));
         let response = response
-            .on_hover_text(&self.name)
+            .on_hover_text(self.account_display_name())
             .on_hover_cursor(CursorIcon::PointingHand);
         response.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, "Аккаунт"));
         if response.clicked() {
@@ -508,7 +509,7 @@ impl App {
                         self.open(Page::Settings, "Настройки");
                         ui.memory_mut(|memory| memory.close_popup());
                     }
-                    if super::track_list::menu_item(ui, ARROW_RIGHT, "Выйти") {
+                    if super::track_list::menu_item(ui, SIGN_OUT, "Выйти") {
                         ui.memory_mut(|memory| memory.close_popup());
                         self.logout();
                     }

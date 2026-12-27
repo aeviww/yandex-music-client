@@ -52,7 +52,18 @@ impl App {
             }
             r.clicked()
         };
-        if link(ui, &t.title, title_size, true, ink()) {
+        let ai = slopless::is_ai(t);
+        if ai {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 4.;
+                let badge_width = 25.;
+                let title_width = (ui.available_width() - badge_width).max(1.);
+                let title_width = title_width.min(ui.painter().layout_no_wrap(t.title.clone(), font(title_size, true), ink()).size().x);
+                let clicked = ui.allocate_ui_with_layout(vec2(title_width.max(1.), ui.fonts(|f| f.row_height(&font(title_size, true)))), Layout::left_to_right(Align::Center), |ui| link(ui, &t.title, title_size, true, ink())).inner;
+                if clicked { self.route_text(t, true); }
+                ui.label(RichText::new("AI").font(font(10., true)).color(ink_dim())).on_hover_text("Помечено как AI-музыка (данные Slopless)");
+            });
+        } else if link(ui, &t.title, title_size, true, ink()) {
             self.route_text(t, true);
         }
         let centered = ui.layout().horizontal_align() == Align::Center;
@@ -164,11 +175,15 @@ impl App {
         );
     }
     pub(crate) fn rate_current(&mut self, dislike: bool) {
+        if dislike {
+            self.dislike_current();
+            return;
+        }
         if let Some(t) = self
             .current()
             .filter(|t| t.id.bytes().all(|v| v.is_ascii_digit()) && !t.id.is_empty())
         {
-            self.rate(t.id.clone(), dislike);
+            self.rate(t.id.clone(), false);
         }
     }
     pub(super) fn shortcuts(&mut self, ctx: &Context) {

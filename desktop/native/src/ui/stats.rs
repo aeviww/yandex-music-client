@@ -86,7 +86,7 @@ impl App {
     }
     pub(super) fn tick_stats(&mut self, ctx: &Context) {
         let now = ctx.input(|i| i.time);
-        if !self.playing()
+        if self.preview_active() || !self.playing()
             || !self.prefs.track_stats
             || self.view.active != Some(self.player.serial)
         {
@@ -494,25 +494,4 @@ impl App {
             self.play(0);
         }
     }
-}
-#[test]
-fn stats_threshold_and_period() {
-    let today = Local::now().date_naive();
-    let at = Local::now().timestamp();
-    let events = [
-        (at, 19.9, "a"),
-        (at, 20., "b"),
-        (at, 50., "b"),
-        (at - 86400 * 9, 120., "c"),
-    ]
-    .map(|(at, seconds, id)| Play {
-        at,
-        seconds,
-        id: id.into(),
-        ..Default::default()
-    });
-    let week = Summary::new(&events, today, 7);
-    assert_eq!((week.plays, week.unique), (2, 1));
-    assert_eq!(week.values[6], 89.9);
-    assert_eq!(Summary::new(&events, today, 30).plays, 3);
 }

@@ -168,8 +168,14 @@ impl App {
             ) {
                 self.rate(track.id.clone(), false);
             }
-            if icon(ui, THUMBS_DOWN, "Не нравится", ink_dim()) {
-                self.rate(track.id.clone(), true);
+            let disliked = self.is_disliked(&track.id);
+            if icon(
+                ui,
+                THUMBS_DOWN,
+                if disliked { "Убрать из «Не нравится»" } else { "Не нравится" },
+                if disliked { accent } else { ink_dim() },
+            ) {
+                self.dislike_current();
             }
         }
     }
