@@ -907,7 +907,7 @@ impl App {
                             "Исходный код",
                             "https://github.com/aeviww/yandex-music-client",
                         ),
-                        ("GPL-3.0", "https://www.gnu.org/licenses/gpl-3.0.html"),
+                        ("AGPL-3.0", "https://www.gnu.org/licenses/agpl-3.0.html"),
                         (
                             "Сообщить об ошибке",
                             "https://github.com/aeviww/yandex-music-client/issues",
