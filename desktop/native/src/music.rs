@@ -243,7 +243,7 @@ impl App {
             self.player.wave = None;
             self.player.fetching = false;
             self.player.shuffle = false;
-            self.player.queue = tracks;
+            self.player.queue = self.order_playlist_tracks((owner, kind), tracks, 0).0;
             self.play(0);
             return;
         }
@@ -265,7 +265,7 @@ impl App {
                         a.player.wave = None;
                         a.player.fetching = false;
                         a.player.shuffle = false;
-                        a.player.queue = tracks;
+                        a.player.queue = a.order_playlist_tracks((owner, kind), tracks, 0).0;
                         a.play(0);
                     }
                     Ok(_) => a.error = "В плейлисте нет треков".into(),
@@ -343,13 +343,18 @@ impl App {
         if i >= self.content.tracks.len() {
             return;
         }
-        self.player.queue = self.content.tracks.clone();
+        let tracks = self.content.tracks.clone();
+        let (queue, index) = match self.page {
+            Page::Playlist(owner, kind) => self.order_playlist_tracks((owner, kind), tracks, i),
+            _ => (tracks, i),
+        };
+        self.player.queue = queue;
         if self.page == Page::Wave {
             self.player.station = self.view.station.clone();
         }
         self.player.wave = self.content.session.clone();
         self.player.fetching = false;
-        self.play(i)
+        self.play(index)
     }
     pub fn play(&mut self, i: usize) {
         self.play_at(i, 0, false)

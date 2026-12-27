@@ -135,7 +135,15 @@ impl App {
                                 self.play_artist(id, shuffle);
                             } else if !self.content.tracks.is_empty() {
                                 self.player.shuffle = shuffle;
-                                let first = if shuffle { rand::random::<usize>() % self.content.tracks.len() } else { 0 };
+                                let first = if shuffle {
+                                    rand::random::<usize>() % self.content.tracks.len()
+                                } else if let Page::Playlist(owner, kind) = page {
+                                    self.playlist_track_pins((owner, kind))
+                                        .and_then(|pins| self.content.tracks.iter().position(|track| pins.contains(&track.id)))
+                                        .unwrap_or(0)
+                                } else {
+                                    0
+                                };
                                 self.start(first);
                             }
                         }

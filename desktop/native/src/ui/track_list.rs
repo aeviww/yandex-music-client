@@ -148,6 +148,19 @@ impl App {
             }
             return;
         }
+        let playlist = match self.page {
+            Page::Playlist(owner, kind) => Some((owner, kind)),
+            _ => None,
+        };
+        let pins = playlist.and_then(|key| self.playlist_track_pins(key)).cloned().unwrap_or_default();
+        let ordered = if pins.is_empty() {
+            None
+        } else {
+            let mut ordered = ids.to_vec();
+            ordered.sort_by_key(|&index| !pins.contains(&self.content.tracks[index].id));
+            Some(ordered)
+        };
+        let ids = ordered.as_deref().unwrap_or(ids);
         let w = ui.available_width();
         if self.page != Page::Search {
             let (r, _) = ui.allocate_exact_size(vec2(w, 20.), Sense::hover());
@@ -241,6 +254,7 @@ impl App {
                         .galley(pos2(x + dx, y + dy - galley.size().y / 2.), galley, c);
                 };
             let number = (k + 1).to_string();
+            let pinned = pins.contains(&t.id);
             txt(
                 9.,
                 0.,
@@ -249,12 +263,14 @@ impl App {
                     PAUSE_FILL
                 } else if hover {
                     PLAY_FILL
+                } else if pinned {
+                    PUSH_PIN
                 } else {
                     &number
                 },
                 12.,
                 false,
-                if active { a } else { ink_dim() },
+                if active || pinned { a } else { ink_dim() },
             );
             txt(
                 88.,
@@ -315,7 +331,7 @@ impl App {
             }
             if let Some(key) = owner_playlist.filter(|key| !self.view.playlist_edits.contains(key))
             {
-                if self.filter.trim().is_empty() && !self.loading {
+                if self.filter.trim().is_empty() && !self.loading && !pinned {
                     let handle = Rect::from_min_max(r.min, pos2(r.left() + 34., r.bottom()));
                     let drag = ui
                         .interact(handle, res.id.with("reorder"), Sense::click_and_drag())
@@ -376,7 +392,7 @@ impl App {
             if self.track_menu(
                 res.on_hover_cursor(CursorIcon::PointingHand),
                 &t,
-                owner_playlist.map(|key| (key, i)),
+                playlist.map(|key| (key, i)),
             ) {
                 return;
             }
@@ -457,10 +473,29 @@ impl App {
                 return;
             }
 
+            if let Some((key, _)) = playlist_row {
+                let pinned = self.playlist_track_pins(key).is_some_and(|pins| pins.contains(&t.id));
+                if menu_item(ui, if pinned { PUSH_PIN_SLASH } else { PUSH_PIN },
+                    if pinned { "Открепить в плейлисте" } else { "Закрепить в плейлисте" }) {
+                    self.toggle_playlist_track_pin(key, &t.id);
+                    ui.close_menu();
+                }
+            }
+            let pins = &self.view.track_pins;
+            if pins.ready && !pins.loading {
+                let pinned = pins.tracks.iter().any(|pin| pin.id == t.id);
+                if menu_item(ui, if pinned { PUSH_PIN_SLASH } else { PUSH_PIN },
+                    if pinned { "Открепить в сайдбаре" } else { "Закрепить в сайдбаре" }) {
+                    self.toggle_track_pin(t.clone());
+                    ui.close_menu();
+                }
+            }
+
             ui.separator();
-            if t.album_id.is_some() || playlist_row.is_some() {
+            let editable = playlist_row.filter(|((owner, kind), _)| *owner == self.uid && *kind > 0);
+            if t.album_id.is_some() || editable.is_some() {
                 section(ui, PLAYLIST, "Плейлисты", &mut |ui| {
-                    if let Some((key, index)) = playlist_row {
+                    if let Some((key, index)) = editable {
                         let pending = self.view.playlist_edits.contains(&key) || self.loading;
                         ui.add_enabled_ui(!pending, |ui| {
                             let last = self.content.tracks.len().saturating_sub(1);
@@ -557,22 +592,6 @@ impl App {
                 }
             });
             section(ui, DOTS_THREE, "Ещё", &mut |ui| {
-                let pins = &self.view.track_pins;
-                if pins.ready && !pins.loading {
-                    let pinned = pins.tracks.iter().any(|pin| pin.id == t.id);
-                    if menu_item(
-                        ui,
-                        if pinned { PUSH_PIN_SLASH } else { PUSH_PIN },
-                        if pinned {
-                            "Открепить трек"
-                        } else {
-                            "Закрепить трек"
-                        },
-                    ) {
-                        self.toggle_track_pin(t.clone());
-                        ui.close_menu();
-                    }
-                }
                 if menu_item(ui, LINK_SIMPLE, "Скопировать ссылку") {
                     let id = crate::yandex::urlencode(&t.id);
                     let link = t.album_id.as_deref().map_or_else(

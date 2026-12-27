@@ -42,6 +42,58 @@ impl SidebarPin {
 }
 
 impl App {
+    pub(crate) fn playlist_track_pins(
+        &self,
+        (owner, kind): (i64, i64),
+    ) -> Option<&HashSet<String>> {
+        self.prefs
+            .catalog_pins
+            .get(&self.uid)?
+            .tracks
+            .get(&format!("{owner}:{kind}"))
+    }
+
+    pub(crate) fn order_playlist_tracks(
+        &self,
+        key: (i64, i64),
+        tracks: Vec<TrackDto>,
+        selected: usize,
+    ) -> (Vec<TrackDto>, usize) {
+        let Some(pins) = self.playlist_track_pins(key) else {
+            return (tracks, selected);
+        };
+        let mut indexed: Vec<_> = tracks.into_iter().enumerate().collect();
+        indexed.sort_by_key(|(_, track)| !pins.contains(&track.id));
+        let index = indexed
+            .iter()
+            .position(|(index, _)| *index == selected)
+            .unwrap_or(0);
+        (indexed.into_iter().map(|(_, track)| track).collect(), index)
+    }
+
+    pub(super) fn toggle_playlist_track_pin(&mut self, (owner, kind): (i64, i64), track: &str) {
+        let key = format!("{owner}:{kind}");
+        let pins = &mut self.prefs.catalog_pins.entry(self.uid).or_default().tracks;
+        let old = pins.get(&key).cloned();
+        let tracks = pins.entry(key.clone()).or_default();
+        if !tracks.remove(track) {
+            tracks.insert(track.to_owned());
+        }
+        if tracks.is_empty() {
+            pins.remove(&key);
+        }
+        if let Err(error) = self.try_save_prefs() {
+            if let Some(account) = self.prefs.catalog_pins.get_mut(&self.uid) {
+                if let Some(previous) = old {
+                    account.tracks.insert(key, previous);
+                } else {
+                    account.tracks.remove(&key);
+                }
+            }
+            self.error = format!("Не удалось сохранить закрепление: {error}");
+        }
+    }
+
     pub(super) fn sidebar_catalog_pins(&self) -> Vec<SidebarPin> {
         self.prefs
             .catalog_pins
