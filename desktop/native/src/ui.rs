@@ -10,6 +10,7 @@ mod mini;
 mod panels;
 mod playback;
 mod player_bar;
+mod queue_drawer;
 mod queues;
 mod settings;
 mod shell;

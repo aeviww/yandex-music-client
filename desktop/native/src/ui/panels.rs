@@ -246,65 +246,7 @@ impl App {
     }
     pub(super) fn overlays(&mut self, ctx: &Context) {
         if self.view.drawer {
-            SidePanel::right("queue-drawer")
-                .exact_width((ctx.screen_rect().width() * 0.29).clamp(260., 390.))
-                .resizable(false)
-                .frame(panel().inner_margin(14))
-                .show(ctx, |ui| {
-                    ui.horizontal(|ui| {
-                        label(ui, "Очередь", 19., true, ink());
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if icon(ui, X, "Закрыть", ink_dim()) {
-                                self.view.drawer = false;
-                            }
-                        });
-                    });
-                    line(ui);
-                    if self.player.queue.is_empty() {
-                        label(ui, "Очередь пуста", 13., false, ink_dim());
-                    }
-                    ScrollArea::vertical().id_salt("queue-list").show_rows(
-                        ui,
-                        46.,
-                        self.player.queue.len(),
-                        |ui, range| {
-                            for i in range {
-                                let t = self.player.queue[i].clone();
-                                ui.horizontal(|ui| {
-                                    if self.cover(ui, t.cover_url.as_deref(), 38., false).clicked()
-                                    {
-                                        self.play(i);
-                                    }
-                                    ui.allocate_ui_with_layout(
-                                        vec2((ui.available_width() - 40.).max(1.), 38.),
-                                        Layout::top_down(Align::Min),
-                                        |ui| {
-                                            ui.set_min_width(ui.available_width());
-                                            self.links(ui, &t, 13., 12.)
-                                        },
-                                    );
-                                    let on = i == self.player.index;
-                                    if icon(
-                                        ui,
-                                        if on && self.playing() {
-                                            PAUSE_FILL
-                                        } else {
-                                            PLAY_FILL
-                                        },
-                                        "Воспроизведение",
-                                        if on { self.accent() } else { ink_dim() },
-                                    ) {
-                                        if on {
-                                            self.toggle()
-                                        } else {
-                                            self.play(i)
-                                        }
-                                    }
-                                });
-                            }
-                        },
-                    );
-                });
+            self.queue_drawer(ctx);
         }
         if self.view.create {
             let response = Modal::new(Id::new("new-playlist"))
