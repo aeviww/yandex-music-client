@@ -257,6 +257,10 @@ impl App {
                     ink_dim()
                 },
             );
+        if let Page::Playlist(owner, kind) = p {
+            let pin = super::pins::SidebarPin::playlist(owner, kind, title, cover);
+            res.context_menu(|ui| self.sidebar_pin_menu(ui, pin));
+        }
         if res.on_hover_cursor(CursorIcon::PointingHand).clicked() {
             if let Page::Playlist(owner, kind) = p {
                 if play_hit {
@@ -323,7 +327,11 @@ impl App {
                         self.view.section = 13;
                     }
                 }
-                if self.uid != 0 && self.prefs.show_playlists && !self.playlists.is_empty() {
+                let pins = self.sidebar_catalog_pins();
+                let track_pins = self.view.track_pins.tracks.len();
+                if self.uid != 0 && self.prefs.show_playlists
+                    && (!self.playlists.is_empty() || track_pins > 0 || !pins.is_empty())
+                {
                     ui.add_space(6.);
                     line(ui);
                     ui.add_space(7.);
@@ -336,12 +344,29 @@ impl App {
                         });
                     });
                     ui.add_space(4.);
+                    let playlists: Vec<_> = (0..self.playlists.len())
+                        .filter(|&i| {
+                            let p = &self.playlists[i];
+                            !pins.iter().any(|pin| pin.is_playlist(p.owner_uid.unwrap_or(self.uid), p.kind))
+                        })
+                        .collect();
+                    let pinned = pins.len() + track_pins;
                     ScrollArea::vertical()
                         .id_salt("sidebar-playlists")
                         .auto_shrink([false, false])
-                        .show_rows(ui, 40., self.playlists.len(), |ui, rows| {
+                        .show_rows(ui, 40., pinned + playlists.len(), |ui, rows| {
                             for i in rows {
-                                let p = self.playlists[i].clone();
+                                if i < pins.len() {
+                                    self.sidebar_catalog_pin(ui, &pins[i]);
+                                    continue;
+                                }
+                                if i < pinned {
+                                    if let Some(track) = self.view.track_pins.tracks.get(i - pins.len()).cloned() {
+                                        self.sidebar_track_pin(ui, &track);
+                                    }
+                                    continue;
+                                }
+                                let p = self.playlists[playlists[i - pinned]].clone();
                                 self.nav(
                                     ui,
                                     Page::Playlist(p.owner_uid.unwrap_or(self.uid), p.kind),

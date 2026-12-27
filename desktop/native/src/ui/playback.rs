@@ -10,6 +10,9 @@ impl App {
     pub(super) fn wave_page(&mut self, ui: &mut Ui) {
         self.wave(ui);
         ui.add_space(9.);
+        if !self.loading {
+            self.catalog_pin_button(ui);
+        }
         let mut selected = None;
         ScrollArea::horizontal()
             .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)

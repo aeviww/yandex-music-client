@@ -9,6 +9,7 @@ mod loading;
 mod lyrics;
 mod mini;
 mod panels;
+mod pins;
 mod playback;
 mod player_bar;
 mod queue_drawer;
@@ -26,6 +27,7 @@ mod wave_home;
 pub(crate) use artwork_viewer::ArtworkViewer;
 pub(crate) use library_search::{LibraryFilters, LibraryIndex};
 pub(crate) use lyrics::LyricsStyle;
+pub(crate) use pins::CatalogPins;
 pub use theme::style;
 pub(crate) use theme::ThemePalette;
 

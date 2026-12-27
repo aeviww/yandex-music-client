@@ -44,6 +44,7 @@ pub(super) struct Prefs {
     pub(super) together: together::TogetherPrefs,
     pub(super) queue_device: String,
     pub(super) sync_pins: bool,
+    pub(super) catalog_pins: HashMap<i64, ui::CatalogPins>,
     pub(super) pinned_tracks: HashMap<i64, Vec<TrackDto>>,
     pub(super) pending_queue_playlists: HashMap<i64, HashMap<i64, queue_playlist::PlaylistEntries>>,
 
@@ -94,6 +95,7 @@ impl Default for Prefs {
             together: Default::default(),
             queue_device: String::new(),
             sync_pins: false,
+            catalog_pins: HashMap::new(),
             pinned_tracks: HashMap::new(),
             pending_queue_playlists: HashMap::new(),
             volume: 0.6,

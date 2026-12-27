@@ -148,6 +148,9 @@ impl App {
                                 );
                             }
                         }
+                        if self.page == page && !self.loading {
+                            self.catalog_pin_button(ui);
+                        }
                         if page == Page::Liked && pill(ui, "Не нравится", false) {
                             self.open(Page::Disliked, "Не нравится")
                         }
@@ -246,10 +249,6 @@ impl App {
             }
             Page::Collection => {
                 ui.horizontal_wrapped(|ui| {
-                    if pill(ui, &format!("{PUSH_PIN}  Закреплённые треки"), false)
-                    {
-                        self.open(Page::Pinned, "Закреплённые треки");
-                    }
                     if pill(ui, &format!("{FOLDER_OPEN}  Локальная музыка"), false) {
                         self.open(Page::Local, "Локальная музыка");
                     }
