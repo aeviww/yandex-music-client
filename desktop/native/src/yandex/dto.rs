@@ -1,13 +1,13 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Deserialize, Serialize, Clone)]
+#[derive(Deserialize, Serialize, Clone, PartialEq, Eq)]
 pub struct ArtistDto {
     pub id: String,
     pub name: String,
     pub cover_url: Option<String>,
 }
 
-#[derive(Deserialize, Serialize, Clone, Default)]
+#[derive(Deserialize, Serialize, Clone, Default, PartialEq, Eq)]
 #[serde(default)]
 pub struct TrackDto {
     pub id: String,
@@ -57,7 +57,7 @@ pub struct PlaylistTracksDto {
     pub track_ids: Vec<String>,
 }
 
-#[derive(Serialize, Clone)]
+#[derive(Deserialize, Serialize, Clone, PartialEq, Eq)]
 pub struct PlaylistDto {
     pub kind: i64,
     pub title: String,
@@ -97,7 +97,7 @@ pub struct StationDto {
     pub icon_url: Option<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 pub struct WheelItemDto {
     pub id: String,
     pub kind: String,
@@ -109,7 +109,7 @@ pub struct WheelItemDto {
     pub artists: Vec<ArtistDto>,
 }
 
-#[derive(Serialize)]
+#[derive(Deserialize, Clone, Serialize, PartialEq, Eq)]
 pub struct AlbumBriefDto {
     pub id: String,
     pub title: String,

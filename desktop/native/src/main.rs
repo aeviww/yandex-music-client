@@ -9,6 +9,7 @@ use std::{
 use yandex::*;
 mod artwork;
 mod audio;
+mod catalog_cache;
 mod discord;
 #[cfg(windows)]
 mod hotkeys;
@@ -34,7 +35,7 @@ mod wave;
 mod yandex;
 use icons::*;
 type Update = Box<dyn FnOnce(&mut App) + Send>;
-#[derive(Debug, Default, Clone, PartialEq)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, Hash)]
 enum Page {
     #[default]
     Home,
@@ -51,22 +52,26 @@ enum Page {
     Lyrics,
     Playlist(i64, i64),
     Artist(String),
+    ArtistTracks(String),
+    ArtistAlbums(String),
     Album(String),
-    Track(String),
     Similar(String),
     Disliked,
 }
 #[derive(Default)]
 struct Content {
     genres: String,
+    related_artists: Vec<ArtistDto>,
     bio: String,
     details: String,
     neuro: Vec<NeuroItemDto>,
+    wheel: Vec<WheelItemDto>,
     hits: Vec<lines::LineMatch>,
     station: Option<StationInfoDto>,
     title: String,
     cover: Option<String>,
     tracks: Vec<TrackDto>,
+    library: ui::LibraryIndex,
     albums: Vec<AlbumBriefDto>,
     artists: Vec<ArtistDto>,
     origin: String,
@@ -86,6 +91,12 @@ struct Player {
     index: usize,
     serial: u64,
     position_bias: i64,
+    stream_status: Option<Arc<media::StreamStatus>>,
+    prepared: Option<(media::TrackRequest, media::Prepared)>,
+    prefetch: Option<media::Prefetch>,
+    shuffle_next: Option<usize>,
+    wave_prefetch_serial: Option<u64>,
+    wave_advance: bool,
     stream_label: String,
     loading: bool,
     shuffle: bool,
@@ -98,6 +109,8 @@ struct Player {
 struct Play {
     #[serde(default)]
     artist_id: String,
+    #[serde(default)]
+    album_id: Option<String>,
     at: i64,
     id: String,
     title: String,
@@ -115,9 +128,11 @@ struct View {
     #[cfg(windows)]
     keys: hotkeys::GlobalKeys,
     by_line: bool,
+    library_filters: ui::LibraryFilters,
     full_size: Option<Vec2>,
     was_maximized: bool,
     font: usize,
+    app_font_file: String,
     station: String,
     stations: Vec<(String, String)>,
     section: usize,
@@ -132,9 +147,15 @@ struct View {
     public: bool,
     creating: bool,
     drawer: bool,
+    room_dock_expanded: bool,
     fullscreen: bool,
     spectrum: [f32; 32],
-    playlists_cache: HashMap<(i64, i64), Vec<TrackDto>>,
+    playlist_edits: HashSet<(i64, i64)>,
+    rating_pending: HashSet<String>,
+    artist_menu_art: HashMap<String, Option<String>>,
+    catalog_cache: catalog_cache::CatalogCache,
+    refreshing_catalog: bool,
+    artist_play_pending: Option<(String, u64)>,
     playlist_play_rev: u64,
     lyric_font: String,
     lyrics_options: bool,
@@ -292,7 +313,9 @@ impl App {
     }
     fn cancel(&mut self) {
         oauth::oauth_cancel();
-        self.view.playlists_cache.clear();
+        self.view.catalog_cache = Default::default();
+        self.view.playlist_edits.clear();
+        self.view.rating_pending.clear();
         self.auth_rev += 1;
         self.busy = false;
         self.code.clear();
@@ -354,11 +377,21 @@ impl App {
                     Ok((p, id, api)) => {
                         a.api = api.clone();
                         a.uid = id;
+                        if let Some(root) =
+                            prefs_path().as_deref().and_then(std::path::Path::parent)
+                        {
+                            a.view.catalog_cache =
+                                catalog_cache::CatalogCache::for_account(root, id);
+                        }
+                        a.playlists = a.view.catalog_cache.playlist_index().unwrap_or_default();
                         a.name = p.display_name.or(p.login).unwrap_or_default();
                         a.login = false;
                         a.manual = false;
                         a.back.clear();
                         a.load_track_pins();
+                        if a.prefs.censor {
+                            a.refresh_censor_catalog();
+                        }
                         a.load(Page::Home, "Главное");
                         if save
                             && key()
@@ -371,7 +404,11 @@ impl App {
                         a.task(async move { y.playlists(id).await }, move |a, r| {
                             if a.auth_rev == rev {
                                 match r {
-                                    Ok(v) => a.playlists = v,
+                                    Ok(lists) if a.playlists != lists => {
+                                        a.view.catalog_cache.save_playlist_index(&lists);
+                                        a.playlists = lists;
+                                    }
+                                    Ok(_) => {}
                                     Err(e) => a.error = e,
                                 }
                             }
@@ -390,7 +427,6 @@ impl App {
         );
     }
     fn logout(&mut self) {
-        media::clear();
         if self.uid != 0 {
             match key().and_then(|k| match k.delete_credential() {
                 Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),

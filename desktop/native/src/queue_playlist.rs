@@ -47,6 +47,8 @@ impl App {
                             entry.kind != kind || entry.owner_uid.unwrap_or(uid) != uid
                         });
                         app.playlists.insert(0, playlist);
+                        app.view.catalog_cache.save_playlist_index(&app.playlists);
+                        app.view.catalog_cache.save_playlist((uid, kind), &[]);
                         app.view.create = false;
                         app.view.queue_playlist_tracks = None;
                         app.recover_queue_playlist(kind);
@@ -117,11 +119,13 @@ impl App {
                             playlist.track_count = tracks.len() as i64;
                             app.view.queue_saved = Some(playlist.title.clone());
                         }
-                        app.view.playlists_cache.remove(&(uid, kind));
+                        app.view.catalog_cache.save_playlist((uid, kind), &tracks);
+                        app.view.catalog_cache.save_playlist_index(&app.playlists);
                         if app.page == Page::Playlist(uid, kind) {
                             // Invalidate a concurrent page load so it cannot overwrite the verified list.
                             app.rev += 1;
                             app.loading = false;
+                            app.view.refreshing_catalog = false;
                             app.content.tracks = tracks;
                         }
                     }

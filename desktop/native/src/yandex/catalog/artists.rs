@@ -59,31 +59,88 @@ fn network_title(network: &str) -> String {
 }
 
 impl Yandex {
+    pub async fn artist_cover(&self, id: &str) -> Result<Option<String>, String> {
+        let id = urlencode(id);
+        let data = self
+            .get_result(&format!("/artists/{id}/brief-info"))
+            .await?;
+        let cover = str_at(&data, &["artist", "cover", "uri"])
+            .or_else(|| str_at(&data, &["artist", "ogImage"]));
+        Ok(img(cover.as_deref(), "100x100"))
+    }
+
     pub async fn artist_tracks(&self, artist_id: &str) -> Result<Vec<TrackDto>, String> {
-        let mut tracks = Vec::new();
-        for page in 0..10 {
+        self.artist_pages(artist_id, "tracks", "tracks", |item| {
+            serde_json::from_value::<YTrack>(item)
+                .ok()
+                .map(|track| map_track(&track))
+        })
+        .await
+    }
+
+    pub async fn artist_albums(&self, artist_id: &str) -> Result<Vec<AlbumBriefDto>, String> {
+        self.artist_pages(artist_id, "direct-albums", "albums", |item| {
+            serde_json::from_value::<YAlbum>(item)
+                .ok()
+                .map(|album| map_album_brief(&album))
+        })
+        .await
+    }
+
+    async fn artist_pages<T>(
+        &self,
+        id: &str,
+        endpoint: &str,
+        field: &str,
+        map: impl Fn(serde_json::Value) -> Option<T>,
+    ) -> Result<Vec<T>, String> {
+        let id = urlencode(id);
+        const PAGE_SIZE: u64 = 100;
+        let mut page = 0;
+        let mut read = 0;
+        let mut seen = std::collections::HashSet::new();
+        let mut output = Vec::new();
+        loop {
             let result = self
                 .get_result(&format!(
-                    "/artists/{artist_id}/tracks?page={page}&page-size=100"
+                    "/artists/{id}/{endpoint}?page={page}&page-size={PAGE_SIZE}"
                 ))
                 .await?;
             let items = result
-                .get("tracks")
+                .get(field)
                 .and_then(|value| value.as_array())
                 .or_else(|| result.as_array())
-                .cloned()
-                .unwrap_or_default();
-            let count = items.len();
-            for raw in items {
-                if let Ok(track) = serde_json::from_value::<YTrack>(raw) {
-                    tracks.push(map_track(&track));
-                }
-            }
-            if count < 100 {
+                .ok_or("Не удалось прочитать список артиста")?;
+            if items.is_empty() {
                 break;
             }
+            let pager = result.get("pager");
+            let total = pager
+                .and_then(|pager| pager.get("total"))
+                .and_then(|value| value.as_u64());
+            let per_page = pager
+                .and_then(|pager| pager.get("perPage"))
+                .and_then(|value| value.as_u64())
+                .filter(|size| *size > 0)
+                .unwrap_or(PAGE_SIZE);
+            let before = seen.len();
+            for item in items {
+                let key = item.get("id").map(val_to_id).unwrap_or_default();
+                if !key.is_empty() && seen.insert(key) {
+                    if let Some(item) = map(item.clone()) {
+                        output.push(item);
+                    }
+                }
+            }
+            read += items.len() as u64;
+            if seen.len() == before
+                || total.map_or((items.len() as u64) < per_page, |total| read >= total)
+            {
+                break;
+            }
+            page += 1;
         }
-        Ok(tracks)
+        Ok(output)
     }
 
     pub async fn artist(&self, artist_id: &str) -> Result<ArtistPageDto, String> {

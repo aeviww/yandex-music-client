@@ -1,6 +1,89 @@
 use super::*;
 
+#[derive(Default, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub(super) struct CachedArtistPage {
+    title: String,
+    cover: Option<String>,
+    bio: String,
+    genres: String,
+    details: String,
+    pub(super) tracks: Vec<TrackDto>,
+    albums: Vec<AlbumBriefDto>,
+}
+
+impl CachedArtistPage {
+    fn from_content(content: &Content) -> Self {
+        Self {
+            title: content.title.clone(),
+            cover: content.cover.clone(),
+            bio: content.bio.clone(),
+            genres: content.genres.clone(),
+            details: content.details.clone(),
+            tracks: content.tracks.clone(),
+            albums: content.albums.clone(),
+        }
+    }
+
+    fn matches(&self, content: &Content) -> bool {
+        (self.title.is_empty() || self.title == content.title)
+            && self.cover == content.cover
+            && self.bio == content.bio
+            && self.genres == content.genres
+            && self.details == content.details
+            && self.tracks == content.tracks
+            && self.albums == content.albums
+    }
+
+    fn restore(&self, content: &mut Content) {
+        if !self.title.is_empty() {
+            content.title.clone_from(&self.title);
+        }
+        content.cover.clone_from(&self.cover);
+        content.bio.clone_from(&self.bio);
+        content.genres.clone_from(&self.genres);
+        content.details.clone_from(&self.details);
+        content.tracks.clone_from(&self.tracks);
+        content.albums.clone_from(&self.albums);
+    }
+}
+
 impl App {
+    pub(super) fn remember_artist_tracks(&mut self, id: String, tracks: Vec<TrackDto>) {
+        self.view.catalog_cache.save_artist(
+            Page::ArtistTracks(id),
+            CachedArtistPage {
+                tracks,
+                ..Default::default()
+            },
+        );
+    }
+
+    fn restore_catalog_cache(&mut self, page: &Page, content: &mut Content) -> bool {
+        let cache_key = if let Page::Playlist(owner, kind) = *page {
+            Some((owner, kind))
+        } else {
+            None
+        };
+        let cached_tracks = cache_key.and_then(|key| self.view.catalog_cache.playlist(key));
+        if let Some(tracks) = cached_tracks {
+            content.tracks = tracks.to_vec();
+            true
+        } else if let Some(cached) = self.view.catalog_cache.artist(page) {
+            cached.restore(content);
+            true
+        } else if let Page::ArtistAlbums(id) = page {
+            let profile = self.view.catalog_cache.artist(&Page::Artist(id.clone()));
+            if let Some(profile) = profile.filter(|profile| !profile.albums.is_empty()) {
+                content.albums.clone_from(&profile.albums);
+                true
+            } else {
+                false
+            }
+        } else {
+            false
+        }
+    }
+
     pub(super) fn open(&mut self, page: Page, title: &str) {
         if self.uid == 0 && !matches!(page, Page::Local | Page::Lyrics | Page::Settings) {
             return;
@@ -39,13 +122,21 @@ impl App {
             ..Default::default()
         };
         self.loading = false;
+        self.view.refreshing_catalog = false;
         let cache_key = if let Page::Playlist(u, k) = page {
             Some((u, k))
         } else {
             None
         };
-        if let Some(tracks) = cache_key.and_then(|k| self.view.playlists_cache.get(&k)) {
-            self.content.tracks = tracks.clone();
+        let artist_page = matches!(
+            page,
+            Page::Artist(_) | Page::ArtistTracks(_) | Page::ArtistAlbums(_)
+        );
+        let mut content = std::mem::take(&mut self.content);
+        let has_cached_data = self.restore_catalog_cache(&page, &mut content);
+        self.content = content;
+        if has_cached_data {
+            self.view.entered = 0.;
         }
         match page {
             Page::Local => {
@@ -102,20 +193,19 @@ impl App {
         }
         let track = self.current().cloned().unwrap_or_default();
         let source = self.prefs.text.provider;
-        let known_track = if let Page::Track(ref id) = page {
-            self.player.queue.iter().find(|t| t.id == *id).cloned()
-        } else {
-            None
-        };
-        self.loading = self.content.tracks.is_empty();
+        self.loading = !has_cached_data;
+        self.view.refreshing_catalog = has_cached_data;
+        let callback_page = page.clone();
         self.task(
             async move {
                 let mut c = Content::default();
                 match page {
                     Page::Home => {
-                        let (albums, neuro) = tokio::join!(api.new_releases(), api.neuro_items());
+                        let (albums, neuro, wheel) =
+                            tokio::join!(api.new_releases(), api.neuro_items(), api.wheel());
+                        c.wheel = wheel.unwrap_or_default();
                         c.neuro = neuro.unwrap_or_default();
-                        c.albums = if c.neuro.is_empty() {
+                        c.albums = if c.neuro.is_empty() && c.wheel.is_empty() {
                             albums?
                         } else {
                             albums.unwrap_or_default()
@@ -144,73 +234,64 @@ impl App {
                         c.artists = api.liked_artists(uid).await?;
                     }
                     Page::Library => {
-                        let (likes, lists) =
+                        let (likes, mut lists) =
                             tokio::try_join!(api.liked_ids(uid), api.playlists(uid))?;
+                        lists.retain(|p| p.owner_uid.unwrap_or(uid) == uid && p.kind > 0);
+                        c.library.set_sources(&lists);
+                        c.library.set_liked(&likes);
+                        let kinds: Vec<_> = lists.iter().map(|p| p.kind.to_string()).collect();
                         let mut ids = likes;
-                        for batch in lists
-                            .iter()
-                            .filter(|p| p.owner_uid.unwrap_or(uid) == uid)
-                            .map(|p| p.kind.to_string())
-                            .collect::<Vec<_>>()
-                            .chunks(40)
-                        {
+                        for batch in kinds.chunks(40) {
                             for list in api.playlists_track_ids(uid, &batch.join(",")).await? {
+                                c.library.add_playlist(list.kind, &list.track_ids);
                                 ids.extend(list.track_ids);
                             }
                         }
                         let mut seen = HashSet::new();
-                        ids.retain(|id| seen.insert(id.clone()));
+                        ids.retain(|id| seen.insert(id.split(':').next().unwrap_or(id).to_owned()));
                         c.tracks = api.tracks_by_ids(&ids).await?;
+                        c.library.set_artists(&c.tracks);
                     }
                     Page::Playlist(u, k) => c.tracks = api.playlist_tracks(u, k).await?,
                     Page::Artist(id) => {
-                        let (info, tracks) = tokio::join!(api.artist(&id), api.artist_tracks(&id));
-                        if let Ok(ar) = info {
-                            c.cover = ar.cover_url;
-                            c.bio = ar.description.unwrap_or_default();
-                            c.genres = ar
-                                .genres
-                                .into_iter()
-                                .take(3)
-                                .collect::<Vec<_>>()
-                                .join(" / ");
-                            c.albums = ar.albums;
-                            c.details = ar
-                                .listeners
-                                .map(|n| format!("{n} слушателей в месяц"))
-                                .unwrap_or_default();
-                            if let Some(n) = ar.likes {
-                                if !c.details.is_empty() {
-                                    c.details.push_str("  ·  ")
-                                }
-                                c.details.push_str(&format!("{n} лайков"));
-                            }
-                            c.tracks = tracks.unwrap_or(ar.tracks);
-                        } else {
-                            c.tracks = tracks?;
-                        }
+                        let artist = api.artist(&id).await?;
+                        c.title = artist.name;
+                        c.cover = artist.cover_url;
+                        c.bio = artist.description.unwrap_or_default();
+                        c.genres = artist
+                            .genres
+                            .into_iter()
+                            .take(3)
+                            .collect::<Vec<_>>()
+                            .join(" / ");
+                        c.albums = artist.albums;
+                        c.tracks = artist.tracks;
+                        c.details = [
+                            artist.listeners.map(|n| format!("{n} слушателей в месяц")),
+                            artist.likes.map(|n| format!("{n} лайков")),
+                            artist.tracks_count.map(|n| format!("{n} треков")),
+                            artist.albums_count.map(|n| format!("{n} релизов")),
+                        ]
+                        .into_iter()
+                        .flatten()
+                        .collect::<Vec<_>>()
+                        .join("  ·  ");
                     }
-                    Page::Track(id) => {
-                        let meta = api.track_info(&id).await;
-                        if let Ok(m) = meta {
-                            c.details = [m.album, m.year.map(|v| v.to_string()), m.genre, m.label]
-                                .into_iter()
-                                .flatten()
-                                .collect::<Vec<_>>()
-                                .join("  ·  ");
-                        }
-                        if let Some(t) = known_track {
-                            c.cover = t.cover_url.clone();
-                            c.tracks.insert(0, t);
-                        } else if let Ok(mut tracks) = api.tracks_by_ids(&[id.clone()]).await {
-                            if let Some(t) = tracks.pop() {
-                                c.cover = t.cover_url.clone();
-                                c.tracks.insert(0, t);
-                            }
-                        }
-                    }
+                    Page::ArtistTracks(id) => c.tracks = api.artist_tracks(&id).await?,
+                    Page::ArtistAlbums(id) => c.albums = api.artist_albums(&id).await?,
                     Page::Album(id) => {
                         let album = api.album(&id).await?;
+                        c.title = album.title;
+                        c.details = [
+                            album.year.map(|year| year.to_string()),
+                            album.genre,
+                            Some(format!("{} треков", album.tracks.len())),
+                        ]
+                        .into_iter()
+                        .flatten()
+                        .collect::<Vec<_>>()
+                        .join("  ·  ");
+                        c.related_artists = album.artists;
                         c.tracks = album.tracks;
                         c.cover = album.cover_url;
                     }
@@ -235,26 +316,27 @@ impl App {
             move |a, r| {
                 if rev == a.rev {
                     a.loading = false;
+                    a.view.refreshing_catalog = false;
                     match r {
                         Ok(mut c) => {
-                            c.title = std::mem::take(&mut a.content.title);
-                            c.cover = c.cover.or(a.content.cover.take());
-                            if let Some(key) = cache_key {
-                                if a.view.playlists_cache.len() >= 16 {
-                                    if let Some(k) = a.view.playlists_cache.keys().next().copied() {
-                                        a.view.playlists_cache.remove(&k);
-                                    }
+                            if artist_page {
+                                let snapshot = CachedArtistPage::from_content(&c);
+                                if !has_cached_data || !snapshot.matches(&a.content) {
+                                    snapshot.restore(&mut a.content);
                                 }
-                                a.view.playlists_cache.insert(key, c.tracks.clone());
-                            }
-                            if matches!(a.page, Page::Track(_)) {
-                                if let Some(t) = a.content.tracks.first() {
-                                    c.tracks.retain(|x| x.id != t.id);
-                                    c.cover = c.cover.or(a.content.cover.take());
-                                    c.tracks.insert(0, t.clone());
+                                a.view.catalog_cache.save_artist(callback_page, snapshot);
+                            } else if let Some(key) = cache_key {
+                                a.view.catalog_cache.save_playlist(key, &c.tracks);
+                                if !has_cached_data || a.content.tracks != c.tracks {
+                                    a.content.tracks = c.tracks;
                                 }
+                            } else {
+                                if c.title.is_empty() {
+                                    c.title = std::mem::take(&mut a.content.title);
+                                }
+                                c.cover = c.cover.or(a.content.cover.take());
+                                a.content = c;
                             }
-                            a.content = c;
                             if a.auto_wave {
                                 a.auto_wave = false;
                                 a.start(0)
@@ -265,5 +347,56 @@ impl App {
                 }
             },
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn catalog_cache_restores_full_lists_before_refresh() {
+        let ctx = Context::default();
+        let (tx, rx) = mpsc::channel();
+        let logo = ctx.load_texture(
+            "cache",
+            ColorImage::new([1, 1], Color32::WHITE),
+            Default::default(),
+        );
+        let mut app = App::from_prefs(ctx, Prefs::default(), logo, tx, rx);
+        let tracks = vec![TrackDto {
+            id: "1".into(),
+            title: "Трек".into(),
+            ..Default::default()
+        }];
+        let root = tempfile::tempdir().unwrap();
+        app.view.catalog_cache = catalog_cache::CatalogCache::for_account(root.path(), 3);
+        let mut page = Content::default();
+        assert!(!app.restore_catalog_cache(&Page::Playlist(3, 5), &mut page));
+        app.view.catalog_cache.save_playlist((3, 5), &[]);
+        assert!(app.restore_catalog_cache(&Page::Playlist(3, 5), &mut page));
+        app.remember_artist_tracks("10".into(), tracks.clone());
+        assert!(app.restore_catalog_cache(&Page::ArtistTracks("10".into()), &mut page));
+        assert!(page.tracks == tracks);
+        app.view.catalog_cache.save_artist(
+            Page::Artist("10".into()),
+            CachedArtistPage {
+                albums: vec![AlbumBriefDto {
+                    id: "7".into(),
+                    title: "Альбом".into(),
+                    artist: String::new(),
+                    cover_url: None,
+                    year: None,
+                }],
+                ..Default::default()
+            },
+        );
+        app.view.catalog_cache = catalog_cache::CatalogCache::for_account(root.path(), 3);
+        assert!(app.restore_catalog_cache(&Page::Playlist(3, 5), &mut page));
+        assert!(page.tracks.is_empty());
+        assert!(app.restore_catalog_cache(&Page::ArtistTracks("10".into()), &mut page));
+        assert!(page.tracks == tracks);
+        assert!(app.restore_catalog_cache(&Page::ArtistAlbums("10".into()), &mut page));
+        assert_eq!(page.albums[0].title, "Альбом");
     }
 }
