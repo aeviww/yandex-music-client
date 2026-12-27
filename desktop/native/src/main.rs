@@ -64,6 +64,7 @@ struct Content {
     genres: String,
     related_artists: Vec<ArtistDto>,
     bio: String,
+    artist_profile: navigation::ArtistProfile,
     details: String,
     neuro: Vec<NeuroItemDto>,
     wheel: Vec<WheelItemDto>,
@@ -122,6 +123,7 @@ struct Play {
 }
 #[derive(Default)]
 struct View {
+    artist_details_open: bool,
     queue_playlist_tracks: Option<queue_playlist::PlaylistEntries>,
     saving_queue: bool,
     queue_saved: Option<String>,

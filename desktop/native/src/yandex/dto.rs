@@ -136,7 +136,7 @@ pub struct TrailerDto {
     pub tracks: Vec<TrackDto>,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, serde::Deserialize)]
 pub struct ArtistLinkDto {
     pub title: String,
     pub href: String,

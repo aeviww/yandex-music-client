@@ -152,6 +152,9 @@ impl App {
                             self.open(Page::Disliked, "Не нравится")
                         }
                     });
+                    if matches!(page, Page::Artist(_)) && self.page == page && !self.loading {
+                        self.artist_actions(ui);
+                    }
                 });
             });
             ui.add_space(14.);
@@ -472,11 +475,6 @@ impl App {
                     ui.add_space(8.);
                     self.artist_albums_grid(ui, 5);
                 }
-            }
-            if self.page == page && !self.content.bio.is_empty() {
-                ui.add_space(20.);
-                heading(ui, "Об артисте");
-                ui.add(Label::new(RichText::new(&self.content.bio).size(14.)).wrap());
             }
             return;
         }

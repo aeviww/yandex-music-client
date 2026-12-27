@@ -1,12 +1,23 @@
 use super::*;
 
 #[derive(Default, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub(super) struct ArtistProfile {
+    pub links: Vec<ArtistLinkDto>,
+    pub genres: Vec<String>,
+    pub listeners: Option<i64>,
+    pub likes: Option<i64>,
+    pub tracks: Option<i64>,
+    pub albums: Option<i64>,
+}
+
+#[derive(Default, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub(super) struct CachedArtistPage {
     title: String,
     cover: Option<String>,
     photos: Vec<String>,
     bio: String,
+    profile: ArtistProfile,
     genres: String,
     details: String,
     pub(super) tracks: Vec<TrackDto>,
@@ -20,6 +31,7 @@ impl CachedArtistPage {
             cover: content.cover.clone(),
             photos: content.photos.clone(),
             bio: content.bio.clone(),
+            profile: content.artist_profile.clone(),
             genres: content.genres.clone(),
             details: content.details.clone(),
             tracks: content.tracks.clone(),
@@ -32,6 +44,7 @@ impl CachedArtistPage {
             && self.cover == content.cover
             && self.photos == content.photos
             && self.bio == content.bio
+            && self.profile == content.artist_profile
             && self.genres == content.genres
             && self.details == content.details
             && self.tracks == content.tracks
@@ -45,6 +58,7 @@ impl CachedArtistPage {
         content.cover.clone_from(&self.cover);
         content.photos.clone_from(&self.photos);
         content.bio.clone_from(&self.bio);
+        content.artist_profile.clone_from(&self.profile);
         content.genres.clone_from(&self.genres);
         content.details.clone_from(&self.details);
         content.tracks.clone_from(&self.tracks);
@@ -117,6 +131,7 @@ impl App {
             self.view.fullscreen = false;
         }
         self.view.create = false;
+        self.view.artist_details_open = false;
         self.view.queue_playlist_tracks = None;
         self.page = page.clone();
         self.error.clear();
@@ -266,10 +281,18 @@ impl App {
                         c.bio = artist.description.unwrap_or_default();
                         c.genres = artist
                             .genres
-                            .into_iter()
+                            .iter().cloned()
                             .take(3)
                             .collect::<Vec<_>>()
                             .join(" / ");
+                        c.artist_profile = ArtistProfile {
+                            links: artist.links,
+                            genres: artist.genres,
+                            listeners: artist.listeners,
+                            likes: artist.likes,
+                            tracks: artist.tracks_count,
+                            albums: artist.albums_count,
+                        };
                         c.albums = artist.albums;
                         c.tracks = artist.tracks;
                         c.details = [
