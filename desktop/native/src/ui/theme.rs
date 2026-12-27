@@ -1,11 +1,167 @@
 use super::*;
 
-pub(super) const WHITE: Color32 = Color32::WHITE;
-pub(super) const DIM: Color32 = Color32::from_gray(164);
-pub(super) const MUTED: Color32 = Color32::from_gray(132);
-pub(super) const SURFACE: Color32 = Color32::from_gray(11);
-pub(super) const ACTIVE: Color32 = Color32::from_gray(20);
-pub(super) const LINE: Color32 = Color32::from_gray(25);
+#[derive(Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub(crate) struct ThemePalette {
+    pub background: [u8; 3],
+    pub surface: [u8; 3],
+    pub raised: [u8; 3],
+    pub hover: [u8; 3],
+    pub text: [u8; 3],
+}
+
+impl ThemePalette {
+    const fn hex(background: u32, surface: u32, raised: u32, hover: u32, text: u32) -> Self {
+        const fn rgb(value: u32) -> [u8; 3] {
+            [(value >> 16) as u8, (value >> 8) as u8, value as u8]
+        }
+        Self {
+            background: rgb(background),
+            surface: rgb(surface),
+            raised: rgb(raised),
+            hover: rgb(hover),
+            text: rgb(text),
+        }
+    }
+}
+
+impl Default for ThemePalette {
+    fn default() -> Self {
+        OLED
+    }
+}
+
+const OLED: ThemePalette = ThemePalette::hex(0x000000, 0x090909, 0x121212, 0x1b1b1b, 0xffffff);
+pub(super) const THEMES: [(&str, &str, ThemePalette); 14] = [
+    (
+        "black",
+        "Чёрная",
+        ThemePalette::hex(0x09090b, 0x151518, 0x1c1c20, 0x242429, 0xf5f5f7),
+    ),
+    (
+        "oled",
+        "OLED",
+        ThemePalette::hex(0x000000, 0x090909, 0x121212, 0x1b1b1b, 0xffffff),
+    ),
+    (
+        "graphite",
+        "Графит",
+        ThemePalette::hex(0x111214, 0x1b1d20, 0x24272b, 0x2c3035, 0xf3f4f6),
+    ),
+    (
+        "slate",
+        "Сланец",
+        ThemePalette::hex(0x101316, 0x1a2025, 0x222a31, 0x2b353e, 0xedf2f6),
+    ),
+    (
+        "midnight",
+        "Ночная",
+        ThemePalette::hex(0x090d16, 0x111827, 0x1a2333, 0x222e42, 0xeef4ff),
+    ),
+    (
+        "forest",
+        "Лесная",
+        ThemePalette::hex(0x0b100e, 0x141c18, 0x1c2822, 0x26362e, 0xedf7f1),
+    ),
+    (
+        "plum",
+        "Сливовая",
+        ThemePalette::hex(0x110d14, 0x1d1721, 0x291f2e, 0x37283e, 0xf8f0fb),
+    ),
+    (
+        "warm",
+        "Тёплая",
+        ThemePalette::hex(0x100e0d, 0x1a1715, 0x24201d, 0x2d2824, 0xf7f2ed),
+    ),
+    (
+        "nord",
+        "Nord",
+        ThemePalette::hex(0x2e3440, 0x3b4252, 0x434c5e, 0x4c566a, 0xeceff4),
+    ),
+    (
+        "dracula",
+        "Dracula",
+        ThemePalette::hex(0x282a36, 0x343746, 0x44475a, 0x4d5068, 0xf8f8f2),
+    ),
+    (
+        "tokyo",
+        "Tokyo Night",
+        ThemePalette::hex(0x1a1b26, 0x24283b, 0x2f3549, 0x3b4261, 0xc0caf5),
+    ),
+    (
+        "gruvbox",
+        "Gruvbox",
+        ThemePalette::hex(0x1d2021, 0x282828, 0x32302f, 0x3c3836, 0xebdbb2),
+    ),
+    (
+        "onedark",
+        "One Dark",
+        ThemePalette::hex(0x21252b, 0x282c34, 0x333842, 0x3e4451, 0xabb2bf),
+    ),
+    (
+        "catppuccin",
+        "Catppuccin",
+        ThemePalette::hex(0x1e1e2e, 0x252538, 0x313244, 0x45475a, 0xcdd6f4),
+    ),
+];
+
+thread_local! {
+    static PALETTE: std::cell::Cell<ThemePalette> = const { std::cell::Cell::new(OLED) };
+}
+
+pub(super) fn rgb([r, g, b]: [u8; 3]) -> Color32 {
+    Color32::from_rgb(r, g, b)
+}
+
+pub(super) fn background() -> Color32 {
+    rgb(PALETTE.get().background)
+}
+pub(super) fn surface() -> Color32 {
+    rgb(PALETTE.get().surface)
+}
+pub(super) fn raised() -> Color32 {
+    rgb(PALETTE.get().raised)
+}
+pub(super) fn surface_hover() -> Color32 {
+    rgb(PALETTE.get().hover)
+}
+pub(super) fn ink() -> Color32 {
+    rgb(PALETTE.get().text)
+}
+pub(super) fn ink_dim() -> Color32 {
+    blend(background(), ink(), 0.68)
+}
+pub(super) fn ink_muted() -> Color32 {
+    blend(background(), ink(), 0.52)
+}
+pub(super) fn divider() -> Color32 {
+    blend(raised(), surface_hover(), 0.72)
+}
+
+pub(super) fn apply_theme(ctx: &Context, choice: &str, custom: ThemePalette) {
+    let palette = if choice == "custom" {
+        custom
+    } else {
+        THEMES
+            .iter()
+            .find(|(key, _, _)| *key == choice)
+            .map_or(OLED, |(_, _, palette)| *palette)
+    };
+    PALETTE.set(palette);
+    let id = Id::new("app-palette");
+    let changed = ctx.data_mut(|data| {
+        if data.get_temp::<ThemePalette>(id) == Some(palette) {
+            false
+        } else {
+            data.insert_temp(id, palette);
+            true
+        }
+    });
+    if changed {
+        install_style(ctx);
+    }
+}
+
 pub(super) const CONTROL_RADIUS: u8 = 8;
 pub(super) const ART_RADIUS: u8 = 10;
 
@@ -15,7 +171,7 @@ pub(super) fn accent_text(accent: Color32) -> Color32 {
     if luminance > 0.179 {
         Color32::BLACK
     } else {
-        WHITE
+        Color32::WHITE
     }
 }
 pub(super) fn blend(a: Color32, b: Color32, t: f32) -> Color32 {
@@ -26,10 +182,72 @@ fn bold() -> FontFamily {
     FontFamily::Name("Onest bold".into())
 }
 pub fn style(ctx: &Context) {
-    install_fonts(ctx, 0, "");
-    install_style(ctx)
+    install_fonts(ctx, 0, "", "");
+    apply_theme(ctx, "oled", OLED)
 }
-pub(super) fn install_fonts(ctx: &Context, choice: usize, custom: &str) {
+pub(super) const APP_FONTS: [(usize, &str, &str); 9] = [
+    (0, "Onest", "onest"),
+    (1, "Golos Text", "golos"),
+    (2, "Manrope", "manrope"),
+    (4, "Minecraft", "pixelify"),
+    (3, "JetBrains Mono", "jetbrains"),
+    (5, "Системный", "system"),
+    (6, "Антиква", "serif"),
+    (7, "Моно", "mono"),
+    (8, "Свой шрифт", "app-custom"),
+];
+
+pub(super) fn preview_font(key: &str, size: f32) -> FontId {
+    FontId::new(size, FontFamily::Name(format!("{key}-bold").into()))
+}
+
+fn install_file_font(fonts: &mut FontDefinitions, name: &str, paths: &[&str]) -> Option<String> {
+    for path in paths {
+        let Ok(bytes) = std::fs::read(path) else {
+            continue;
+        };
+        if ab_glyph::FontArc::try_from_vec(bytes.clone()).is_ok() {
+            fonts
+                .font_data
+                .insert(name.into(), Arc::new(FontData::from_owned(bytes)));
+            return Some(name.to_owned());
+        }
+    }
+    None
+}
+
+fn register_family(
+    fonts: &mut FontDefinitions,
+    key: &str,
+    regular: impl IntoIterator<Item = String>,
+    heavy: impl IntoIterator<Item = String>,
+) {
+    for (name, names, base) in [
+        (
+            key.to_owned(),
+            regular.into_iter().collect::<Vec<_>>(),
+            "onest",
+        ),
+        (
+            format!("{key}-bold"),
+            heavy.into_iter().collect::<Vec<_>>(),
+            "onest-bold",
+        ),
+    ] {
+        let fallback = fonts
+            .families
+            .get(&FontFamily::Name(base.into()))
+            .cloned()
+            .unwrap_or_else(|| fonts.families[&FontFamily::Proportional].clone());
+        let family = std::iter::once("ph".to_string())
+            .chain(names)
+            .chain(fallback.into_iter().filter(|name| name != "ph"))
+            .collect();
+        fonts.families.insert(FontFamily::Name(name.into()), family);
+    }
+}
+
+pub(super) fn install_fonts(ctx: &Context, choice: usize, app_custom: &str, lyrics_custom: &str) {
     let mut f = FontDefinitions::default();
     for (name, data) in [
         ("regular", &include_bytes!("../../fonts/latin450.ttf")[..]),
@@ -41,11 +259,12 @@ pub(super) fn install_fonts(ctx: &Context, choice: usize, custom: &str) {
         f.font_data
             .insert(name.into(), Arc::new(FontData::from_static(data)));
     }
-    let family = f.families.get_mut(&FontFamily::Proportional).unwrap();
-    family.splice(0..0, ["regular".into(), "ru".into(), "ph".into()]);
-    let mut b = family.clone();
-    b.splice(0..2, ["heavy".into(), "ru-bold".into()]);
-    f.families.insert(bold(), b);
+    register_family(
+        &mut f,
+        "onest",
+        ["regular".into(), "ru".into()],
+        ["heavy".into(), "ru-bold".into()],
+    );
     let fonts: [(&str, [&[u8]; 4]); 4] = [
         (
             "golos",
@@ -84,42 +303,79 @@ pub(super) fn install_fonts(ctx: &Context, choice: usize, custom: &str) {
             ],
         ),
     ];
-    for (i, (key, assets)) in fonts.iter().enumerate() {
+    for (key, assets) in fonts {
         let names = [0, 1, 2, 3].map(|n| format!("{key}{n}"));
         for (name, data) in names.iter().zip(assets) {
             f.font_data
                 .insert(name.clone(), Arc::new(FontData::from_static(data)));
         }
-        let mut family = vec![names[0].clone(), names[1].clone()];
-        family.extend(f.families[&FontFamily::Proportional].clone());
-        f.families.insert(FontFamily::Name((*key).into()), family);
-        if choice == i + 1 {
-            f.families
-                .get_mut(&FontFamily::Proportional)
-                .unwrap()
-                .splice(0..0, names[..2].iter().cloned());
-            f.families
-                .get_mut(&bold())
-                .unwrap()
-                .splice(0..0, names[2..].iter().cloned());
-        }
+        register_family(
+            &mut f,
+            key,
+            names[..2].iter().cloned(),
+            names[2..].iter().cloned(),
+        );
     }
-    for (name, path) in [
-        ("serif", "C:/Windows/Fonts/georgiab.ttf"),
-        ("custom", custom),
+
+    for (key, regular, heavy) in [
+        (
+            "system",
+            &[
+                "C:/Windows/Fonts/segoeui.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            ][..],
+            &[
+                "C:/Windows/Fonts/segoeuib.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            ][..],
+        ),
+        (
+            "serif",
+            &[
+                "C:/Windows/Fonts/georgia.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+            ][..],
+            &[
+                "C:/Windows/Fonts/georgiab.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
+            ][..],
+        ),
+        (
+            "mono",
+            &[
+                "C:/Windows/Fonts/consola.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+            ][..],
+            &[
+                "C:/Windows/Fonts/consolab.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
+            ][..],
+        ),
+        ("app-custom", &[app_custom][..], &[app_custom][..]),
+        ("custom", &[lyrics_custom][..], &[lyrics_custom][..]),
     ] {
-        let mut family = f.families[&bold()].clone();
-        if let Ok(bytes) = std::fs::read(path) {
-            if ab_glyph::FontArc::try_from_vec(bytes.clone()).is_ok() {
-                f.font_data
-                    .insert(name.into(), Arc::new(FontData::from_owned(bytes)));
-                family.insert(0, name.into());
-            }
-        }
-        f.families.insert(FontFamily::Name(name.into()), family);
+        let regular = install_file_font(&mut f, &format!("{key}-regular-file"), regular);
+        let heavy = if key == "app-custom" || key == "custom" {
+            regular.clone()
+        } else {
+            install_file_font(&mut f, &format!("{key}-bold-file"), heavy)
+                .or_else(|| regular.clone())
+        };
+        let regular = regular.or_else(|| (key == "mono").then(|| "jetbrains0".into()));
+        let heavy = heavy.or_else(|| (key == "mono").then(|| "jetbrains2".into()));
+        register_family(&mut f, key, regular, heavy);
     }
+    let key = APP_FONTS
+        .iter()
+        .find(|(index, _, _)| *index == choice)
+        .map_or("onest", |(_, _, key)| *key);
+    let normal = f.families[&FontFamily::Name(key.into())].clone();
+    let heavy = f.families[&FontFamily::Name(format!("{key}-bold").into())].clone();
+    f.families.insert(FontFamily::Proportional, normal);
+    f.families.insert(bold(), heavy);
     ctx.set_fonts(f);
 }
+
 fn install_style(ctx: &Context) {
     let mut s = (*ctx.style()).clone();
     s.visuals = Visuals::dark();
@@ -127,31 +383,31 @@ fn install_style(ctx: &Context) {
     s.text_styles.insert(TextStyle::Button, font(13., false));
     s.text_styles.insert(TextStyle::Small, font(11.5, false));
     s.text_styles.insert(TextStyle::Heading, font(20., true));
-    s.visuals.panel_fill = Color32::BLACK;
-    s.visuals.override_text_color = Some(WHITE);
-    s.visuals.extreme_bg_color = SURFACE;
-    s.visuals.widgets.inactive.bg_fill = ACTIVE;
-    s.visuals.widgets.inactive.weak_bg_fill = SURFACE;
+    s.visuals.panel_fill = background();
+    s.visuals.override_text_color = Some(ink());
+    s.visuals.extreme_bg_color = surface();
+    s.visuals.widgets.inactive.bg_fill = surface_hover();
+    s.visuals.widgets.inactive.weak_bg_fill = surface();
     for widget in [
         &mut s.visuals.widgets.inactive,
         &mut s.visuals.widgets.hovered,
         &mut s.visuals.widgets.active,
     ] {
         widget.corner_radius = 7.into();
-        widget.bg_stroke = Stroke::new(1.0_f32, LINE);
+        widget.bg_stroke = Stroke::new(1.0_f32, divider());
         widget.expansion = 0.;
     }
-    s.visuals.widgets.hovered.bg_fill = ACTIVE;
-    s.visuals.widgets.hovered.weak_bg_fill = ACTIVE;
-    s.visuals.widgets.active.bg_fill = ACTIVE;
-    s.visuals.widgets.active.weak_bg_fill = ACTIVE;
-    s.visuals.window_fill = SURFACE;
-    s.visuals.window_stroke = Stroke::new(1.0_f32, LINE);
+    s.visuals.widgets.hovered.bg_fill = surface_hover();
+    s.visuals.widgets.hovered.weak_bg_fill = surface_hover();
+    s.visuals.widgets.active.bg_fill = surface_hover();
+    s.visuals.widgets.active.weak_bg_fill = surface_hover();
+    s.visuals.window_fill = raised();
+    s.visuals.window_stroke = Stroke::new(1.0_f32, divider());
     s.spacing.menu_margin = Margin::same(6);
     s.spacing.item_spacing = vec2(6., 4.);
     s.spacing.button_padding = vec2(10., 6.);
     s.visuals.window_corner_radius = 12.into();
-    s.visuals.selection.bg_fill = Color32::from_gray(55);
+    s.visuals.selection.bg_fill = blend(surface_hover(), ink(), 0.16);
     ctx.set_style(s);
 }
 pub(super) fn font(size: f32, heavy: bool) -> FontId {
@@ -169,15 +425,15 @@ pub(super) fn label(ui: &mut Ui, s: impl Into<String>, size: f32, heavy: bool, c
 }
 pub(super) fn heading(ui: &mut Ui, s: &str) {
     ui.add_space(14.);
-    label(ui, s, 18., true, WHITE);
+    label(ui, s, 18., true, ink());
     ui.add_space(8.);
 }
 pub(super) fn outline_button(ui: &mut Ui, title: &str, width: f32) -> bool {
-    let response = btn(ui, title, width, 33., Color32::TRANSPARENT, DIM, 13.);
+    let response = btn(ui, title, width, 33., Color32::TRANSPARENT, ink_dim(), 13.);
     ui.painter().rect_stroke(
         response.rect,
         CONTROL_RADIUS,
-        Stroke::new(1.0_f32, LINE),
+        Stroke::new(1.0_f32, divider()),
         StrokeKind::Inside,
     );
     response.clicked()
@@ -193,10 +449,10 @@ pub(super) fn btn(
 ) -> Response {
     let (r, res) = ui.allocate_exact_size(vec2(w.max(1.), h.max(1.)), Sense::click());
     let hover = res.hovered();
-    let hover_fill = if bg == WHITE {
+    let hover_fill = if bg == ink() {
         Color32::from_gray(218)
-    } else if bg == Color32::TRANSPARENT || bg == SURFACE || bg == ACTIVE {
-        LINE
+    } else if bg == Color32::TRANSPARENT || bg == surface() || bg == surface_hover() {
+        divider()
     } else {
         bg.gamma_multiply(0.85)
     };
@@ -213,7 +469,7 @@ pub(super) fn btn(
         ui.painter().rect_stroke(
             r.expand(1.),
             8.,
-            Stroke::new(1.0_f32, DIM),
+            Stroke::new(1.0_f32, ink_dim()),
             StrokeKind::Outside,
         );
     }
@@ -224,19 +480,23 @@ pub(super) fn btn(
         Align2::CENTER_CENTER,
         s,
         font(size, size >= 13. && size <= 16. && s.chars().count() > 1),
-        if fg == DIM { blend(DIM, WHITE, t) } else { fg },
+        if fg == ink_dim() {
+            blend(ink_dim(), ink(), t)
+        } else {
+            fg
+        },
     );
     res.on_hover_cursor(CursorIcon::PointingHand)
 }
 pub(super) fn icon(ui: &mut Ui, s: &str, tip: &str, c: Color32) -> bool {
-    btn(ui, s, 30., 30., Color32::TRANSPARENT, c, 18.)
+    btn(ui, s, 30., 30., Color32::TRANSPARENT, c, 17.)
         .on_hover_text(tip)
         .clicked()
 }
 pub(super) fn pill(ui: &mut Ui, s: &str, on: bool) -> bool {
     let w = ui
         .painter()
-        .layout_no_wrap(s.into(), font(13., true), WHITE)
+        .layout_no_wrap(s.into(), font(13., true), ink())
         .size()
         .x
         + 26.;
@@ -245,18 +505,18 @@ pub(super) fn pill(ui: &mut Ui, s: &str, on: bool) -> bool {
         s,
         w,
         32.,
-        if on { ACTIVE } else { SURFACE },
-        if on { WHITE } else { DIM },
+        if on { surface_hover() } else { surface() },
+        if on { ink() } else { ink_dim() },
         13.,
     )
     .clicked()
 }
 pub(super) fn line(ui: &mut Ui) {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.), Sense::hover());
-    ui.painter().rect_filled(r, 0., LINE);
+    ui.painter().rect_filled(r, 0., divider());
 }
 pub(super) fn panel() -> egui::Frame {
-    egui::Frame::new().fill(Color32::BLACK).inner_margin(0)
+    egui::Frame::new().fill(background()).inner_margin(0)
 }
 pub(super) fn field(ui: &mut Ui, t: &mut String, hint: &str, w: f32, secret: bool) -> Response {
     input(ui, t, hint, vec2(w, 36.), secret)
@@ -264,8 +524,8 @@ pub(super) fn field(ui: &mut Ui, t: &mut String, hint: &str, w: f32, secret: boo
 
 pub(super) fn input(ui: &mut Ui, t: &mut String, hint: &str, size: Vec2, secret: bool) -> Response {
     let search = hint.starts_with("\u{e001}");
-    let (rect, _) = ui.allocate_exact_size(vec2(size.x.max(60.), size.y), Sense::hover());
-    ui.painter().rect_filled(rect, CONTROL_RADIUS, SURFACE);
+    let (rect, field) = ui.allocate_exact_size(vec2(size.x.max(60.), size.y), Sense::hover());
+    ui.painter().rect_filled(rect, CONTROL_RADIUS, surface());
     let mut inner = rect.shrink2(vec2(13., 4.));
     if search {
         ui.painter().text(
@@ -273,7 +533,7 @@ pub(super) fn input(ui: &mut Ui, t: &mut String, hint: &str, size: Vec2, secret:
             Align2::LEFT_CENTER,
             MAGNIFYING_GLASS,
             font(16., false),
-            DIM,
+            ink_dim(),
         );
         inner.min.x += 24.;
     }
@@ -282,12 +542,15 @@ pub(super) fn input(ui: &mut Ui, t: &mut String, hint: &str, size: Vec2, secret:
     } else {
         hint
     };
-    let r = ui.put(
+    // The parent already reserved the whole field. Placing the edit on it
+    // directly moves the horizontal cursor back to the inset edit rectangle.
+    let mut edit_ui = ui.new_child(UiBuilder::new().id_salt(field.id).max_rect(inner));
+    let r = edit_ui.put(
         inner,
         TextEdit::singleline(t)
             .frame(false)
             .margin(0)
-            .hint_text(RichText::new(hint).color(MUTED))
+            .hint_text(RichText::new(hint).color(ink_muted()))
             .font(font(13., false))
             .password(secret)
             .desired_width(inner.width())
@@ -302,14 +565,56 @@ pub(super) fn input(ui: &mut Ui, t: &mut String, hint: &str, size: Vec2, secret:
     ui.painter().rect_stroke(
         rect,
         CONTROL_RADIUS,
-        Stroke::new(1.0_f32, blend(LINE, Color32::from_gray(68), t)),
+        Stroke::new(1.0_f32, blend(divider(), Color32::from_gray(68), t)),
         StrokeKind::Inside,
     );
     r
 }
+pub(super) fn search_and_refresh(
+    ui: &mut Ui,
+    text: &mut String,
+    hint: &str,
+    busy: bool,
+    expand: bool,
+) -> bool {
+    let width = ui.available_width();
+    let action_width = 92.;
+    let gap = 8.;
+    let beside = width >= 225.;
+    let mut refreshed = false;
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = vec2(gap, 6.);
+        let available = if beside {
+            width - action_width - gap
+        } else {
+            width
+        };
+        let field_width = if expand {
+            available
+        } else {
+            available.min(244.)
+        };
+        field(ui, text, hint, field_width.max(60.), false);
+        refreshed = ui
+            .add_enabled_ui(!busy, |ui| {
+                outline_button(
+                    ui,
+                    if busy {
+                        "Обновляем…"
+                    } else {
+                        "Обновить"
+                    },
+                    action_width,
+                )
+            })
+            .inner;
+    });
+    refreshed
+}
+
 pub(super) fn controls(ui: &mut Ui) {
     let ctx = ui.ctx().clone();
-    if btn(ui, X, 44., 42., Color32::TRANSPARENT, DIM, 15.).clicked() {
+    if btn(ui, X, 44., 42., Color32::TRANSPARENT, ink_dim(), 15.).clicked() {
         ctx.send_viewport_cmd(ViewportCommand::Close)
     }
     let maximize = || {
@@ -317,10 +622,10 @@ pub(super) fn controls(ui: &mut Ui) {
             !ctx.input(|i| i.viewport().maximized.unwrap_or_default()),
         ))
     };
-    if btn(ui, SQUARE, 44., 42., Color32::TRANSPARENT, DIM, 14.).clicked() {
+    if btn(ui, SQUARE, 44., 42., Color32::TRANSPARENT, ink_dim(), 14.).clicked() {
         maximize()
     }
-    if btn(ui, MINUS, 44., 42., Color32::TRANSPARENT, DIM, 16.).clicked() {
+    if btn(ui, MINUS, 44., 42., Color32::TRANSPARENT, ink_dim(), 16.).clicked() {
         ctx.send_viewport_cmd(ViewportCommand::Minimized(true))
     }
 }

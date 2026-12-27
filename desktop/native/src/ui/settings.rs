@@ -2,16 +2,11 @@ use super::*;
 const SECTIONS: [(&str, &str, &str, &str); 14] = [
     (
         "ОСНОВНОЕ",
-        SQUARE,
+        PALETTE,
         "Оформление",
         "Готовая палитра, шрифт и анимации",
     ),
-    (
-        "",
-        SQUARES_FOUR,
-        "Интерфейс",
-        "Боковая панель, отступы и поиск",
-    ),
+    ("", LAYOUT, "Интерфейс", "Боковая панель, отступы и поиск"),
     (
         "",
         SLIDERS_HORIZONTAL,
@@ -24,8 +19,13 @@ const SECTIONS: [(&str, &str, &str, &str); 14] = [
         "Плеер",
         "Качество звука и размер панели",
     ),
-    ("", SQUARE, "Мини-плеер", "Размер и положение окна"),
-    ("", SLIDERS_HORIZONTAL, "Эквалайзер", "Частоты и пресеты"),
+    (
+        "",
+        PICTURE_IN_PICTURE,
+        "Мини-плеер",
+        "Размер и положение окна",
+    ),
+    ("", WAVEFORM, "Эквалайзер", "Частоты и пресеты"),
     (
         "",
         MICROPHONE_STAGE,
@@ -34,43 +34,55 @@ const SECTIONS: [(&str, &str, &str, &str); 14] = [
     ),
     (
         "БИБЛИОТЕКА",
-        QUEUE,
+        PLAYLIST,
         "Плейлисты",
         "Обложки и список плейлистов",
     ),
     ("", FOLDER_OPEN, "Локальная музыка", "Папка с музыкой"),
-    ("", SQUARES_FOUR, "Кеш", "Хранение обложек в памяти"),
+    ("", HARD_DRIVES, "Кеш", "Хранение обложек в памяти"),
     (
         "ПРИЛОЖЕНИЕ",
-        GEAR,
+        KEYBOARD,
         "Горячие клавиши",
         "Управление с клавиатуры",
     ),
     (
         "",
-        USER,
+        INFO,
         "О проекте",
         "Версия, автор и открытый код клиента",
     ),
     ("", DISCORD, "Discord", "Текущий трек в профиле Discord"),
     (
         "СЕТЬ",
-        USER,
+        USERS_THREE,
         "Слушать вместе",
         "Комнаты в локальной сети и через сервер",
     ),
 ];
+pub(super) fn settings_card(ui: &mut Ui, content: impl FnOnce(&mut Ui)) {
+    egui::Frame::new()
+        .fill(surface())
+        .stroke(Stroke::new(1_f32, divider()))
+        .corner_radius(ART_RADIUS)
+        .inner_margin(12)
+        .show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            content(ui);
+        });
+}
+
 pub(super) fn row(ui: &mut Ui, title: &str, desc: &str, control: impl FnOnce(&mut Ui)) {
     let width = ui.available_width();
     egui::Frame::new()
         .inner_margin(Margin::symmetric(16, 13))
-        .fill(SURFACE)
+        .fill(surface())
         .corner_radius(ART_RADIUS)
         .show(ui, |ui| {
             ui.set_width((width - 32.).max(1.));
             let copy = |ui: &mut Ui| {
-                label(ui, title, 13., true, WHITE);
-                ui.add(Label::new(RichText::new(desc).size(12.).color(DIM)).wrap());
+                label(ui, title, 13., true, ink());
+                ui.add(Label::new(RichText::new(desc).size(12.).color(ink_dim())).wrap());
             };
             if width < 410. {
                 copy(ui);
@@ -100,7 +112,7 @@ pub(super) fn switch(ui: &mut Ui, on: &mut bool, a: Color32) {
     ui.painter()
         .rect_filled(r, 11., blend(Color32::from_gray(54), a, t));
     ui.painter()
-        .circle_filled(r.left_center() + vec2(11. + 16. * t, 0.), 8., WHITE);
+        .circle_filled(r.left_center() + vec2(11. + 16. * t, 0.), 8., ink());
     res.on_hover_cursor(CursorIcon::PointingHand);
 }
 fn slider(ui: &mut Ui, x: &mut f32, lo: f32, hi: f32) {
@@ -148,17 +160,18 @@ impl App {
             .frame(panel().inner_margin(Margin::symmetric(20, 0)))
             .show(ctx, |ui| {
                 ui.horizontal_centered(|ui| {
-                    icon(ui, GEAR, "Настройки", DIM);
-                    label(ui, "Настройки", 15., true, WHITE);
+                    icon(ui, GEAR, "Настройки", ink_dim());
+                    label(ui, "Настройки", 15., true, ink());
                     let width = ui.available_width();
                     let w = (width - 280.).clamp(230., 440.);
                     drag(ui, ((width - w) / 2. - 65.).max(8.));
                     field(ui, &mut self.filter, "\u{e001}   Найти настройку", w, false);
-                    if !self.filter.is_empty() && icon(ui, X, "Очистить поиск", DIM) {
+                    if !self.filter.is_empty() && icon(ui, X, "Очистить поиск", ink_dim())
+                    {
                         self.filter.clear()
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if icon(ui, X, "Закрыть настройки (Esc)", DIM) {
+                        if icon(ui, X, "Закрыть настройки (Esc)", ink_dim()) {
                             self.close_settings()
                         }
                     });
@@ -191,7 +204,7 @@ impl App {
                                 let (group, ico, name, _) = SECTIONS[i];
                                 if !group.is_empty() {
                                     ui.add_space(if i == 0 { 5. } else { 15. });
-                                    label(ui, format!("    {group}"), 10., true, DIM);
+                                    label(ui, format!("    {group}"), 10., true, ink_dim());
                                     ui.add_space(5.);
                                 }
                                 let active = self.view.section == i;
@@ -204,20 +217,21 @@ impl App {
                                     active || res.hovered(),
                                     ui.style().animation_time,
                                 );
-                                ui.painter().rect_filled(r, 7., ACTIVE.gamma_multiply(t));
+                                ui.painter()
+                                    .rect_filled(r, 7., surface_hover().gamma_multiply(t));
                                 ui.painter().text(
                                     r.left_center() + vec2(20., 0.),
                                     Align2::CENTER_CENTER,
                                     ico,
                                     font(16., false),
-                                    if active { a } else { DIM },
+                                    if active { a } else { ink_dim() },
                                 );
                                 ui.painter().text(
                                     r.left_center() + vec2(42., 0.),
                                     Align2::LEFT_CENTER,
                                     name,
                                     font(13., active),
-                                    if active { WHITE } else { DIM },
+                                    if active { ink() } else { ink_dim() },
                                 );
                                 if res.on_hover_cursor(CursorIcon::PointingHand).clicked() {
                                     self.view.section = i;
@@ -232,7 +246,7 @@ impl App {
                                 }
                             }
                             if hits.is_empty() {
-                                label(ui, "Ничего не нашлось", 13., false, DIM)
+                                label(ui, "Ничего не нашлось", 13., false, ink_dim())
                             }
                         });
                     },
@@ -244,7 +258,7 @@ impl App {
                     "Сбросить всё",
                     ui.available_width(),
                     36.,
-                    SURFACE,
+                    surface(),
                     Color32::from_rgb(255, 128, 128),
                     12.,
                 )
@@ -263,7 +277,7 @@ impl App {
                 )
                 .show(ctx, |ui| {
                     ui.set_width(360.);
-                    label(ui, "Сбросить все настройки?", 20., true, WHITE);
+                    label(ui, "Сбросить все настройки?", 20., true, ink());
                     ui.add_space(10.);
                     ui.label("История и локальная музыка сохранятся.");
                     ui.horizontal(|ui| {
@@ -310,9 +324,9 @@ impl App {
                             ui.multiply_opacity(fade);
                             ui.add_space(32. + 4. * (1. - fade));
                             let (_, ico, name, sub) = SECTIONS[i];
-                            label(ui, format!("{ico}   {name}"), 22., true, WHITE);
+                            label(ui, format!("{ico}   {name}"), 22., true, ink());
                             ui.add_space(3.);
-                            label(ui, sub, 13., false, DIM);
+                            label(ui, sub, 13., false, ink_dim());
                             ui.add_space(20.);
                             if !self.error.is_empty() {
                                 ui.colored_label(Color32::LIGHT_RED, &self.error);
@@ -334,7 +348,7 @@ impl App {
                 "Нажми на сочетание, затем нужные клавиши. Правый клик — убрать. Esc — отмена.",
             )
             .size(11.5)
-            .color(DIM),
+            .color(ink_dim()),
         );
         if !self.view.keys.capture_error.is_empty() {
             ui.colored_label(Color32::LIGHT_RED, &self.view.keys.capture_error);
@@ -362,11 +376,11 @@ impl App {
                         let left = (ui.available_width() - 222.).max(1.);
                         ui.add_sized(
                             vec2(left, 24.),
-                            Label::new(RichText::new(*title).font(font(13., true)).color(WHITE))
+                            Label::new(RichText::new(*title).font(font(13., true)).color(ink()))
                                 .truncate(),
                         );
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            let menu = btn(ui, DOTS_THREE, 30., 30., SURFACE, DIM, 16.);
+                            let menu = btn(ui, DOTS_THREE, 30., 30., surface(), ink_dim(), 16.);
                             let id = menu.id.with("media-presets");
                             if menu.clicked() {
                                 ui.memory_mut(|m| m.toggle_popup(id));
@@ -394,8 +408,8 @@ impl App {
                                 &text,
                                 174.,
                                 30.,
-                                ACTIVE,
-                                if capture { a } else { WHITE },
+                                surface_hover(),
+                                if capture { a } else { ink() },
                                 12.,
                             );
                             if r.clicked() {
@@ -427,73 +441,7 @@ impl App {
         let p = &mut self.prefs;
         match i {
             0 => {
-                heading(ui, "Шрифт приложения");
-                label(
-                    ui,
-                    "Меняет шрифт во всём интерфейсе: меню, списки, плеер и настройки.",
-                    12.,
-                    false,
-                    DIM,
-                );
-                ui.add_space(8.);
-                let choices = [
-                    ("Onest", ""),
-                    ("Golos Text", "golos"),
-                    ("Manrope", "manrope"),
-                    ("JetBrains Mono", "jetbrains"),
-                    ("Pixelify Sans", "pixelify"),
-                ];
-                for (row, items) in choices.chunks(3).enumerate() {
-                    ui.columns(3, |cols| {
-                        for (j, (title, key)) in items.iter().enumerate() {
-                            let col = &mut cols[j];
-                            let index = 3 * row + j;
-                            let (r, res) = col.allocate_exact_size(
-                                vec2(col.available_width(), 76.),
-                                Sense::click(),
-                            );
-                            col.painter().rect_filled(
-                                r,
-                                8.,
-                                if res.hovered() { ACTIVE } else { SURFACE },
-                            );
-                            col.painter().rect_stroke(
-                                r,
-                                8.,
-                                (1., if index == p.app_font { a } else { LINE }),
-                                StrokeKind::Inside,
-                            );
-                            col.painter().text(
-                                r.min + vec2(12., 12.),
-                                Align2::LEFT_TOP,
-                                title,
-                                font(12., true),
-                                DIM,
-                            );
-                            let family = if key.is_empty() {
-                                FontFamily::Proportional
-                            } else {
-                                FontFamily::Name((*key).into())
-                            };
-                            col.painter()
-                                .with_clip_rect(r.intersect(col.clip_rect()))
-                                .text(
-                                    r.min + vec2(12., 38.),
-                                    Align2::LEFT_TOP,
-                                    if r.width() < 200. && *key == "jetbrains" {
-                                        "Моя волна"
-                                    } else {
-                                        "Моя волна · 01:23"
-                                    },
-                                    FontId::new(16., family),
-                                    WHITE,
-                                );
-                            if res.on_hover_cursor(CursorIcon::PointingHand).clicked() {
-                                p.app_font = index
-                            }
-                        }
-                    });
-                }
+                let appearance_changed = super::appearance::appearance_cards(ui, p, a);
                 ui.add_space(20.);
                 row(
                     ui,
@@ -535,6 +483,10 @@ impl App {
                     "Плавные переходы, движение волны и выделение при наведении.",
                     |ui| switch(ui, &mut p.motion, a),
                 );
+                if appearance_changed {
+                    self.save_prefs();
+                    ctx.request_repaint();
+                }
             }
             1 => {
                 row(
@@ -554,12 +506,6 @@ impl App {
                     "Поиск",
                     "Показывать строку поиска в верхней панели.",
                     |ui| switch(ui, &mut p.show_search, a),
-                );
-                row(
-                    ui,
-                    "Локальная музыка",
-                    "Показывать раздел в боковой панели.",
-                    |ui| switch(ui, &mut p.show_local, a),
                 );
             }
             2 => {
@@ -614,6 +560,7 @@ impl App {
                 }
                 heading(ui, "Фильтры контента");
                 let before = p.censor;
+                let mut retry_censor = false;
                 row(
                     ui,
                     "Обход цензуры · FckCensor",
@@ -628,15 +575,19 @@ impl App {
                         |ui| switch(ui, &mut p.censor_badge, a),
                     );
                     if let Some(n) = media::censor_count() {
-                        label(ui, format!("Каталог: {n} треков"), 12., false, DIM);
-                    } else {
-                        label(
-                            ui,
-                            "Каталог загружается при первом запуске трека.",
-                            12.,
-                            false,
-                            DIM,
+                        label(ui, format!("Каталог: {n} треков"), 12., false, ink_dim());
+                    } else if let Some(error) = media::censor_error() {
+                        ui.add(
+                            Label::new(
+                                RichText::new(format!("Каталог FckCensor · {error}"))
+                                    .color(Color32::LIGHT_RED)
+                                    .size(12.),
+                            )
+                            .wrap(),
                         );
+                        retry_censor = pill(ui, "Повторить загрузку", false);
+                    } else {
+                        label(ui, "Загрузка каталога FckCensor…", 12., false, ink_dim());
                     }
                     ui.horizontal(|ui| {
                         if pill(ui, "FckCensorData", false) {
@@ -656,6 +607,9 @@ impl App {
                 }
                 if pins_changed {
                     self.load_track_pins();
+                }
+                if retry_censor {
+                    self.retry_censor_catalog();
                 }
                 if changed {
                     if enabled {
@@ -751,7 +705,7 @@ impl App {
                             {
                                 p.eq_on = true
                             }
-                            label(ui, audio::HZ[k].to_string(), 11., false, DIM);
+                            label(ui, audio::HZ[k].to_string(), 11., false, ink_dim());
                         });
                     }
                 });
@@ -807,8 +761,9 @@ impl App {
                     |ui| {
                         if pill(ui, "Очистить", false) {
                             crate::lyrics::lrclib::clear_cache();
-                            media::clear();
-                            self.view.playlists_cache.clear();
+                            self.player.prepared = None;
+                            self.player.prefetch = None;
+                            self.view.catalog_cache.clear();
                             self.images.clear();
                             self.palettes.clear();
                         }
@@ -861,14 +816,14 @@ impl App {
                 ] {
                     ui.horizontal(|ui| {
                         ui.set_height(44.);
-                        label(ui, action, 13., true, WHITE);
+                        label(ui, action, 13., true, ink());
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             for k in key.rsplit(" + ") {
                                 egui::Frame::new()
-                                    .fill(ACTIVE)
+                                    .fill(surface_hover())
                                     .inner_margin(Margin::symmetric(10, 5))
                                     .corner_radius(6.)
-                                    .show(ui, |ui| label(ui, k, 12., true, WHITE));
+                                    .show(ui, |ui| label(ui, k, 12., true, ink()));
                             }
                         });
                     });
@@ -880,7 +835,7 @@ impl App {
                     ui.image((self.logo.id(), Vec2::splat(56.)));
                     ui.vertical(|ui| {
                         ui.horizontal(|ui| {
-                            label(ui, "mashiro", 18., true, WHITE);
+                            label(ui, "mashiro", 18., true, ink());
                             label(ui, "PRE-RELEASE", 10., true, a);
                         });
                         label(
@@ -888,14 +843,14 @@ impl App {
                             "Неофициальный десктоп-клиент Яндекс Музыки",
                             12.,
                             false,
-                            DIM,
+                            ink_dim(),
                         );
                         label(
                             ui,
                             format!("{}  ·  noweb  ·  Rust / egui", env!("CARGO_PKG_VERSION")),
                             13.,
                             false,
-                            DIM,
+                            ink_dim(),
                         );
                     });
                 });
