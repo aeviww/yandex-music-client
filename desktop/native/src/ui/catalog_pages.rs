@@ -1,3 +1,5 @@
+mod search;
+
 use super::*;
 
 impl App {
@@ -22,7 +24,7 @@ impl App {
         }
         if matches!(
             page,
-            Page::Playlist(..) | Page::Album(_) | Page::Liked | Page::Artist(_)
+            Page::Playlist(..) | Page::Album(_) | Page::Liked | Page::Disliked | Page::Artist(_)
         ) {
             let url = self.content.cover.clone().or_else(|| {
                 self.content
@@ -74,7 +76,7 @@ impl App {
                         match page {
                             Page::Album(_) => "Релиз",
                             Page::Artist(_) => artist_caption.as_str(),
-                            Page::Liked => "КОЛЛЕКЦИЯ",
+                            Page::Liked | Page::Disliked => "КОЛЛЕКЦИЯ",
                             _ => "ПЛЕЙЛИСТ",
                         },
                         11.,
@@ -164,10 +166,16 @@ impl App {
                             }
                         }
                         if self.page == page && !self.loading {
-                            self.catalog_pin_button(ui);
+                            self.catalog_action_buttons(ui, &page);
+                            if self.page == page { self.catalog_pin_button(ui); }
                         }
-                        if page == Page::Liked && pill(ui, "Не нравится", false) {
-                            self.open(Page::Disliked, "Не нравится")
+                        if matches!(page, Page::Liked | Page::Disliked) {
+                            if icon(ui, if page == Page::Liked { HEART_FILL } else { HEART }, "Мне нравится", if page == Page::Liked { a } else { ink_dim() }) && page != Page::Liked {
+                                self.open(Page::Liked, "Мне нравится");
+                            }
+                            if icon(ui, THUMBS_DOWN, "Не нравится", if page == Page::Disliked { a } else { ink_dim() }) && page != Page::Disliked {
+                                self.open(Page::Disliked, "Не нравится");
+                            }
                         }
                     });
                     if matches!(page, Page::Artist(_)) && self.page == page && !self.loading {
@@ -281,12 +289,17 @@ impl App {
                     }
                     ui.add_space(12.);
                 }
-                self.playlist_cards(ui);
+                self.playlist_cards(ui, false);
                 if !self.content.artists.is_empty() {
                     self.cards(ui, true)
                 }
                 if !self.content.albums.is_empty() {
                     self.cards(ui, false)
+                }
+                if !self.playlist_indices(true).is_empty() {
+                    ui.add_space(16.);
+                    heading(ui, "Скрытые плейлисты");
+                    self.playlist_cards(ui, true);
                 }
                 return;
             }
@@ -307,149 +320,7 @@ impl App {
                 ui.add_space(12.);
             }
             Page::Search => {
-                let hint = if self.view.by_line {
-                    "Вспомни несколько слов из песни"
-                } else {
-                    "Треки, артисты, альбомы"
-                };
-                egui::Frame::new()
-                    .fill(surface())
-                    .corner_radius(12.)
-                    .inner_margin(Margin::symmetric(16, 3))
-                    .stroke((1., if self.query.is_empty() { divider() } else { a }))
-                    .show(ui, |ui| {
-                        ui.allocate_ui_with_layout(
-                            vec2(ui.available_width(), 36.),
-                            Layout::left_to_right(Align::Center),
-                            |ui| {
-                                label(ui, MAGNIFYING_GLASS, 17., false, a);
-                                let submit = ui
-                                    .add(
-                                        TextEdit::singleline(&mut self.query)
-                                            .frame(false)
-                                            .vertical_align(Align::Center)
-                                            .margin(Margin::symmetric(0, 7))
-                                            .hint_text(hint)
-                                            .font(font(13., false))
-                                            .desired_width((ui.available_width() - 122.).max(60.)),
-                                    )
-                                    .lost_focus()
-                                    && ui.input(|i| i.key_pressed(Key::Enter));
-                                if btn(ui, "Найти", 68., 32., surface(), a, 13.).clicked() || submit
-                                {
-                                    self.open(Page::Search, "Поиск")
-                                }
-                                if icon(ui, X, "Очистить", ink_dim()) {
-                                    self.query.clear();
-                                    self.load(Page::Search, "Поиск")
-                                }
-                            },
-                        );
-                    });
-                ui.add_space(18.);
-                if self.loading {
-                    self.tracks_skeleton(ui);
-                    return;
-                }
-                if self.view.by_line {
-                    label(
-                        ui,
-                        "Поиск по текстам Genius и NetEase",
-                        12.,
-                        false,
-                        ink_dim(),
-                    );
-                    let mut next = None;
-                    for hit in &self.content.hits {
-                        ui.add_space(14.);
-                        if ui
-                            .add(
-                                Label::new(
-                                    RichText::new(format!("{}   ·   {}", hit.title, hit.artist))
-                                        .font(font(15., true)),
-                                )
-                                .sense(Sense::click()),
-                            )
-                            .on_hover_cursor(CursorIcon::PointingHand)
-                            .clicked()
-                        {
-                            next = Some(format!("{} {}", hit.artist, hit.title))
-                        }
-                        label(
-                            ui,
-                            format!("{}    ·    {}", hit.fragment, hit.source),
-                            13.,
-                            false,
-                            ink_dim(),
-                        );
-                        line(ui);
-                    }
-                    if let Some(q) = next {
-                        self.query = q;
-                        self.view.by_line = false;
-                        self.load(Page::Search, "Поиск");
-                    }
-                    return;
-                }
-                ui.horizontal(|ui| {
-                    for (i, (title, n)) in [
-                        ("Все", 0),
-                        ("Треки", self.content.tracks.len()),
-                        ("Артисты", self.content.artists.len()),
-                        ("Альбомы", self.content.albums.len()),
-                    ]
-                    .into_iter()
-                    .enumerate()
-                    {
-                        let name = if i == 0 {
-                            title.to_string()
-                        } else {
-                            format!("{title}   {n}")
-                        };
-                        let r = ui
-                            .add(
-                                Label::new(
-                                    RichText::new(name)
-                                        .font(font(13., self.tab == i))
-                                        .color(if self.tab == i { ink() } else { ink_dim() }),
-                                )
-                                .sense(Sense::click()),
-                            )
-                            .on_hover_cursor(CursorIcon::PointingHand);
-                        if r.clicked() {
-                            self.tab = i
-                        }
-                        if self.tab == i {
-                            ui.painter().line_segment(
-                                [
-                                    r.rect.left_bottom() + vec2(0., 10.),
-                                    r.rect.right_bottom() + vec2(0., 10.),
-                                ],
-                                (2., a),
-                            );
-                        }
-                        ui.add_space(14.);
-                    }
-                });
-                ui.add_space(6.);
-                line(ui);
-                if self.tab == 0 || self.tab == 1 {
-                    heading(ui, "Треки");
-                    if self.tab == 0 && self.content.tracks.len() > 5 {
-                        self.rows_limited(ui, 5);
-                        if ui.link(RichText::new("Все треки").color(a)).clicked() {
-                            self.tab = 1;
-                        }
-                    } else {
-                        self.rows(ui)
-                    }
-                }
-                if (self.tab == 0 || self.tab == 2) && !self.content.artists.is_empty() {
-                    self.cards(ui, true)
-                }
-                if (self.tab == 0 || self.tab == 3) && !self.content.albums.is_empty() {
-                    self.cards(ui, false)
-                }
+                self.search_results_page(ui, a);
                 return;
             }
             _ => {}

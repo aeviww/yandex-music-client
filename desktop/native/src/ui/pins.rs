@@ -98,8 +98,25 @@ impl App {
         self.prefs
             .catalog_pins
             .get(&self.uid)
-            .map(|p| p.sidebar.clone())
+            .map(|p| p.sidebar.iter().filter(|pin| match &pin.target {
+                Target::Playlist(owner, kind) => !self.prefs.playlist_hidden(self.uid, *owner, *kind),
+                _ => true,
+            }).cloned().collect())
             .unwrap_or_default()
+    }
+
+    pub(super) fn remove_playlist_pin(&mut self, owner:i64, kind:i64) {
+        if let Some(account)=self.prefs.catalog_pins.get_mut(&self.uid) {
+            account.sidebar.retain(|pin| pin.target != Target::Playlist(owner,kind));
+        }
+    }
+
+    pub(super) fn rename_playlist_pin(&mut self, owner: i64, kind: i64, title: &str) {
+        if let Some(account) = self.prefs.catalog_pins.get_mut(&self.uid) {
+            for pin in &mut account.sidebar {
+                if pin.target == Target::Playlist(owner, kind) { pin.title = title.into(); }
+            }
+        }
     }
 
     fn has_sidebar_pin(&self, pin: &SidebarPin) -> bool {
@@ -112,6 +129,24 @@ impl App {
 
     pub(super) fn sidebar_pin_menu(&mut self, ui: &mut Ui, pin: SidebarPin) {
         ui.set_width(124.);
+        self.sidebar_pin_menu_items(ui, pin);
+    }
+
+    pub(super) fn sidebar_pin_menu_items(&mut self, ui: &mut Ui, pin: SidebarPin) {
+        if let Target::Playlist(owner, kind) = &pin.target {
+            let (owner, kind) = (*owner, *kind);
+            if self.uid > 0 && kind > 0 {
+                let hidden = self.prefs.playlist_hidden(self.uid, owner, kind);
+                if menu_item(ui, if hidden { PLUS } else { MINUS }, if hidden { "Показать" } else { "Скрыть" }) {
+                    self.prefs.set_playlist_hidden(self.uid, owner, kind, !hidden);
+                    if let Err(error) = self.try_save_prefs() {
+                        self.prefs.set_playlist_hidden(self.uid, owner, kind, hidden);
+                        self.error = format!("Не удалось сохранить скрытые плейлисты: {error}");
+                    }
+                    ui.close_menu();
+                }
+            }
+        }
         let pinned = self.has_sidebar_pin(&pin);
         if menu_item(
             ui,

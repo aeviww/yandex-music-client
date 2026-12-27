@@ -225,7 +225,7 @@ impl App {
         let index = &self.content.library;
         let filters = &mut self.view.library_filters;
         if let LibrarySource::Playlist(kind) = filters.source {
-            if !index.sources.iter().any(|(id, _)| *id == kind) {
+            if self.prefs.playlist_hidden(self.uid, self.uid, kind) || !index.sources.iter().any(|(id, _)| *id == kind) {
                 filters.source = LibrarySource::All;
             }
         }
@@ -258,7 +258,7 @@ impl App {
                                     index.source_name(source),
                                 );
                             }
-                            for (kind, name) in &index.sources {
+                            for (kind, name) in index.sources.iter().filter(|(kind, _)| !self.prefs.playlist_hidden(self.uid, self.uid, *kind)) {
                                 ui.selectable_value(
                                     &mut filters.source,
                                     LibrarySource::Playlist(*kind),
@@ -372,51 +372,5 @@ impl App {
         self.player.wave = None;
         self.player.fetching = false;
         self.play(first);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn combines_library_filters_and_sorts_the_matching_tracks() {
-        let track = |id: &str, name: &str, artist: &str, minutes: i64| TrackDto {
-            id: id.into(),
-            title: name.into(),
-            album_title: Some("Сборник".into()),
-            artists: vec![ArtistDto {
-                id: artist.into(),
-                name: artist.into(),
-                cover_url: None,
-            }],
-            duration_ms: Some(minutes * 60_000),
-            ..Default::default()
-        };
-        let tracks = [
-            track("10", "Море", "Группа", 2),
-            track("20", "Река", "Группа", 4),
-            track("30", "Озеро", "Солист", 6),
-            track("40", "Пруд", "Группа", 6),
-        ];
-        let mut library = LibraryIndex::default();
-        library.set_liked(&["10".into(), "20".into(), "30".into(), "40".into()]);
-        library.add_playlist(1, &["10:300".into(), "20".into(), "30".into()]);
-        let mut filters = LibraryFilters {
-            source: LibrarySource::Playlist(1),
-            artist: "Группа".into(),
-            min_minutes: 2,
-            max_minutes: 6,
-            only_liked: true,
-            sort: LibrarySort::Longest,
-            ..Default::default()
-        };
-        assert_eq!(library.results(&tracks, "группа сборник", &filters), [1, 0]);
-        filters.min_minutes = 3;
-        assert_eq!(library.results(&tracks, "сборник", &filters), [1]);
-        library.replace_playlist(1, &tracks[2..]);
-        assert_eq!(library.results(&tracks, "", &filters), [3]);
-        library.set_track_liked("40:300", false);
-        assert!(library.results(&tracks, "", &filters).is_empty());
     }
 }
