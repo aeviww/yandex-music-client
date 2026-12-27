@@ -1,0 +1,99 @@
+//! Application construction and background-task dispatch.
+use super::*;
+mod account;
+
+impl App {
+    pub(crate) fn new(ctx: Context) -> Self {
+        ui::style(&ctx);
+        let (tx, rx) = mpsc::channel();
+        let mut prefs: Prefs = prefs_path()
+            .and_then(|p| std::fs::read(p).ok())
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default();
+        prefs.restore_classic_defaults();
+        let logo = ctx.load_texture(
+            "logo",
+            pixels(image::load_from_memory(include_bytes!("../icon.png")).unwrap()),
+            Default::default(),
+        );
+        let mut a = Self::from_prefs(ctx, prefs, logo, tx, rx);
+        a.native_window = true;
+        if !std::env::args().any(|s| s == "--offline") {
+            if let Ok(t) = key().and_then(|k| k.get_password().map_err(|e| e.to_string())) {
+                a.authenticate(t, false)
+            }
+        } else {
+            a.offline()
+        }
+        a
+    }
+    pub(crate) fn from_prefs(
+        ctx: Context,
+        prefs: Prefs,
+        logo: TextureHandle,
+        tx: mpsc::Sender<Update>,
+        rx: mpsc::Receiver<Update>,
+    ) -> Self {
+        Self {
+            tray: Default::default(),
+            discord: Default::default(),
+            analytics: Default::default(),
+            together: Default::default(),
+            native_window: false,
+            ctx,
+            tx,
+            rx,
+            api: Arc::new(Yandex::new("")),
+            uid: 0,
+            name: String::new(),
+            login: true,
+            manual: false,
+            token: String::new(),
+            code: String::new(),
+            busy: false,
+            view: View {
+                station: "user:onyourwave".into(),
+                stations: vec![("user:onyourwave".into(), "Моя волна".into())],
+                ..Default::default()
+            },
+            meter: Arc::default(),
+            wave_fx: Default::default(),
+            palettes: HashMap::new(),
+            auth_rev: 0,
+            auto_wave: false,
+            new_list: String::new(),
+            page: Page::Home,
+            back: vec![],
+            rev: 0,
+            content: Content::default(),
+            loading: false,
+            error: String::new(),
+            query: String::new(),
+            filter: String::new(),
+            tab: 0,
+            playlists: vec![],
+            liked: HashSet::new(),
+            disliked: HashSet::new(),
+            rating_rev: 0,
+            local: vec![],
+            player: Player::default(),
+            prefs,
+            images: HashMap::new(),
+            limit: Arc::new(tokio::sync::Semaphore::new(5)),
+            logo,
+        }
+    }
+    pub(crate) fn task<T: Send + 'static>(
+        &self,
+        f: impl std::future::Future<Output = Result<T, String>> + Send + 'static,
+        apply: impl FnOnce(&mut App, Result<T, String>) + Send + 'static,
+    ) {
+        let tx = self.tx.clone();
+        let ctx = self.ctx.clone();
+        tokio::spawn(async move {
+            let result = f.await;
+            let _ = tx.send(Box::new(move |a| apply(a, result)));
+            ctx.request_repaint();
+        });
+    }
+}

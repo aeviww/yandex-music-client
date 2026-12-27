@@ -1,108 +1,9 @@
+//! Page routing and asynchronous catalogue navigation.
 use super::*;
-
-#[derive(Default, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub(super) struct ArtistProfile {
-    pub links: Vec<ArtistLinkDto>,
-    pub genres: Vec<String>,
-    pub listeners: Option<i64>,
-    pub likes: Option<i64>,
-    pub tracks: Option<i64>,
-    pub albums: Option<i64>,
-}
-
-#[derive(Default, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(default)]
-pub(super) struct CachedArtistPage {
-    title: String,
-    cover: Option<String>,
-    photos: Vec<String>,
-    bio: String,
-    profile: ArtistProfile,
-    genres: String,
-    details: String,
-    pub(super) tracks: Vec<TrackDto>,
-    albums: Vec<AlbumBriefDto>,
-}
-
-impl CachedArtistPage {
-    fn from_content(content: &Content) -> Self {
-        Self {
-            title: content.title.clone(),
-            cover: content.cover.clone(),
-            photos: content.photos.clone(),
-            bio: content.bio.clone(),
-            profile: content.artist_profile.clone(),
-            genres: content.genres.clone(),
-            details: content.details.clone(),
-            tracks: content.tracks.clone(),
-            albums: content.albums.clone(),
-        }
-    }
-
-    fn matches(&self, content: &Content) -> bool {
-        (self.title.is_empty() || self.title == content.title)
-            && self.cover == content.cover
-            && self.photos == content.photos
-            && self.bio == content.bio
-            && self.profile == content.artist_profile
-            && self.genres == content.genres
-            && self.details == content.details
-            && self.tracks == content.tracks
-            && self.albums == content.albums
-    }
-
-    fn restore(&self, content: &mut Content) {
-        if !self.title.is_empty() {
-            content.title.clone_from(&self.title);
-        }
-        content.cover.clone_from(&self.cover);
-        content.photos.clone_from(&self.photos);
-        content.bio.clone_from(&self.bio);
-        content.artist_profile.clone_from(&self.profile);
-        content.genres.clone_from(&self.genres);
-        content.details.clone_from(&self.details);
-        content.tracks.clone_from(&self.tracks);
-        content.albums.clone_from(&self.albums);
-    }
-}
+mod cache;
+pub(crate) use cache::{ArtistProfile, CachedArtistPage};
 
 impl App {
-    pub(super) fn remember_artist_tracks(&mut self, id: String, tracks: Vec<TrackDto>) {
-        self.view.catalog_cache.save_artist(
-            Page::ArtistTracks(id),
-            CachedArtistPage {
-                tracks,
-                ..Default::default()
-            },
-        );
-    }
-
-    fn restore_catalog_cache(&mut self, page: &Page, content: &mut Content) -> bool {
-        let cache_key = if let Page::Playlist(owner, kind) = *page {
-            Some((owner, kind))
-        } else {
-            None
-        };
-        let cached_tracks = cache_key.and_then(|key| self.view.catalog_cache.playlist(key));
-        if let Some(tracks) = cached_tracks {
-            content.tracks = tracks.to_vec();
-            true
-        } else if let Some(cached) = self.view.catalog_cache.artist(page) {
-            cached.restore(content);
-            true
-        } else if let Page::ArtistAlbums(id) = page {
-            let profile = self.view.catalog_cache.artist(&Page::Artist(id.clone()));
-            if let Some(profile) = profile.filter(|profile| !profile.albums.is_empty()) {
-                content.albums.clone_from(&profile.albums);
-                true
-            } else {
-                false
-            }
-        } else {
-            false
-        }
-    }
-
     pub(super) fn open(&mut self, page: Page, title: &str) {
         if self.uid == 0 && !matches!(page, Page::Local | Page::Lyrics | Page::Settings) {
             return;
@@ -166,6 +67,7 @@ impl App {
             Page::Queue => {
                 self.content.tracks = self.player.queue.clone();
                 self.content.session = self.player.wave.clone();
+                self.content.wave_batches = self.player.wave_batches.clone();
                 return;
             }
             Page::Pinned => {
@@ -244,6 +146,8 @@ impl App {
                         c.tracks = s.tracks;
                         c.artists = s.artists;
                         c.albums = s.albums;
+                        c.search_playlists = s.playlists;
+                        c.search_order = s.order;
                     }
                     Page::Liked => c.tracks = api.liked_tracks(uid).await?,
                     Page::Disliked => {
@@ -332,6 +236,12 @@ impl App {
                         );
                         c.station = station.ok();
                         let w = wave?;
+                        if let Some(batch) = w.batch_id {
+                            c.wave_batches = w.tracks
+                                .iter()
+                                .map(|track| (track.id.clone(), batch.clone()))
+                                .collect();
+                        }
                         c.tracks = w.tracks;
                         c.session = w.radio_session_id;
                     }
@@ -377,56 +287,5 @@ impl App {
                 }
             },
         );
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn catalog_cache_restores_full_lists_before_refresh() {
-        let ctx = Context::default();
-        let (tx, rx) = mpsc::channel();
-        let logo = ctx.load_texture(
-            "cache",
-            ColorImage::new([1, 1], Color32::WHITE),
-            Default::default(),
-        );
-        let mut app = App::from_prefs(ctx, Prefs::default(), logo, tx, rx);
-        let tracks = vec![TrackDto {
-            id: "1".into(),
-            title: "Трек".into(),
-            ..Default::default()
-        }];
-        let root = tempfile::tempdir().unwrap();
-        app.view.catalog_cache = catalog_cache::CatalogCache::for_account(root.path(), 3);
-        let mut page = Content::default();
-        assert!(!app.restore_catalog_cache(&Page::Playlist(3, 5), &mut page));
-        app.view.catalog_cache.save_playlist((3, 5), &[]);
-        assert!(app.restore_catalog_cache(&Page::Playlist(3, 5), &mut page));
-        app.remember_artist_tracks("10".into(), tracks.clone());
-        assert!(app.restore_catalog_cache(&Page::ArtistTracks("10".into()), &mut page));
-        assert!(page.tracks == tracks);
-        app.view.catalog_cache.save_artist(
-            Page::Artist("10".into()),
-            CachedArtistPage {
-                albums: vec![AlbumBriefDto {
-                    id: "7".into(),
-                    title: "Альбом".into(),
-                    artist: String::new(),
-                    cover_url: None,
-                    year: None,
-                }],
-                ..Default::default()
-            },
-        );
-        app.view.catalog_cache = catalog_cache::CatalogCache::for_account(root.path(), 3);
-        assert!(app.restore_catalog_cache(&Page::Playlist(3, 5), &mut page));
-        assert!(page.tracks.is_empty());
-        assert!(app.restore_catalog_cache(&Page::ArtistTracks("10".into()), &mut page));
-        assert!(page.tracks == tracks);
-        assert!(app.restore_catalog_cache(&Page::ArtistAlbums("10".into()), &mut page));
-        assert_eq!(page.albums[0].title, "Альбом");
     }
 }

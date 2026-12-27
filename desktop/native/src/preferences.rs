@@ -19,6 +19,13 @@ pub(super) struct Prefs {
     pub(super) show_search: bool,
     pub(super) show_covers: bool,
     pub(super) autoplay: bool,
+    pub(super) resume_session: bool,
+    pub(super) resume_autoplay: bool,
+    pub(super) auto_skip_disliked: bool,
+    pub(super) trim_silence: bool,
+    pub(super) queue_end: QueueEnd,
+    pub(super) ai_action: AiAction,
+    pub(super) sessions: HashMap<i64, PlaybackSession>,
     pub(super) lyrics_follow: bool,
     pub(super) lyrics_size: f32,
     pub(super) text: ui::LyricsStyle,
@@ -38,6 +45,9 @@ pub(super) struct Prefs {
     pub(super) shortcuts: bool,
     pub(super) cache_size: usize,
     pub(super) show_playlists: bool,
+    pub(super) hide_account: bool,
+    pub(super) hidden_playlists: HashMap<i64, HashSet<(i64, i64)>>,
+    pub(super) analytics: analytics::AnalyticsPrefs,
     pub(super) sync_queue: bool,
     pub(super) close_to_tray: bool,
     pub(super) discord: discord::DiscordPrefs,
@@ -55,6 +65,36 @@ pub(super) struct Prefs {
     pub(super) history: Vec<(String, String, u64)>,
     pub(super) quality: String,
 }
+#[derive(Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, Default, Debug)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum QueueEnd {
+    Stop,
+    Repeat,
+    #[default]
+    Wave,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, Default, Debug)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum AiAction {
+    #[default]
+    None,
+    Skip,
+    Dislike,
+}
+
+#[derive(Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub(super) struct PlaybackSession {
+    pub queue: Vec<TrackDto>,
+    pub index: usize,
+    pub progress: i64,
+    pub shuffle: bool,
+    pub repeat: u8,
+    pub station: String,
+    pub wave: Option<String>,
+    pub batches: HashMap<String, String>,
+}
+
 impl Default for Prefs {
     fn default() -> Self {
         Self {
@@ -70,6 +110,13 @@ impl Default for Prefs {
             show_search: true,
             show_covers: true,
             autoplay: true,
+            resume_session: true,
+            resume_autoplay: true,
+            auto_skip_disliked: true,
+            trim_silence: false,
+            queue_end: QueueEnd::Wave,
+            ai_action: AiAction::None,
+            sessions: HashMap::new(),
             lyrics_follow: true,
             lyrics_size: 36.,
             text: Default::default(),
@@ -80,7 +127,7 @@ impl Default for Prefs {
             eq_on: false,
             stats: vec![],
             track_stats: true,
-            censor: false,
+            censor: true,
             censor_badge: true,
             censor_original: HashSet::new(),
             global_keys: false,
@@ -89,6 +136,9 @@ impl Default for Prefs {
             shortcuts: true,
             cache_size: 160,
             show_playlists: true,
+            hide_account: false,
+            hidden_playlists: HashMap::new(),
+            analytics: Default::default(),
             sync_queue: false,
             close_to_tray: true,
             discord: Default::default(),
@@ -103,7 +153,7 @@ impl Default for Prefs {
             width: 230.,
             folder: String::new(),
             history: vec![],
-            quality: "high".into(),
+            quality: "lossless".into(),
         }
     }
 }
@@ -122,6 +172,20 @@ fn lyric_track_key(id: &str) -> &str {
 }
 
 impl Prefs {
+    pub(super) fn playlist_hidden(&self, account: i64, owner: i64, kind: i64) -> bool {
+        self.hidden_playlists.get(&account).is_some_and(|ids| ids.contains(&(owner, kind)))
+    }
+
+    pub(super) fn set_playlist_hidden(&mut self, account: i64, owner: i64, kind: i64, hidden: bool) {
+        if account <= 0 || kind <= 0 { return; }
+        if hidden {
+            self.hidden_playlists.entry(account).or_default().insert((owner, kind));
+        } else if let Some(ids) = self.hidden_playlists.get_mut(&account) {
+            ids.remove(&(owner, kind));
+            if ids.is_empty() { self.hidden_playlists.remove(&account); }
+        }
+    }
+
     pub(super) fn lyric_delay(&self, id: &str) -> i64 {
         let key = lyric_track_key(id);
         self.delays
