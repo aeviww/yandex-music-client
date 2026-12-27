@@ -191,7 +191,10 @@ impl App {
                     async move {
                         let img = match cached {
                             Some(v) => v,
-                            None => Arc::new(music::load_cover(&api, &path).await?),
+                            None => {
+                                let cover = crate::image_cache::load(&api, &path, 320).await?;
+                                Arc::new(cover.image)
+                            }
                         };
                         let raw: Vec<u8> = img.pixels.iter().flat_map(|p| p.to_array()).collect();
                         let mut rgba =

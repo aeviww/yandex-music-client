@@ -494,7 +494,7 @@ impl App {
         ui.scope(|ui| {
             let style = ui.style_mut();
             style.visuals.window_fill = surface();
-            style.visuals.window_stroke = Stroke::new(1.0, divider());
+            style.visuals.window_stroke = Stroke::new(1.0_f32, divider());
             style.visuals.menu_corner_radius = CornerRadius::same(10);
             style.spacing.menu_margin = Margin::same(5);
             egui::popup::popup_below_widget(
