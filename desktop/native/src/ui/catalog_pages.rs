@@ -41,6 +41,9 @@ impl App {
                 };
                 let side = side.min((ui.available_width() * 0.4).max(54.));
                 let artwork = self.cover(ui, url.as_deref(), side, matches!(page, Page::Artist(_)));
+                if let Some(pin) = self.catalog_pin_for_page() {
+                    artwork.context_menu(|ui| self.sidebar_pin_menu(ui, pin));
+                }
                 if url.is_some() && artwork.on_hover_cursor(CursorIcon::PointingHand)
                     .on_hover_text("Открыть изображение").clicked()
                 {

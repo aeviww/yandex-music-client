@@ -148,7 +148,7 @@ impl App {
         }
     }
 
-    pub(super) fn catalog_pin_button(&mut self, ui: &mut Ui) {
+    pub(super) fn catalog_pin_for_page(&self) -> Option<SidebarPin> {
         let target = match &self.page {
             Page::Playlist(owner, kind) => Target::Playlist(*owner, *kind),
             Page::Artist(id) => Target::Artist(id.clone()),
@@ -161,9 +161,9 @@ impl App {
                     diversity: info.and_then(|s| s.diversity.clone()),
                 }
             }
-            _ => return,
+            _ => return None,
         };
-        let pin = SidebarPin {
+        Some(SidebarPin {
             title: if self.page == Page::Wave {
                 self.station_name().to_owned()
             } else {
@@ -171,6 +171,12 @@ impl App {
             },
             cover: self.content.cover.clone(),
             target,
+        })
+    }
+
+    pub(super) fn catalog_pin_button(&mut self, ui: &mut Ui) {
+        let Some(pin) = self.catalog_pin_for_page() else {
+            return;
         };
         let pinned = self.has_sidebar_pin(&pin);
         if icon(
@@ -179,7 +185,7 @@ impl App {
             if pinned {
                 "Открепить"
             } else {
-                "Закрепить в боковой панели"
+                "Закрепить в сайдбаре"
             },
             if pinned { self.accent() } else { ink_dim() },
         ) {

@@ -177,6 +177,11 @@ impl App {
                 );
             }
         }
+        if !home && !self.loading {
+            if let Some(pin) = self.catalog_pin_for_page() {
+                res.context_menu(|ui| self.sidebar_pin_menu(ui, pin));
+            }
+        }
         if res.on_hover_cursor(CursorIcon::PointingHand).clicked() {
             if self.page == Page::Wave {
                 if self.player.wave.is_some() && self.player.station == self.view.station {
