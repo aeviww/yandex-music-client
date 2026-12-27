@@ -111,7 +111,7 @@ impl App {
     }
 
     pub(super) fn sidebar_pin_menu(&mut self, ui: &mut Ui, pin: SidebarPin) {
-        ui.set_min_width(150.);
+        ui.set_width(124.);
         let pinned = self.has_sidebar_pin(&pin);
         if menu_item(
             ui,
