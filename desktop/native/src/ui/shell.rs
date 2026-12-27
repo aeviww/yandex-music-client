@@ -469,18 +469,25 @@ impl App {
         if response.clicked() {
             ui.memory_mut(|memory| memory.toggle_popup(id));
         }
-        egui::popup::popup_below_widget(
-            ui,
-            id,
-            &response,
-            egui::PopupCloseBehavior::CloseOnClick,
-            |ui| {
-                ui.set_min_width(150.);
-                if ui.button("Настройки").clicked() {
-                    self.open(Page::Settings, "Настройки");
-                    ui.memory_mut(|memory| memory.close_popup());
-                }
-            },
-        );
+        ui.scope(|ui| {
+            let style = ui.style_mut();
+            style.visuals.window_fill = surface();
+            style.visuals.window_stroke = Stroke::new(1.0, divider());
+            style.visuals.menu_corner_radius = CornerRadius::same(10);
+            style.spacing.menu_margin = Margin::same(5);
+            egui::popup::popup_below_widget(
+                ui,
+                id,
+                &response,
+                egui::PopupCloseBehavior::CloseOnClick,
+                |ui| {
+                    ui.set_width(158.);
+                    if super::track_list::menu_item(ui, GEAR, "Настройки") {
+                        self.open(Page::Settings, "Настройки");
+                        ui.memory_mut(|memory| memory.close_popup());
+                    }
+                },
+            );
+        });
     }
 }

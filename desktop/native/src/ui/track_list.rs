@@ -7,7 +7,7 @@ enum PlaylistEdit {
     Move(usize, usize),
 }
 
-fn menu_item(ui: &mut Ui, glyph: &str, title: &str) -> bool {
+pub(super) fn menu_item(ui: &mut Ui, glyph: &str, title: &str) -> bool {
     menu_row(ui, glyph, title, None)
 }
 
