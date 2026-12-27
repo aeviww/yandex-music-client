@@ -55,6 +55,7 @@ impl Events {
 #[serde(default)]
 pub(crate) struct TogetherPrefs {
     pub enabled: bool,
+    pub show_dock: bool,
     pub relay: bool,
     pub share_local_mp3: bool,
     pub nick: String,
@@ -67,6 +68,7 @@ impl Default for TogetherPrefs {
     fn default() -> Self {
         Self {
             enabled: false,
+            show_dock: true,
             relay: false,
             share_local_mp3: false,
             nick: String::new(),

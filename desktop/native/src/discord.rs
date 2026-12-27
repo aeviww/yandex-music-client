@@ -67,6 +67,7 @@ pub(crate) struct Status {
 pub(crate) struct Discord {
     worker: Option<(watch::Sender<Request>, watch::Receiver<Status>)>,
     pub reconnect: u64,
+    pub republish: u64,
     pub validation: Option<Result<String, String>>,
     pub validating: bool,
 }
@@ -75,6 +76,7 @@ pub(crate) struct Discord {
 struct Request {
     activity: Option<PresencePayload>,
     reconnect: u64,
+    republish: u64,
 }
 
 impl Discord {
@@ -269,6 +271,7 @@ impl App {
             Request {
                 activity,
                 reconnect: self.discord.reconnect,
+                republish: self.discord.republish,
             },
         );
     }

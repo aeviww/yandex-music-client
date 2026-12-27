@@ -1,19 +1,262 @@
-use super::settings::{row, switch};
+use super::settings::{row, settings_card, switch};
 use super::*;
 use crate::together::relay::keys;
 
+fn room_title(room: &crate::together::RoomInfo) -> String {
+    if room.is_host {
+        "Вы хостите комнату".into()
+    } else {
+        room.peers
+            .iter()
+            .find(|peer| peer.id == room.host)
+            .map_or_else(
+                || "Вы слушаете комнату".into(),
+                |host| format!("Вы слушаете с {}", host.nick),
+            )
+    }
+}
+
 impl App {
+    pub(super) fn together_dock(&mut self, ctx: &Context) {
+        if self.login || !self.prefs.together.show_dock || self.page == Page::Settings {
+            return;
+        }
+        let Some(room) = self.together.room().filter(|room| room.connected) else {
+            return;
+        };
+        let (_, hide, settings) = self.paint_room_dock(ctx, &room);
+        if hide {
+            self.prefs.together.show_dock = false;
+            self.save_prefs();
+        }
+        if settings {
+            self.open(Page::Settings, "Настройки");
+            self.view.section = 13;
+        }
+    }
+
+    pub(super) fn paint_room_dock(
+        &mut self,
+        ctx: &Context,
+        room: &crate::together::RoomInfo,
+    ) -> (Rect, bool, bool) {
+        let mini = self.view.full_size.is_some();
+        let bottom = if mini || self.page == Page::Lyrics {
+            10.
+        } else {
+            self.prefs.player_height + 12.
+        };
+        let screen = ctx.screen_rect();
+        let title = room_title(room);
+        let width = if mini { 216. } else { 270. };
+        let area_id = Id::new(("together-room-dock", mini));
+        let mut settings = false;
+        let mut hide = false;
+        let area = egui::Area::new(area_id)
+            .order(egui::Order::Foreground)
+            .default_pos(pos2(screen.left() + 12., screen.bottom() - bottom - 46.))
+            .movable(true)
+            .constrain(true)
+            .show(ctx, |ui| {
+                ui.set_width(width);
+                egui::Frame::new()
+                    .fill(surface())
+                    .stroke(Stroke::new(1_f32, divider()))
+                    .corner_radius(ART_RADIUS)
+                    .inner_margin(egui::Margin::symmetric(8, 5))
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 2.;
+                            ui.add(Label::new(
+                                RichText::new(DOTS_SIX_VERTICAL)
+                                    .font(font(16., false))
+                                    .color(ink_muted()),
+                            ))
+                            .on_hover_cursor(CursorIcon::Grab)
+                            .on_hover_text("Перетащить плашку");
+                            let (dot, _) = ui.allocate_exact_size(vec2(12., 22.), Sense::hover());
+                            ui.painter().circle_filled(dot.center(), 3., self.accent());
+                            let title_width = (ui.available_width() - 70.).max(40.);
+                            if ui
+                                .add_sized(
+                                    vec2(title_width, 29.),
+                                    Label::new(RichText::new(&title).font(font(12., true)))
+                                        .truncate()
+                                        .sense(Sense::click()),
+                                )
+                                .on_hover_text(&title)
+                                .on_hover_cursor(CursorIcon::PointingHand)
+                                .clicked()
+                            {
+                                self.view.room_dock_expanded ^= true;
+                            }
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                hide = btn(ui, X, 24., 26., Color32::TRANSPARENT, ink_dim(), 14.)
+                                    .on_hover_text("Скрыть плашку")
+                                    .clicked();
+                                if btn(
+                                    ui,
+                                    if self.view.room_dock_expanded {
+                                        MINUS
+                                    } else {
+                                        CARET_RIGHT
+                                    },
+                                    22.,
+                                    26.,
+                                    Color32::TRANSPARENT,
+                                    ink_dim(),
+                                    13.,
+                                )
+                                .on_hover_text("Участники комнаты")
+                                .clicked()
+                                {
+                                    self.view.room_dock_expanded ^= true;
+                                }
+                            });
+                        });
+                        if self.view.room_dock_expanded {
+                            line(ui);
+                            ui.add_space(4.);
+                            ScrollArea::vertical()
+                                .id_salt("dock-peers")
+                                .max_height(90.)
+                                .show(ui, |ui| {
+                                    for peer in &room.peers {
+                                        ui.horizontal(|ui| {
+                                            label(ui, &peer.nick, 12., true, ink());
+                                            if peer.id == room.host {
+                                                label(ui, "Ведущий", 11., false, ink_dim());
+                                            }
+                                        });
+                                    }
+                                });
+                            if !mini && ui.link("Настройки комнаты").clicked() {
+                                settings = true;
+                            }
+                        }
+                    });
+            });
+        (area.response.rect, hide, settings)
+    }
+
+    fn active_room_card(&mut self, ui: &mut Ui, room: crate::together::RoomInfo) {
+        let accent = self.accent();
+        let mut handoff = None;
+        let mut leave = false;
+        settings_card(ui, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                let (badge, _) = ui.allocate_exact_size(vec2(30., 30.), Sense::hover());
+                ui.painter()
+                    .rect_filled(badge, 8., accent.gamma_multiply(0.14));
+                ui.painter().text(
+                    badge.center(),
+                    Align2::CENTER_CENTER,
+                    USERS_THREE,
+                    font(17., false),
+                    accent,
+                );
+                ui.vertical(|ui| {
+                    label(ui, room_title(&room), 16., true, ink());
+                    let count = room.peers.len();
+                    let detail = match room.ping.filter(|ping| *ping != 0) {
+                        Some(ping) => format!("{count} в комнате  ·  {ping} мс"),
+                        None => format!("{count} в комнате"),
+                    };
+                    label(ui, detail, 12., false, ink_dim());
+                });
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if outline_button(ui, "Выйти", 68.) {
+                        leave = true;
+                    }
+                    if room.is_host {
+                        let invite = room.invite.as_deref().unwrap_or(&room.address);
+                        if !invite.is_empty()
+                            && outline_button(ui, &format!("{LINK_SIMPLE}  Приглашение"), 132.)
+                        {
+                            ui.ctx().copy_text(invite.to_owned());
+                        }
+                    }
+                });
+            });
+            ui.add_space(9.);
+            line(ui);
+            ui.add_space(5.);
+            for peer in &room.peers {
+                let filled = self.together.waiting(peer.id);
+                ui.horizontal(|ui| {
+                    let (avatar, _) = ui.allocate_exact_size(Vec2::splat(27.), Sense::hover());
+                    let initial: String = peer
+                        .nick
+                        .chars()
+                        .next()
+                        .into_iter()
+                        .flat_map(char::to_uppercase)
+                        .collect();
+                    ui.painter().circle_filled(avatar.center(), 13.5, surface_hover());
+                    ui.painter().text(
+                        avatar.center(),
+                        Align2::CENTER_CENTER,
+                        initial,
+                        font(12., true),
+                        ink(),
+                    );
+                    ui.vertical(|ui| {
+                        label(ui, &peer.nick, 13., true, ink());
+                        if peer.id == room.host {
+                            label(ui, "Ведущий", 11., false, accent);
+                        } else if filled {
+                            label(ui, "Загружает трек…", 11., false, ink_dim());
+                        }
+                    });
+                    if room.is_host && peer.id != room.self_id && !self.together.handoff_pending {
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if pill(ui, "Передать управление", false) {
+                                handoff = Some(peer.id);
+                            }
+                        });
+                    }
+                });
+            }
+            if self.together.mp3.downloading() {
+                ui.add_space(5.);
+                label(ui, "Загружаем MP3 комнаты…", 12., false, ink_dim());
+            }
+            if let Some(status) = self.fallback_status() {
+                ui.label(RichText::new(status).size(12.).color(ink_dim()));
+            }
+            if let Some(error) = &self.together.mp3.error {
+                ui.add(Label::new(RichText::new(error).size(12.).color(Color32::LIGHT_RED)).wrap());
+            }
+        });
+        if let Some(peer) = handoff {
+            self.handoff_together(peer);
+        }
+        if leave {
+            self.leave_together();
+        }
+    }
+
     pub(super) fn together_settings(&mut self, ui: &mut Ui) {
         let accent = self.accent();
         let was_enabled = self.prefs.together.enabled;
-        row(
-            ui,
-            "Совместное прослушивание",
-            "Открывать комнаты и подключаться к другим участникам.",
-            |ui| {
-                switch(ui, &mut self.prefs.together.enabled, accent);
-            },
-        );
+        settings_card(ui, |ui| {
+            row(
+                ui,
+                if was_enabled {
+                    "Совместное прослушивание"
+                } else {
+                    "Совместное прослушивание выключено"
+                },
+                "Локальная сеть, VPN или сервер-ретранслятор.",
+                |ui| {
+                    if was_enabled {
+                        switch(ui, &mut self.prefs.together.enabled, accent);
+                    } else if pill(ui, "Включить", false) {
+                        self.prefs.together.enabled = true;
+                    }
+                },
+            );
+        });
         if was_enabled != self.prefs.together.enabled {
             if !self.prefs.together.enabled {
                 self.leave_together();
@@ -27,30 +270,51 @@ impl App {
         let active = self.together.active();
         let mut start = None;
         ui.add_space(8.);
-        ui.add_enabled_ui(!active, |ui| {
+        if let Some(room) = self.together.room() {
+            if room.connected {
+                self.active_room_card(ui, room);
+            } else {
+                settings_card(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.spinner();
+                        label(ui, "Подключаемся к комнате…", 13., true, ink());
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if pill(ui, "Отмена", false) {
+                                self.leave_together();
+                            }
+                        });
+                    });
+                });
+            }
+        }
+        if !active {
             let p = &mut self.prefs.together;
-            row(
-                ui,
-                "Имя в комнате",
-                "Так тебя увидят остальные участники.",
-                |ui| {
-                    let width = ui.available_width().clamp(125., 248.);
-                    input(ui, &mut p.nick, "Имя аккаунта", vec2(width, 34.), false);
-                },
-            );
-            row(
-                ui,
-                "Как подключаемся",
-                "Через локальную сеть или через релей.",
-                |ui| {
-                    if pill(ui, "Через сервер", p.relay) {
-                        p.relay = true;
-                    }
-                    if pill(ui, "Локально", !p.relay) {
-                        p.relay = false;
-                    }
-                },
-            );
+            settings_card(ui, |ui| {
+                row(
+                    ui,
+                    "Имя в комнате",
+                    "Так вас увидят остальные участники.",
+                    |ui| {
+                        let width = ui.available_width().clamp(125., 248.);
+                        input(ui, &mut p.nick, "Имя аккаунта", vec2(width, 34.), false);
+                    },
+                );
+                row(
+                    ui,
+                    "Как подключаемся",
+                    "Через локальную сеть или через релей.",
+                    |ui| {
+                        ui.horizontal(|ui| {
+                            if pill(ui, "Локально", !p.relay) {
+                                p.relay = false;
+                            }
+                            if pill(ui, "Через сервер", p.relay) {
+                                p.relay = true;
+                            }
+                        });
+                    },
+                );
+            });
             ui.add_space(12.);
             if p.relay {
                 row(
@@ -81,7 +345,15 @@ impl App {
                 );
             }
             ui.add_space(12.);
-            if !active {
+            settings_card(ui, |ui| {
+                heading(
+                    ui,
+                    if p.relay {
+                        "Комната через сервер"
+                    } else {
+                        "Создать комнату"
+                    },
+                );
                 ui.horizontal_wrapped(|ui| {
                     if btn(
                         ui,
@@ -97,6 +369,9 @@ impl App {
                         start = Some(true);
                     }
                 });
+            });
+            ui.add_space(8.);
+            settings_card(ui, |ui| {
                 heading(ui, "Присоединиться к комнате");
                 ui.horizontal_wrapped(|ui| {
                     let (value, hint) = if p.relay {
@@ -116,8 +391,8 @@ impl App {
                         start = Some(false);
                     }
                 });
-            }
-        });
+            });
+        }
         if let Some(host) = start {
             self.start_together(host);
         }
@@ -136,70 +411,16 @@ impl App {
         if self.prefs.together.relay && !active {
             self.together_identity_settings(ui);
         }
-        if let Some(room) = self.together.room() {
-            ui.add_space(8.);
-            if room.connected {
-                heading(
-                    ui,
-                    if room.is_host {
-                        "Ты ведёшь комнату"
-                    } else {
-                        "Ты в комнате"
-                    },
-                );
-                if let Some(ping) = room.ping.filter(|ping| *ping != 0) {
-                    ui.label(RichText::new(format!("{ping} мс")).color(DIM));
-                }
-                let invite = room.invite.unwrap_or(room.address);
-                if room.is_host
-                    && !invite.is_empty()
-                    && ui.button("Скопировать приглашение").clicked()
-                {
-                    ui.ctx().copy_text(invite);
-                }
-                if self.together.mp3.downloading() {
-                    ui.label(RichText::new("Загружаем MP3 комнаты…").color(DIM));
-                }
-                if let Some(status) = self.fallback_status() {
-                    ui.label(RichText::new(status).color(DIM));
-                }
-                if let Some(error) = &self.together.mp3.error {
-                    ui.add(Label::new(RichText::new(error).color(Color32::LIGHT_RED)).wrap());
-                }
-                let mut handoff = None;
-                for peer in room.peers {
-                    ui.horizontal_wrapped(|ui| {
-                        ui.label(peer.nick);
-                        if peer.id == room.host {
-                            ui.label(RichText::new("Ведущий").color(DIM));
-                        } else if self.together.waiting(peer.id) {
-                            ui.label(RichText::new("Загружает трек…").color(DIM));
-                        }
-                        if room.is_host
-                            && peer.id != room.self_id
-                            && !self.together.handoff_pending
-                            && ui.button("Передать управление").clicked()
-                        {
-                            handoff = Some(peer.id);
-                        }
-                    });
-                }
-                if let Some(peer) = handoff {
-                    self.handoff_together(peer);
-                }
-            } else {
-                ui.label("Подключение к комнате…");
-            }
-            if ui
-                .button(if room.connected {
-                    "Выйти из комнаты"
-                } else {
-                    "Отмена"
-                })
-                .clicked()
-            {
-                self.leave_together();
-            }
+        ui.add_space(12.);
+        let before = self.prefs.together.show_dock;
+        row(
+            ui,
+            "Плашка комнаты поверх окна",
+            "Показывать состояние комнаты и список участников.",
+            |ui| switch(ui, &mut self.prefs.together.show_dock, accent),
+        );
+        if before != self.prefs.together.show_dock {
+            self.save_prefs();
         }
         if let Some(error) = &self.together.error {
             ui.add(Label::new(RichText::new(error).color(Color32::LIGHT_RED)).wrap());
@@ -212,7 +433,7 @@ impl App {
                     .stick_to_bottom(true)
                     .show(ui, |ui| {
                         for line in &self.together.logs {
-                            ui.add(Label::new(RichText::new(line).color(DIM)).wrap());
+                            ui.add(Label::new(RichText::new(line).color(ink_dim())).wrap());
                         }
                     });
             });
@@ -240,7 +461,7 @@ impl App {
                     RichText::new(
                         "Создай или введи сид-фразу. Она хранится в системном хранилище.",
                     )
-                    .color(DIM),
+                    .color(ink_dim()),
                 );
             }
             ui.add_enabled_ui(!self.together.identity_busy, |ui| {

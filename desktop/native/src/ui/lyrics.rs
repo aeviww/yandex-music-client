@@ -132,7 +132,7 @@ fn draw_line(
         let mut job = egui::text::LayoutJob::simple(
             text.to_owned(),
             FontId::new(size * scale, family.clone()),
-            WHITE,
+            ink(),
             width * scale,
         );
         job.halign = align;
@@ -179,8 +179,8 @@ fn draw_line(
         (style.inactive / 100. + 0.18 * near) * if effect == 2 && motion { 0.75 } else { 1. }
     };
     let mut color = blend(
-        WHITE.gamma_multiply(alpha),
-        if style.highlight == 1 { accent } else { WHITE },
+        ink().gamma_multiply(alpha),
+        if style.highlight == 1 { accent } else { ink() },
         t.clamp(0., 1.),
     );
     let clip = ui.clip_rect();
@@ -323,7 +323,7 @@ impl App {
                         ui.painter().rect_filled(
                             bar,
                             4.,
-                            blend(a, WHITE, 0.48).gamma_multiply(0.10),
+                            blend(a, ink(), 0.48).gamma_multiply(0.10),
                         );
                     }
                 }
@@ -345,7 +345,7 @@ impl App {
                         },
                     );
                     drag(ui, ui.available_width() - 184.);
-                    if self.uid != 0 && icon(ui, REPEAT, "Загрузить текст заново", DIM)
+                    if self.uid != 0 && icon(ui, REPEAT, "Загрузить текст заново", ink_dim())
                     {
                         self.load(Page::Lyrics, "Текст песни");
                     }
@@ -354,7 +354,7 @@ impl App {
                             ui,
                             GEAR,
                             "Вид текста",
-                            if self.view.lyrics_options { WHITE } else { DIM },
+                            if self.view.lyrics_options { ink() } else { ink_dim() },
                         )
                     {
                         self.view.lyrics_options ^= true;
@@ -362,22 +362,11 @@ impl App {
                             self.save_prefs();
                         }
                     }
-                    if icon(
-                        ui,
-                        if self.playing() {
-                            PAUSE_FILL
-                        } else {
-                            PLAY_FILL
-                        },
-                        "Воспроизведение",
-                        WHITE,
-                    ) {
-                        self.toggle();
-                    }
-                    if icon(ui, SKIP_FORWARD_FILL, "Далее", WHITE) {
+                    self.transport_play(ui, ink(), 30.);
+                    if icon(ui, SKIP_FORWARD_FILL, "Далее", ink()) {
                         self.next(false);
                     }
-                    if icon(ui, X, "Закрыть", WHITE) {
+                    if icon(ui, X, "Закрыть", ink()) {
                         self.close_settings();
                     }
                 },
@@ -419,7 +408,7 @@ impl App {
                 );
                 ui.scope_builder(UiBuilder::new().max_rect(box_rect), |ui| {
                     let (r, res) = ui.allocate_exact_size(Vec2::splat(side), Sense::click());
-                    ui.painter().rect_filled(r, 12., SURFACE);
+                    ui.painter().rect_filled(r, 12., surface());
                     if let Some(tex) = cover.and_then(|url| self.art(url)) {
                         Image::new((tex, r.size()))
                             .corner_radius(12.)
@@ -433,7 +422,7 @@ impl App {
                     let mut action = None;
                     if fade > 0.001 {
                         let bottom = r.center_bottom() - vec2(0., 42. - 8. * (1. - fade));
-                        let c = WHITE.gamma_multiply(fade);
+                        let c = ink().gamma_multiply(fade);
                         for (i, glyph) in [
                             SHUFFLE,
                             SKIP_BACK_FILL,
@@ -464,23 +453,32 @@ impl App {
                             );
                             let active =
                                 i == 0 && self.player.shuffle || i == 4 && self.player.repeat != 0;
-                            ui.painter().text(
-                                pt,
-                                Align2::CENTER_CENTER,
-                                if i == 4 && self.player.repeat == 2 {
-                                    REPEAT_ONCE
-                                } else {
-                                    *glyph
-                                },
-                                font(if i == 2 { 24. } else { 18. }, false),
-                                if i == 2 {
-                                    Color32::BLACK.gamma_multiply(fade)
-                                } else if active {
-                                    a.gamma_multiply(fade)
-                                } else {
-                                    c
-                                },
-                            );
+                            if i == 2 && self.track_loading() {
+                                self.paint_loading_arc(
+                                    ui,
+                                    pt,
+                                    11.,
+                                    Color32::BLACK.gamma_multiply(fade),
+                                );
+                            } else {
+                                ui.painter().text(
+                                    pt,
+                                    Align2::CENTER_CENTER,
+                                    if i == 4 && self.player.repeat == 2 {
+                                        REPEAT_ONCE
+                                    } else {
+                                        *glyph
+                                    },
+                                    font(if i == 2 { 24. } else { 18. }, false),
+                                    if i == 2 {
+                                        Color32::BLACK.gamma_multiply(fade)
+                                    } else if active {
+                                        a.gamma_multiply(fade)
+                                    } else {
+                                        c
+                                    },
+                                );
+                            }
                             if hot {
                                 action = Some(i);
                             }
@@ -527,16 +525,9 @@ impl App {
                             vec2(side, 22.),
                             Layout::left_to_right(Align::Center),
                             |ui| {
-                                label(ui, clock(pos), 11., false, DIM);
-                                if let Some(f) = seek_bar(
-                                    ui,
-                                    (side - 84.).max(10.),
-                                    pos as f32 / duration.max(1) as f32,
-                                    a,
-                                ) {
-                                    self.seek_to((f * duration as f32) as i64);
-                                }
-                                label(ui, clock(duration), 11., false, DIM);
+                                label(ui, clock(pos), 11., false, ink_dim());
+                                self.transport_seek(ui, (side - 84.).max(10.), pos, duration);
+                                label(ui, clock(duration), 11., false, ink_dim());
                             },
                         );
                     } else {
@@ -552,7 +543,7 @@ impl App {
                 };
                 area = Rect::from_center_size(area.center(), vec2(width, area.height()));
             }
-            let delay = self.prefs.delays.get(&t.id).copied().unwrap_or(0);
+            let delay = self.prefs.lyric_delay(&t.id);
             let pos = self.pos() - delay;
             let lines = &self.content.lyrics;
             let idx = active_line(lines, pos);
@@ -582,7 +573,7 @@ impl App {
                             } else if !self.error.is_empty() {
                                 ui.colored_label(Color32::LIGHT_RED, &self.error);
                             } else if lines.is_empty() {
-                                label(ui, "Текст пока недоступен", 18., true, DIM);
+                                label(ui, "Текст пока недоступен", 18., true, ink_dim());
                             }
                             ui.add_space(if synced { area.height() / 2. } else { 24. });
                             for (i, l) in lines.iter().enumerate() {
@@ -615,7 +606,7 @@ impl App {
                                                 RichText::new(tr)
                                                     .font(font(size * 0.62, false))
                                                     .italics()
-                                                    .color(WHITE.gamma_multiply(
+                                                    .color(ink().gamma_multiply(
                                                         if distance == 0 { 0.66 } else { 0.34 },
                                                     )),
                                             )
@@ -665,7 +656,7 @@ impl App {
                             parts.join("     "),
                             11.5,
                             false,
-                            WHITE.gamma_multiply(0.55),
+                            ink().gamma_multiply(0.55),
                         )
                     },
                 );
@@ -682,7 +673,7 @@ impl App {
                         egui::Frame::new()
                             .fill(Color32::from_rgb(25, 25, 28))
                             .corner_radius(12.)
-                            .stroke(Stroke::new(1.0_f32, WHITE.gamma_multiply(0.1)))
+                            .stroke(Stroke::new(1.0_f32, ink().gamma_multiply(0.1)))
                             .inner_margin(13)
                             .show(ui, |ui| {
                                 ui.set_width(278.);
@@ -692,6 +683,10 @@ impl App {
                                     )
                                     .max_height((rect.height() * 0.74).min(620.) - 26.)
                                     .show(ui, |ui| {
+                                        if self.error.starts_with("Не удалось сохранить тайминг")
+                                        {
+                                            ui.colored_label(Color32::LIGHT_RED, &self.error);
+                                        }
                                         options(
                                             ui,
                                             &mut self.prefs,
@@ -701,6 +696,17 @@ impl App {
                                     });
                             });
                     });
+                if self.prefs.lyric_delay(&t.id) != delay {
+                    match self.try_save_prefs() {
+                        Err(error) => {
+                            self.error = format!("Не удалось сохранить тайминг · {error}")
+                        }
+                        Ok(()) if self.error.starts_with("Не удалось сохранить тайминг") => {
+                            self.error.clear()
+                        }
+                        Ok(()) => {}
+                    }
+                }
                 if s.provider != self.prefs.text.provider {
                     self.load(Page::Lyrics, "Текст песни");
                 }

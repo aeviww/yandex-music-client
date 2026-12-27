@@ -4,14 +4,14 @@ fn choices(ui: &mut Ui, title: &str, selected: &mut usize, items: &[&str]) {
     if ui.available_width() > 480. {
         ui.horizontal(|ui| {
             ui.set_height(46.);
-            label(ui, title, 13., true, WHITE);
+            label(ui, title, 13., true, ink());
             ui.add_space((ui.available_width() - 314.).max(0.));
             ui.allocate_ui_with_layout(vec2(308., 29.), Layout::top_down(Align::Min), |ui| {
                 choice_buttons(ui, selected, items)
             });
         });
     } else {
-        label(ui, title, 11.5, false, DIM);
+        label(ui, title, 11.5, false, ink_dim());
         choice_buttons(ui, selected, items);
     }
 }
@@ -21,9 +21,9 @@ fn choice_buttons(ui: &mut Ui, selected: &mut usize, items: &[&str]) {
         ui.spacing_mut().item_spacing.x = 3.;
         for (i, name) in items.iter().enumerate() {
             let (bg, fg) = if *selected == i {
-                (Color32::from_gray(61), WHITE)
+                (Color32::from_gray(61), ink())
             } else {
-                (Color32::from_gray(32), DIM)
+                (Color32::from_gray(32), ink_dim())
             };
             if btn(ui, name, w, 29., bg, fg, 11.5).clicked() {
                 *selected = i;
@@ -53,21 +53,21 @@ fn range(ui: &mut Ui, title: &str, value: &mut f32, lo: f32, hi: f32, step: f64,
     if ui.available_width() > 480. {
         ui.horizontal(|ui| {
             ui.set_height(46.);
-            label(ui, title, 13., true, WHITE);
+            label(ui, title, 13., true, ink());
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.allocate_ui_with_layout(
                     vec2(240., 20.),
                     Layout::left_to_right(Align::Center),
                     slider,
                 );
-                label(ui, number, 12., false, DIM);
+                label(ui, number, 12., false, ink_dim());
             });
         });
     } else {
         ui.horizontal(|ui| {
-            label(ui, title, 12., false, DIM);
+            label(ui, title, 12., false, ink_dim());
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                label(ui, number, 12., true, WHITE)
+                label(ui, number, 12., true, ink())
             });
         });
         ui.scope(slider);
@@ -76,9 +76,9 @@ fn range(ui: &mut Ui, title: &str, value: &mut f32, lo: f32, hi: f32, step: f64,
 pub(in crate::ui) fn options(ui: &mut Ui, p: &mut Prefs, a: Color32, track: Option<&str>) {
     ui.visuals_mut().selection.bg_fill = a;
     ui.horizontal(|ui| {
-        label(ui, "Вид текста", 13., true, WHITE);
+        label(ui, "Вид текста", 13., true, ink());
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            if btn(ui, "Сбросить", 78., 27., Color32::TRANSPARENT, DIM, 11.).clicked() {
+            if btn(ui, "Сбросить", 78., 27., Color32::TRANSPARENT, ink_dim(), 11.).clicked() {
                 p.text = Default::default();
                 p.lyrics_size = 36.;
                 p.lyrics_follow = true;
@@ -86,8 +86,9 @@ pub(in crate::ui) fn options(ui: &mut Ui, p: &mut Prefs, a: Color32, track: Opti
         });
     });
     if let Some(id) = track {
-        let mut delay = p.delays.get(id).copied().unwrap_or(0);
-        label(ui, "Тайминг этой песни", 12., false, DIM);
+        let before = p.lyric_delay(id);
+        let mut delay = before;
+        label(ui, "Тайминг этой песни", 12., false, ink_dim());
         ui.horizontal(|ui| {
             if pill(ui, "Раньше", false) {
                 delay -= 100;
@@ -97,8 +98,8 @@ pub(in crate::ui) fn options(ui: &mut Ui, p: &mut Prefs, a: Color32, track: Opti
                 &format!("{:+.1} с", delay as f32 / 1000.),
                 70.,
                 32.,
-                ACTIVE,
-                WHITE,
+                surface_hover(),
+                ink(),
                 12.,
             )
             .on_hover_text("Обнулить")
@@ -110,24 +111,23 @@ pub(in crate::ui) fn options(ui: &mut Ui, p: &mut Prefs, a: Color32, track: Opti
                 delay += 100;
             }
         });
-        if delay == 0 {
-            p.delays.remove(id);
-        } else {
-            p.delays.insert(id.to_owned(), delay.clamp(-30000, 30000));
+        let delay = delay.clamp(-30_000, 30_000);
+        if delay != before {
+            p.set_lyric_delay(id, delay);
         }
     }
     let s = &mut p.text;
     ui.add_space(6.);
     ui.horizontal_wrapped(|ui| {
-        label(ui, "Источник текста", 12., true, DIM);
+        label(ui, "Источник текста", 12., true, ink_dim());
         let items = ["Авто", "Яндекс Музыка", "LRCLIB", "NetEase", "Lyrics.ovh"];
         let r = btn(
             ui,
             "",
             ui.available_width().clamp(144., 212.),
             33.,
-            ACTIVE,
-            WHITE,
+            surface_hover(),
+            ink(),
             13.,
         );
         ui.painter().text(
@@ -135,13 +135,13 @@ pub(in crate::ui) fn options(ui: &mut Ui, p: &mut Prefs, a: Color32, track: Opti
             Align2::LEFT_CENTER,
             items[s.provider.min(4)],
             font(13., false),
-            WHITE,
+            ink(),
         );
         let c = r.rect.right_center() - vec2(13., 0.);
         ui.painter()
-            .line_segment([c + vec2(-4., -2.), c + vec2(0., 2.)], (1.5, DIM));
+            .line_segment([c + vec2(-4., -2.), c + vec2(0., 2.)], (1.5, ink_dim()));
         ui.painter()
-            .line_segment([c + vec2(0., 2.), c + vec2(4., -2.)], (1.5, DIM));
+            .line_segment([c + vec2(0., 2.), c + vec2(4., -2.)], (1.5, ink_dim()));
         let id = r.id.with("source");
         if r.clicked() {
             ui.memory_mut(|m| m.toggle_popup(id));
@@ -155,11 +155,11 @@ pub(in crate::ui) fn options(ui: &mut Ui, p: &mut Prefs, a: Color32, track: Opti
                     r.rect.width(),
                     32.,
                     if selected {
-                        ACTIVE
+                        surface_hover()
                     } else {
                         Color32::TRANSPARENT
                     },
-                    WHITE,
+                    ink(),
                     13.,
                 );
                 ui.painter().text(
@@ -167,7 +167,7 @@ pub(in crate::ui) fn options(ui: &mut Ui, p: &mut Prefs, a: Color32, track: Opti
                     Align2::LEFT_CENTER,
                     name,
                     font(13., false),
-                    WHITE,
+                    ink(),
                 );
                 if selected {
                     ui.painter().text(
@@ -189,14 +189,14 @@ pub(in crate::ui) fn options(ui: &mut Ui, p: &mut Prefs, a: Color32, track: Opti
     let wide = ui.available_width() > 480.;
     let card = if wide {
         egui::Frame::new()
-            .fill(SURFACE)
+            .fill(surface())
             .corner_radius(12.)
             .inner_margin(Margin::symmetric(20, 16))
     } else {
         egui::Frame::new()
     };
     card.show(ui, |ui| {
-        label(ui, "ШРИФТ И СТРОКИ", 10.5, true, DIM);
+        label(ui, "ШРИФТ И СТРОКИ", 10.5, true, ink_dim());
         ui.add_space(5.);
         choices(
             ui,
@@ -227,7 +227,7 @@ pub(in crate::ui) fn options(ui: &mut Ui, p: &mut Prefs, a: Color32, track: Opti
                     .to_string_lossy(),
                 12.,
                 false,
-                DIM,
+                ink_dim(),
             );
         }
         choices(
@@ -277,7 +277,7 @@ pub(in crate::ui) fn options(ui: &mut Ui, p: &mut Prefs, a: Color32, track: Opti
     });
     ui.add_space(10.);
     card.show(ui, |ui| {
-        label(ui, "ФОН И ЭФФЕКТЫ", 10.5, true, DIM);
+        label(ui, "ФОН И ЭФФЕКТЫ", 10.5, true, ink_dim());
         ui.add_space(5.);
         choices(
             ui,
@@ -305,7 +305,7 @@ pub(in crate::ui) fn options(ui: &mut Ui, p: &mut Prefs, a: Color32, track: Opti
                 if wide {
                     ui.set_height(46.);
                 }
-                label(ui, title, 12.5, wide, WHITE);
+                label(ui, title, 12.5, wide, ink());
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     switch(ui, value, a)
                 });
@@ -316,7 +316,7 @@ pub(in crate::ui) fn options(ui: &mut Ui, p: &mut Prefs, a: Color32, track: Opti
     ui.add_space(10.);
     card.show(ui, |ui| {
         ui.horizontal(|ui| {
-            label(ui, "Переводить текст", 13., true, WHITE);
+            label(ui, "Переводить текст", 13., true, ink());
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 switch(ui, &mut s.translate, a)
             });
@@ -324,7 +324,7 @@ pub(in crate::ui) fn options(ui: &mut Ui, p: &mut Prefs, a: Color32, track: Opti
         ui.label(
             RichText::new("При включении текст отправляется в Google Translate.")
                 .size(11.5)
-                .color(DIM),
+                .color(ink_dim()),
         );
         if s.translate {
             choices(

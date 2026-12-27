@@ -9,13 +9,15 @@ pub(super) struct Prefs {
     #[serde(default)]
     pub(super) appearance_version: u8,
     pub(super) app_font: usize,
+    pub(super) app_font_file: String,
+    pub(super) theme: String,
+    pub(super) custom_palette: ui::ThemePalette,
     pub(super) mini_top: bool,
     pub(super) mini_width: f32,
     pub(super) mini_wave: bool,
     pub(super) motion: bool,
     pub(super) show_search: bool,
     pub(super) show_covers: bool,
-    pub(super) show_local: bool,
     pub(super) autoplay: bool,
     pub(super) lyrics_follow: bool,
     pub(super) lyrics_size: f32,
@@ -57,13 +59,15 @@ impl Default for Prefs {
         Self {
             appearance_version: 1,
             app_font: 0,
+            app_font_file: String::new(),
+            theme: "oled".into(),
+            custom_palette: Default::default(),
             mini_top: true,
             mini_width: 396.,
             mini_wave: true,
             motion: true,
             show_search: true,
             show_covers: true,
-            show_local: true,
             autoplay: true,
             lyrics_follow: true,
             lyrics_size: 36.,
@@ -101,7 +105,46 @@ impl Default for Prefs {
         }
     }
 }
+fn lyric_track_key(id: &str) -> &str {
+    match id.split_once(':') {
+        Some((base, album))
+            if !base.is_empty()
+                && !album.is_empty()
+                && base.bytes().all(|byte| byte.is_ascii_digit())
+                && album.bytes().all(|byte| byte.is_ascii_digit()) =>
+        {
+            base
+        }
+        _ => id,
+    }
+}
+
 impl Prefs {
+    pub(super) fn lyric_delay(&self, id: &str) -> i64 {
+        let key = lyric_track_key(id);
+        self.delays
+            .get(key)
+            .or_else(|| self.delays.get(id))
+            .or_else(|| {
+                self.delays
+                    .iter()
+                    .filter(|(stored, _)| lyric_track_key(stored) == key)
+                    .min_by_key(|(stored, _)| *stored)
+                    .map(|(_, delay)| delay)
+            })
+            .copied()
+            .unwrap_or_default()
+    }
+
+    pub(super) fn set_lyric_delay(&mut self, id: &str, delay: i64) {
+        let key = lyric_track_key(id);
+        self.delays
+            .retain(|stored, _| lyric_track_key(stored) != key);
+        if delay != 0 {
+            self.delays.insert(key.into(), delay.clamp(-30_000, 30_000));
+        }
+    }
+
     pub(super) fn restore_classic_defaults(&mut self) {
         if self.appearance_version != 0 {
             return;

@@ -1,147 +1,130 @@
-use super::settings::{row, switch};
+use super::settings::{row, settings_card, switch};
 use super::*;
-
-const BLURPLE: Color32 = Color32::from_rgb(161, 168, 255);
-const BLURPLE_SURFACE: Color32 = Color32::from_rgb(29, 30, 55);
 
 impl App {
     pub(super) fn discord_settings(&mut self, ui: &mut Ui) {
         let accent = self.accent();
         let status = self.discord.status();
+        let has_track = self.current().is_some();
         let prefs = &mut self.prefs.discord;
-        let (connection, color) = if !prefs.enabled {
-            ("Выключено".to_owned(), DIM)
+        let mut changed = false;
+
+        settings_card(ui, |ui| {
+            row(
+                ui,
+                "Показывать статус",
+                "Discord должен быть запущен на этом компьютере.",
+                |ui| switch(ui, &mut prefs.enabled, accent),
+            );
+            row(
+                ui,
+                "Application ID",
+                "Оставь пустым, чтобы вернуть приложение по умолчанию.",
+                |ui| {
+                    let width = ui.available_width().clamp(115., 248.);
+                    changed = input(
+                        ui,
+                        &mut prefs.application_id,
+                        "Стандартный ID Mashiro",
+                        vec2(width, 34.),
+                        false,
+                    )
+                    .changed();
+                },
+            );
+            for (name, description, value, hint) in [
+                (
+                    "Первая строка",
+                    "Шаблон поддерживает {title}, {artist} и {album}.",
+                    &mut prefs.details,
+                    "{title}",
+                ),
+                (
+                    "Вторая строка",
+                    "Шаблон поддерживает {title}, {artist} и {album}.",
+                    &mut prefs.state,
+                    "{artist}",
+                ),
+                (
+                    "Текст кнопки",
+                    "Подпись ссылки на Яндекс Музыку.",
+                    &mut prefs.button,
+                    "Слушать в Яндекс Музыке",
+                ),
+            ] {
+                row(ui, name, description, |ui| {
+                    let width = ui.available_width().clamp(115., 248.);
+                    input(ui, value, hint, vec2(width, 34.), false);
+                });
+            }
+            row(
+                ui,
+                "Обложка трека",
+                "Обложка альбома как большая картинка статуса.",
+                |ui| switch(ui, &mut prefs.artwork, accent),
+            );
+            row(
+                ui,
+                "Таймер трека",
+                "Показывать, сколько осталось до конца трека.",
+                |ui| switch(ui, &mut prefs.time, accent),
+            );
+        });
+        ui.add_space(12.);
+        let (title, detail, dot) = if !prefs.enabled {
+            ("Выключено", "Статус скрыт в Discord.".to_owned(), ink_dim())
         } else if status.connected {
             (
+                "Подключено",
                 status.user.map_or_else(
-                    || "Подключено".into(),
-                    |user| format!("Подключено · {user}"),
+                    || "Статус обновляется вместе с треком.".into(),
+                    |user| format!("{user} · Статус обновляется вместе с треком."),
                 ),
                 Color32::from_rgb(132, 218, 164),
             )
-        } else if status.error.is_some() {
-            ("Подключение не удалось".into(), Color32::LIGHT_RED)
+        } else if let Some(error) = status.error {
+            ("Ошибка подключения", error, Color32::LIGHT_RED)
         } else {
-            ("Ожидает воспроизведения".into(), BLURPLE)
+            (
+                "Ожидает воспроизведения",
+                "Включи трек, чтобы увидеть статус.".to_owned(),
+                accent,
+            )
         };
-        egui::Frame::new()
-            .fill(SURFACE)
-            .stroke(Stroke::new(1_f32, LINE))
-            .corner_radius(ART_RADIUS)
-            .inner_margin(16)
-            .show(ui, |ui| {
-                ui.set_min_width(ui.available_width());
-                ui.horizontal(|ui| {
-                    let (tile, _) = ui.allocate_exact_size(vec2(48., 48.), Sense::hover());
-                    ui.painter().rect_filled(tile, 10., BLURPLE_SURFACE);
-                    ui.painter().text(
-                        tile.center(),
-                        Align2::CENTER_CENTER,
-                        DISCORD,
-                        font(27., false),
-                        BLURPLE,
-                    );
-                    ui.add_space(8.);
-                    ui.vertical(|ui| {
-                        label(ui, "Показывать текущий трек", 15., true, WHITE);
-                        label(ui, connection, 12., false, color);
-                    });
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        switch(ui, &mut prefs.enabled, accent);
-                    });
-                });
-                if let Some(error) = status.error.filter(|_| prefs.enabled) {
-                    ui.add_space(8.);
-                    ui.add(
-                        Label::new(RichText::new(error).size(12.).color(Color32::LIGHT_RED)).wrap(),
-                    );
-                }
+        settings_card(ui, |ui| {
+            ui.horizontal(|ui| {
+                let (dot_rect, _) = ui.allocate_exact_size(vec2(9., 9.), Sense::hover());
+                ui.painter().circle_filled(dot_rect.center(), 4., dot);
+                label(ui, title, 13., true, ink());
             });
-        ui.add_space(16.);
-        heading(ui, "Карточка трека");
-        for (name, description, value, hint) in [
-            (
-                "Первая строка",
-                "Название трека по умолчанию.",
-                &mut prefs.details,
-                "{title}",
-            ),
-            (
-                "Вторая строка",
-                "Имя исполнителя по умолчанию.",
-                &mut prefs.state,
-                "{artist}",
-            ),
-            (
-                "Текст кнопки",
-                "Подпись ссылки на Яндекс Музыку.",
-                &mut prefs.button,
-                "Слушать в Яндекс Музыке",
-            ),
-        ] {
-            row(ui, name, description, |ui| {
-                let width = ui.available_width().clamp(115., 248.);
-                input(ui, value, hint, vec2(width, 34.), false);
-            });
-        }
-        label(
-            ui,
-            "Переменные в шаблоне  {title}  ·  {artist}  ·  {album}",
-            12.,
-            false,
-            DIM,
-        );
-        ui.add_space(7.);
-        egui::Frame::new()
-            .fill(SURFACE)
-            .corner_radius(ART_RADIUS)
-            .inner_margin(Margin::symmetric(16, 8))
-            .show(ui, |ui| {
-                ui.set_min_width(ui.available_width());
-                for (index, (name, value)) in [
-                    ("Обложка", &mut prefs.artwork),
-                    ("Время воспроизведения", &mut prefs.time),
-                ]
-                .into_iter()
-                .enumerate()
-                {
-                    if index != 0 {
-                        line(ui);
-                    }
-                    ui.horizontal(|ui| {
-                        label(ui, name, 13., true, WHITE);
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            switch(ui, value, accent);
-                        });
-                    });
-                }
-            });
-
-        ui.add_space(16.);
-        heading(ui, "Подключение");
-        let mut changed = false;
-        row(
-            ui,
-            "Application ID",
-            "Оставь поле пустым, чтобы использовать ID Mashiro.",
-            |ui| {
-                let width = ui.available_width().clamp(115., 248.);
-                changed = input(
-                    ui,
-                    &mut prefs.application_id,
-                    "Стандартный ID Mashiro",
-                    vec2(width, 34.),
-                    false,
-                )
-                .changed();
-            },
-        );
+            ui.add(Label::new(RichText::new(detail).color(ink_dim()).size(12.)).wrap());
+        });
+        ui.add_space(8.);
         if changed {
             self.discord.validation = None;
         }
         let enabled = prefs.enabled;
         let id = prefs.client_id().to_owned();
         ui.horizontal_wrapped(|ui| {
+            if ui
+                .add_enabled(
+                    enabled,
+                    Button::new("Переподключиться").min_size(vec2(0., 34.)),
+                )
+                .clicked()
+            {
+                self.discord.reconnect += 1;
+            }
+            if ui
+                .add_enabled(
+                    enabled && has_track,
+                    Button::new("Отправить статус").min_size(vec2(0., 34.)),
+                )
+                .on_disabled_hover_text("Включи трек, чтобы отправить статус")
+                .clicked()
+            {
+                self.discord.republish += 1;
+            }
             if ui
                 .add_enabled(
                     !self.discord.validating,
@@ -167,19 +150,10 @@ impl App {
                     },
                 );
             }
-            if ui
-                .add_enabled(
-                    enabled,
-                    Button::new("Переподключиться").min_size(vec2(0., 34.)),
-                )
-                .clicked()
-            {
-                self.discord.reconnect += 1;
-            }
         });
         if let Some(result) = &self.discord.validation {
             let (message, color) = match result {
-                Ok(name) => (format!("Приложение Discord · {name}"), DIM),
+                Ok(name) => (format!("Приложение Discord · {name}"), ink_dim()),
                 Err(error) => (error.clone(), Color32::LIGHT_RED),
             };
             ui.add(Label::new(RichText::new(message).size(12.).color(color)).wrap());
