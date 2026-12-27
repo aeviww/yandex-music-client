@@ -59,6 +59,12 @@ impl App {
             }
             row(
                 ui,
+                "Mashiro Native",
+                "Показывать в статусе кнопку со ссылкой на GitHub проекта.",
+                |ui| switch(ui, &mut prefs.native_button, accent),
+            );
+            row(
+                ui,
                 "Обложка трека",
                 "Обложка альбома как большая картинка статуса.",
                 |ui| switch(ui, &mut prefs.artwork, accent),
