@@ -57,3 +57,5 @@ pub const WAVEFORM: &str = "\u{e037}";
 pub const HARD_DRIVES: &str = "\u{e038}";
 pub const KEYBOARD: &str = "\u{e039}";
 pub const INFO: &str = "\u{e03a}";
+pub const SIGN_OUT: &str = "\u{e03b}";
+pub const PENCIL: &str = "\u{e03c}";
