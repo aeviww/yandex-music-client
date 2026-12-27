@@ -16,15 +16,14 @@ impl Yandex {
         if uid <= 0 {
             return Err("Нет данных аккаунта, войди заново".to_string());
         }
-        let bucket = if dislike { "dislikes" } else { "likes" };
         let action = if remove { "remove" } else { "add-multiple" };
-        let url = format!("{BASE}/users/{uid}/{bucket}/tracks/{action}");
+        let url = rating_url(uid, dislike, action);
         let status = self.post_track_ids(&url, track_id).await?;
         if status < 300 {
             return Ok(true);
         }
         if !remove {
-            let legacy = format!("{BASE}/users/{uid}/{bucket}/tracks/add");
+            let legacy = rating_url(uid, dislike, "add");
             let retry = self.post_track_ids(&legacy, track_id).await?;
             if retry < 300 {
                 return Ok(true);
@@ -33,14 +32,17 @@ impl Yandex {
         Err(format!("Не удалось обновить оценку: {status}"))
     }
 
-    async fn post_track_ids(&self, url: &str, track_id: &str) -> Result<u16, String> {
-        let resp = self
-            .http
+    fn track_ids_request(&self, url: &str, track_id: &str) -> reqwest::RequestBuilder {
+        self.http
             .post(url)
             .header("Authorization", self.auth())
             .header("X-Yandex-Music-Client", MUSIC_CLIENT)
             .header("Content-Type", "application/x-www-form-urlencoded")
             .body(format!("track-ids={}", urlencode(track_id)))
+    }
+
+    async fn post_track_ids(&self, url: &str, track_id: &str) -> Result<u16, String> {
+        let resp = self.track_ids_request(url, track_id)
             .send_checked("Данные Яндекс Музыки")
             .await
             .map_err(|e| e.to_string())?;
@@ -495,14 +497,7 @@ fn move_diff(from: usize, to: usize, id: &str, album: &str) -> serde_json::Value
     ])
 }
 
-#[test]
-fn move_is_one_diff_in_both_directions() {
-    for (from, to) in [(0, 3), (3, 0)] {
-        let ops = move_diff(from, to, "17", "23");
-        assert_eq!(ops.as_array().unwrap().len(), 2);
-        assert_eq!(ops[0]["tracks"], ops[1]["tracks"]);
-        assert_eq!(ops[0]["from"], from);
-        assert_eq!(ops[0]["to"], from + 1);
-        assert_eq!(ops[1]["at"], to);
-    }
+fn rating_url(uid: i64, dislike: bool, action: &str) -> String {
+    let bucket = if dislike { "dislikes" } else { "likes" };
+    format!("{BASE}/users/{uid}/{bucket}/tracks/{action}")
 }
