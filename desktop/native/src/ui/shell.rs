@@ -508,6 +508,10 @@ impl App {
                         self.open(Page::Settings, "Настройки");
                         ui.memory_mut(|memory| memory.close_popup());
                     }
+                    if super::track_list::menu_item(ui, ARROW_RIGHT, "Выйти") {
+                        ui.memory_mut(|memory| memory.close_popup());
+                        self.logout();
+                    }
                 },
             );
         });
