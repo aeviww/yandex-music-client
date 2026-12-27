@@ -18,6 +18,36 @@ fn yandex(host: &str) -> bool {
 }
 pub(crate) async fn network_access(url: String, reason: String) -> Result<(), String> {
     let u = Url::parse(&url).map_err(|e| e.to_string())?;
+    if reason == "статистика запусков" {
+        if u.scheme() == "https"
+            && u.host_str() == Some("analytics.aevi.lol")
+            && u.port_or_known_default() == Some(443)
+            && u.username().is_empty()
+            && u.password().is_none()
+            && u.query().is_none()
+            && u.fragment().is_none()
+            && u.path() == "/events"
+        {
+            return Ok(());
+        }
+        return Err("Недопустимый адрес статистики".into());
+    }
+    if reason == "Проверка AI-треков" {
+        let artist_path = u.path().strip_prefix("/api/artist/").is_some_and(|id| {
+            !id.is_empty() && id.len() <= 20 && id.bytes().all(|b| b.is_ascii_digit())
+        });
+        if u.scheme() == "https"
+            && u.host_str() == Some("slopless.art")
+            && u.port_or_known_default() == Some(443)
+            && u.username().is_empty()
+            && u.password().is_none()
+            && u.query().is_none()
+            && artist_path
+        {
+            return Ok(());
+        }
+        return Err("Недопустимый адрес Slopless".into());
+    }
     let lyrics = reason == "Поиск текста песни"
         && matches!(u.host_str(), Some("genius.com" | "music.163.com"));
     let extra = match reason.as_str() {
