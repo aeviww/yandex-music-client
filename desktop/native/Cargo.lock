@@ -2656,7 +2656,7 @@ dependencies = [
 
 [[package]]
 name = "mashiro"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ab_glyph",
  "base64 0.22.1",
@@ -2667,7 +2667,6 @@ dependencies = [
  "gtk",
  "hex",
  "hmac",
- "hound",
  "image",
  "keyring",
  "lofty",
@@ -2690,7 +2689,6 @@ dependencies = [
  "walkdir",
  "webbrowser",
  "windows-sys 0.61.2",
- "winit",
 ]
 
 [[package]]
