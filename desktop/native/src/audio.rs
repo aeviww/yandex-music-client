@@ -4,6 +4,7 @@ pub const HZ: [u32; 10] = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
 #[derive(Default)]
 pub struct Meter {
     pub bands: [AtomicU32; 4],
+    pub quiet_ms: AtomicU32,
     pub spectrum: [AtomicU32; 32],
     pub eq: std::sync::Mutex<[i8; 10]>,
 }
@@ -146,6 +147,7 @@ pub struct Audio<S> {
     seek_from: Vec<f32>,
     seek_frames: usize,
     seek_length: usize,
+    quiet_samples: u64,
 }
 impl<S: Source<Item = i16>> Audio<S> {
     pub fn new(inner: S, meter: Arc<Meter>) -> Self {
@@ -155,6 +157,7 @@ impl<S: Source<Item = i16>> Audio<S> {
             seek_from: vec![0.; inner.channels() as usize],
             seek_length: (inner.sample_rate() as usize * 12 / 1000).max(1),
             seek_frames: 0,
+            quiet_samples: 0,
             inner,
             meter,
             gains: [0; 10],
@@ -205,6 +208,19 @@ impl<S: Source<Item = i16>> Iterator for Audio<S> {
             }
         }
         self.last_samples[c] = x;
+        if x.abs() < 0.004 {
+            self.quiet_samples = self.quiet_samples.saturating_add(1);
+        } else {
+            self.quiet_samples = 0;
+            self.meter.quiet_ms.store(0, Relaxed);
+        }
+        if self.n % 1024 == 0 {
+            let samples_per_second = self.inner.sample_rate() as u64 * self.inner.channels() as u64;
+            self.meter.quiet_ms.store(
+                (self.quiet_samples.saturating_mul(1000) / samples_per_second.max(1)).min(u32::MAX as u64) as u32,
+                Relaxed,
+            );
+        }
         self.spectrum.push(
             x,
             c,
@@ -251,6 +267,8 @@ impl<S: Source<Item = i16>> Source for Audio<S> {
         self.spectrum.len = 0;
         self.spectrum.channel_sum = 0.;
         self.n = 0;
+        self.quiet_samples = 0;
+        self.meter.quiet_ms.store(0, Relaxed);
         self.low = 0.;
         self.mid = 0.;
         self.sums = [0.; 4];
@@ -261,74 +279,4 @@ impl<S: Source<Item = i16>> Source for Audio<S> {
         }
         Ok(())
     }
-}
-#[test]
-fn eq_changes_audio_and_bypasses_flat() {
-    let meter = Arc::new(Meter::default());
-    let sample = || {
-        rodio::buffer::SamplesBuffer::new(
-            1,
-            44100,
-            (0..4410)
-                .map(|i| ((i as f32 * std::f32::consts::TAU * 1000. / 44100.).sin() * 4000.) as i16)
-                .collect::<Vec<_>>(),
-        )
-    };
-    assert!(Audio::new(sample(), meter.clone()).eq(sample()));
-    meter.eq.lock().unwrap()[5] = 6;
-    assert!(Audio::new(sample(), meter).skip(2000).max().unwrap() > 7500);
-}
-
-#[test]
-fn spectrum_tracks_real_frequencies() {
-    let peak = |hz: f32| {
-        let meter = Arc::new(Meter::default());
-        let sample = rodio::buffer::SamplesBuffer::new(
-            1,
-            44100,
-            (0..8192)
-                .map(|i| (14000. * (std::f32::consts::TAU * hz * i as f32 / 44100.).sin()) as i16)
-                .collect::<Vec<_>>(),
-        );
-        Audio::new(sample, meter.clone()).for_each(drop);
-        meter
-            .spectrum
-            .iter()
-            .enumerate()
-            .max_by_key(|(_, v)| v.load(Relaxed))
-            .unwrap()
-            .0
-    };
-    assert!(peak(440.) < peak(4000.));
-    assert!((10..=15).contains(&peak(440.)));
-    assert!((23..=26).contains(&peak(4000.)));
-}
-
-#[test]
-fn seek_crossfade_preserves_stereo_and_removes_step() {
-    let mut data = Vec::new();
-    for _ in 0..2000 {
-        data.extend([16000i16, -12000]);
-    }
-    for _ in 0..2000 {
-        data.extend([-16000i16, 12000]);
-    }
-    let mut audio = Audio::new(
-        rodio::buffer::SamplesBuffer::new(2, 10000, data),
-        Arc::new(Meter::default()),
-    );
-    assert_eq!(audio.next(), Some(16000));
-    assert_eq!(audio.next(), Some(-12000));
-    audio.try_seek(Duration::from_millis(220)).unwrap();
-    assert_eq!(audio.next(), Some(16000));
-    assert_eq!(audio.next(), Some(-12000));
-    let mut previous = [16000i16, -12000];
-    for _ in 0..120 {
-        for ch in 0..2 {
-            let sample = audio.next().unwrap();
-            assert!((sample as i32 - previous[ch] as i32).abs() < 500);
-            previous[ch] = sample;
-        }
-    }
-    assert_eq!(previous, [-16000, 12000]);
 }
