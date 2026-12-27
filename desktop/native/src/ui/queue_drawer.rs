@@ -22,7 +22,11 @@ impl App {
                             .cover(ui, track.cover_url.as_deref(), size, false)
                             .clicked()
                         {
-                            if let Some(url) = track.cover_url_large.clone().or(track.cover_url) {
+                            if let Some(url) = track
+                                .cover_url_large
+                                .clone()
+                                .or_else(|| track.cover_url.clone())
+                            {
                                 self.open_artwork(&track.title, [url]);
                             }
                         }

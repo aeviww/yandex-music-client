@@ -408,11 +408,13 @@ impl App {
                         a.task(async move { y.playlists(id).await }, move |a, r| {
                             if a.auth_rev == rev {
                                 match r {
-                                    Ok(lists) if a.playlists != lists => {
-                                        a.view.catalog_cache.save_playlist_index(&lists);
-                                        a.playlists = lists;
+                                    Ok(lists) => {
+                                        a.warm_artwork(lists.iter().filter_map(|p| p.cover_url.clone()), 64);
+                                        if a.playlists != lists {
+                                            a.view.catalog_cache.save_playlist_index(&lists);
+                                            a.playlists = lists;
+                                        }
                                     }
-                                    Ok(_) => {}
                                     Err(e) => a.error = e,
                                 }
                             }

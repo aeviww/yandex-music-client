@@ -107,6 +107,36 @@ pub(super) fn clear() {
     }
 }
 
+impl crate::App {
+    pub(super) fn warm_artwork(&self, urls: impl IntoIterator<Item = String>, limit: usize) {
+        let mut seen = std::collections::HashSet::new();
+        let urls: Vec<_> = urls
+            .into_iter()
+            .filter(|url| seen.insert(url.clone()))
+            .take(limit)
+            .collect();
+        if urls.is_empty() {
+            return;
+        }
+        let Some(dir) = cache_dir() else {
+            return;
+        };
+        let api = self.api.clone();
+        tokio::spawn(async move {
+            let missing = tokio::task::spawn_blocking(move || {
+                urls.into_iter()
+                    .filter(|url| !dir.join(file_key(url)).is_file())
+                    .collect::<Vec<_>>()
+            })
+            .await
+            .unwrap_or_default();
+            for url in missing {
+                let _ = load(&api, &url, 320).await;
+            }
+        });
+    }
+}
+
 pub(super) async fn load_large(api: &Yandex, source: &str) -> Result<Artwork, String> {
     if let Some((prefix, size)) = source.rsplit_once('/') {
         if matches!(size, "200x200" | "300x300" | "400x400")

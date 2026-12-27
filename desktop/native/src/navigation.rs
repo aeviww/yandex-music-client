@@ -353,6 +353,7 @@ impl App {
                                 if !has_cached_data || !snapshot.matches(&a.content) {
                                     snapshot.restore(&mut a.content);
                                 }
+                                a.warm_artwork(c.cover.into_iter().chain(c.photos), 12);
                                 a.view.catalog_cache.save_artist(callback_page, snapshot);
                             } else if let Some(key) = cache_key {
                                 a.view.catalog_cache.save_playlist(key, &c.tracks);
