@@ -67,25 +67,18 @@ pub fn scan_folder(path: String) -> Result<Vec<TrackDto>, String> {
     tracks.sort_by_cached_key(|t| t.title.to_lowercase());
     Ok(tracks)
 }
-pub async fn load_cover(api: &Yandex, path: &str) -> Result<ColorImage, String> {
-    if let Some(path) = path.strip_prefix("local:") {
-        let f = Probe::open(path)
-            .and_then(|p| p.read())
-            .map_err(|e| e.to_string())?;
-        let pic = f
-            .primary_tag()
-            .or_else(|| f.first_tag())
-            .and_then(|t| t.pictures().first())
-            .ok_or("Нет обложки")?;
-        decode_art(pic.data())
-    } else {
-        decode_art(&api.download_bytes(path).await?)
-    }
+pub(super) fn embedded_cover(path: &str) -> Result<Vec<u8>, String> {
+    let file = Probe::open(path)
+        .and_then(|p| p.read())
+        .map_err(|error| error.to_string())?;
+    let picture = file
+        .primary_tag()
+        .or_else(|| file.first_tag())
+        .and_then(|tag| tag.pictures().first())
+        .ok_or("Нет обложки")?;
+    Ok(picture.data().to_vec())
 }
-fn decode_art(bytes: &[u8]) -> Result<ColorImage, String> {
-    let img = image::load_from_memory(bytes).map_err(|e| e.to_string())?;
-    Ok(pixels(img.thumbnail(320, 320)))
-}
+
 impl App {
     pub fn scan(&mut self, path: String) {
         self.prefs.folder = path.clone();
@@ -145,7 +138,9 @@ impl App {
         self.task(
             async move {
                 let _permit = limit.acquire().await.map_err(|e| e.to_string())?;
-                load_cover(&api, &path).await
+                crate::image_cache::load(&api, &path, 320)
+                    .await
+                    .map(|artwork| artwork.image)
             },
             move |a, r| {
                 if a.images.contains_key(&key) {

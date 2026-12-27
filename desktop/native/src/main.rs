@@ -8,6 +8,7 @@ use std::{
 };
 use yandex::*;
 mod artwork;
+mod image_cache;
 mod audio;
 mod catalog_cache;
 mod discord;

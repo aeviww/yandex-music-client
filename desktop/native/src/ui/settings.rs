@@ -764,6 +764,7 @@ impl App {
                             self.player.prepared = None;
                             self.player.prefetch = None;
                             self.view.catalog_cache.clear();
+                            crate::image_cache::clear();
                             self.images.clear();
                             self.palettes.clear();
                         }
