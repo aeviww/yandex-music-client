@@ -134,12 +134,26 @@ impl App {
         ui.add_space(5.);
         let reactions = !track.id.starts_with("local:") && ui.available_width() >= 124.;
         let reserve = if reactions { 67. } else { 0. };
+        let badge = self.prefs.censor_badge && self.player.stream_label == "FckCensorData";
+        let spacing = 2.;
+        let height = ui.fonts(|fonts| {
+            let metadata = fonts.row_height(&font(13., true))
+                + fonts.row_height(&font(12., false))
+                + spacing;
+            if badge {
+                metadata + fonts.row_height(&font(9., true)) + spacing
+            } else {
+                metadata
+            }
+        });
         ui.allocate_ui_with_layout(
-            vec2((ui.available_width() - reserve).max(1.), 42.),
+            vec2((ui.available_width() - reserve).max(1.), height),
             Layout::top_down(Align::Min),
             |ui| {
+                ui.spacing_mut().item_spacing.y = spacing;
+                ui.spacing_mut().interact_size.y = 0.;
                 self.links(ui, track, 13., 12.);
-                if self.prefs.censor_badge && self.player.stream_label == "FckCensorData" {
+                if badge {
                     label(ui, "без цензуры", 9., true, accent);
                 }
             },
