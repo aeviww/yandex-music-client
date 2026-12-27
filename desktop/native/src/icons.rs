@@ -33,3 +33,4 @@ pub const CHECK: &str = "\u{e01f}";
 pub const PLUS: &str = "\u{e020}";
 pub const ARROW_LEFT: &str = "\u{e021}";
 pub const CLOCK: &str = "\u{e022}";
+pub const DISCORD: &str = "\u{e023}";
