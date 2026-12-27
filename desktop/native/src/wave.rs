@@ -81,6 +81,10 @@ fn render(w: usize, h: usize, wave: &Wave, colors: Palette) -> ColorImage {
 }
 impl App {
     pub fn backdrop(&mut self, ui: &Ui, r: Rect) {
+        self.backdrop_with_artwork(ui, r, None);
+    }
+
+    pub fn backdrop_with_artwork(&mut self, ui: &Ui, r: Rect, artwork: Option<&str>) {
         if !ui.is_rect_visible(r) {
             return;
         }
@@ -88,7 +92,8 @@ impl App {
         let running = self.playing() && self.prefs.motion;
         let target = self
             .current()
-            .and_then(|t| t.cover_url.as_ref())
+            .and_then(|t| t.cover_url.as_deref())
+            .or(artwork)
             .and_then(|s| self.palettes.get(s))
             .copied()
             .unwrap_or(BASE);

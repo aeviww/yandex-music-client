@@ -1,6 +1,9 @@
+mod appearance;
 mod catalog_pages;
 mod discord_settings;
 mod integrations;
+mod library_search;
+mod loading;
 mod lyrics;
 mod mini;
 mod panels;
@@ -17,13 +20,14 @@ mod theme;
 mod track_list;
 mod wave_home;
 
+pub(crate) use library_search::{LibraryFilters, LibraryIndex};
 pub(crate) use lyrics::LyricsStyle;
 pub use theme::style;
+pub(crate) use theme::ThemePalette;
 
 use super::*;
 use music::{artist, clock};
 use panels::mini_button;
-use player_bar::seek_bar;
 use theme::*;
 
 impl App {
@@ -39,10 +43,22 @@ impl App {
         let capturing_global = self.capture_global_key(ctx);
         #[cfg(not(windows))]
         let capturing_global = false;
-        if self.view.font != self.prefs.app_font || self.view.lyric_font != self.prefs.text.custom {
+        apply_theme(ctx, &self.prefs.theme, self.prefs.custom_palette);
+        if self.view.font != self.prefs.app_font
+            || self.view.lyric_font != self.prefs.text.custom
+            || self.view.app_font_file != self.prefs.app_font_file
+        {
             self.view.font = self.prefs.app_font;
             self.view.lyric_font = self.prefs.text.custom.clone();
-            install_fonts(ctx, self.view.font, &self.view.lyric_font);
+            self.view
+                .app_font_file
+                .clone_from(&self.prefs.app_font_file);
+            install_fonts(
+                ctx,
+                self.view.font,
+                &self.view.app_font_file,
+                &self.view.lyric_font,
+            );
         }
         if self.page != Page::Lyrics || self.view.full_size.is_some() {
             self.view.artwork = Default::default();
@@ -60,12 +76,21 @@ impl App {
             return;
         }
         if self.player.sink.as_ref().is_some_and(|s| s.empty()) {
+            let stream_error = self
+                .player
+                .stream_status
+                .take()
+                .and_then(|state| state.take_error());
             self.player.sink = None;
-            if self.prefs.autoplay && !self.together.guest() {
+            self.player.position_bias = 0;
+            if let Some(error) = stream_error {
+                self.error = error;
+            } else if self.prefs.autoplay && !self.together.guest() {
                 self.next(true)
             }
         }
         if self.playing() {
+            self.preload_next();
             ctx.request_repaint_after(Duration::from_millis(100));
         }
         self.sync_device_queue();
@@ -136,8 +161,20 @@ impl App {
         self.header(ctx);
         self.overlays(ctx);
         CentralPanel::default().frame(panel()).show(ctx, |ui| {
+            let page = self.page.clone();
+            let scroll_revision = if matches!(
+                page,
+                Page::Playlist(..)
+                    | Page::Artist(_)
+                    | Page::ArtistTracks(_)
+                    | Page::ArtistAlbums(_)
+            ) {
+                0
+            } else {
+                self.rev
+            };
             ScrollArea::vertical()
-                .id_salt(("main", self.rev))
+                .id_salt(("main", page, scroll_revision))
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
                     panel()
@@ -147,7 +184,18 @@ impl App {
                             let fade = self.transition(0.18);
                             ui.multiply_opacity(fade);
                             ui.add_space((1. - fade) * 5.);
-                            self.content(ui);
+                            if self.page == Page::Home && ui.available_width() > 1160. {
+                                ui.horizontal_top(|ui| {
+                                    ui.add_space((ui.available_width() - 1160.) / 2.);
+                                    ui.allocate_ui_with_layout(
+                                        vec2(1160., 0.),
+                                        Layout::top_down(Align::Min),
+                                        |ui| self.content(ui),
+                                    );
+                                });
+                            } else {
+                                self.content(ui);
+                            }
                         });
                 });
         });
@@ -159,7 +207,8 @@ impl eframe::App for App {
         self.tray.bind_window(_frame);
         #[cfg(windows)]
         self.sync_keys();
-        self.draw(ctx)
+        self.draw(ctx);
+        self.together_dock(ctx);
     }
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
         self.leave_together();

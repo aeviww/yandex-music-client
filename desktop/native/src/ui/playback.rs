@@ -20,7 +20,7 @@ impl App {
                         let active = *id == self.view.station;
                         let width = ui
                             .painter()
-                            .layout_no_wrap(name.clone(), font(13., active), WHITE)
+                            .layout_no_wrap(name.clone(), font(13., active), ink())
                             .size()
                             .x
                             + 28.;
@@ -29,11 +29,11 @@ impl App {
                             r,
                             16.,
                             if active {
-                                WHITE
+                                ink()
                             } else if res.hovered() {
-                                ACTIVE
+                                surface_hover()
                             } else {
-                                SURFACE
+                                surface()
                             },
                         );
                         ui.painter().text(
@@ -41,7 +41,7 @@ impl App {
                             Align2::CENTER_CENTER,
                             name,
                             font(13., active),
-                            if active { Color32::BLACK } else { DIM },
+                            if active { Color32::BLACK } else { ink_dim() },
                         );
                         if res.on_hover_cursor(CursorIcon::PointingHand).clicked() {
                             selected = Some(id.clone())
@@ -85,7 +85,7 @@ impl App {
             let track = self.content.tracks[i].clone();
             let active = self.current().is_some_and(|t| t.id == track.id);
             if active || res.hovered() {
-                ui.painter().rect_filled(r, 9., SURFACE);
+                ui.painter().rect_filled(r, 9., surface());
             }
             if let Some(id) = track.cover_url.as_deref().and_then(|s| self.art(s)) {
                 Image::new((id, Vec2::splat(32.)))
@@ -104,26 +104,26 @@ impl App {
                 Align2::LEFT_CENTER,
                 &track.title,
                 font(13., true),
-                if active { self.accent() } else { WHITE },
+                if active { self.accent() } else { ink() },
             );
             p.text(
                 r.left_center() + vec2(52., 8.),
                 Align2::LEFT_CENTER,
                 artist(&track),
                 font(12., false),
-                DIM,
+                ink_dim(),
             );
             ui.painter().text(
                 r.right_center() - vec2(8., 0.),
                 Align2::RIGHT_CENTER,
                 clock(track.duration_ms.unwrap_or_default()),
                 font(11., false),
-                DIM,
+                ink_dim(),
             );
             let text_click = res
                 .interact_pointer_pos()
                 .filter(|p| p.x >= r.left() + 52. && p.x < r.right() - 52.);
-            if res.on_hover_cursor(CursorIcon::PointingHand).clicked() {
+            if res.clicked() {
                 if let Some(p) = text_click {
                     if self.route_text(&track, p.y < r.center().y) {
                         return;
@@ -134,6 +134,9 @@ impl App {
                 } else {
                     self.start(i)
                 }
+            }
+            if self.track_menu(res.on_hover_cursor(CursorIcon::PointingHand), &track, None) {
+                return;
             }
         }
     }

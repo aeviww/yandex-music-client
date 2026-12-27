@@ -1,6 +1,15 @@
 use super::*;
 
 impl App {
+    pub(super) fn open_station(&mut self, id: String, name: &str) {
+        if !self.view.stations.iter().any(|(station, _)| station == &id) {
+            self.view.stations.push((id.clone(), name.into()));
+        }
+        self.view.station = id;
+        self.open(Page::Wave, "Моя волна");
+        self.auto_wave = true;
+    }
+
     pub(super) fn wave_options(&mut self, ui: &mut Ui) {
         let accent = self.accent();
         let Some(info) = self.content.station.as_mut() else {
@@ -17,7 +26,7 @@ impl App {
                 continue;
             }
             ui.add_space(8.);
-            label(ui, title, 12., false, DIM);
+            label(ui, title, 12., false, ink_dim());
             ui.add_space(3.);
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing = vec2(6., 6.);
@@ -25,7 +34,7 @@ impl App {
                     let selected = choice.as_ref() == Some(&option.value);
                     let width = ui
                         .painter()
-                        .layout_no_wrap(option.name.clone(), font(12., false), WHITE)
+                        .layout_no_wrap(option.name.clone(), font(12., false), ink())
                         .size()
                         .x
                         + 16.;
@@ -35,11 +44,11 @@ impl App {
                         width,
                         30.,
                         if selected {
-                            blend(SURFACE, accent, 0.13)
+                            blend(surface(), accent, 0.13)
                         } else {
-                            SURFACE
+                            surface()
                         },
-                        if selected { accent } else { DIM },
+                        if selected { accent } else { ink_dim() },
                         12.,
                     );
                     if resp.clicked() {
@@ -80,19 +89,17 @@ impl App {
         }
     }
     pub(super) fn wave(&mut self, ui: &mut Ui) {
-        let home = self.page == Page::Home;
-        let (r, _) = ui.allocate_exact_size(
-            vec2(
-                ui.available_width(),
-                if home {
-                    (ui.ctx().screen_rect().height() * 0.19).clamp(120., 184.)
-                } else {
-                    (ui.ctx().screen_rect().height() * 0.36).clamp(220., 370.)
-                },
-            ),
-            Sense::hover(),
-        );
-        self.backdrop(ui, r);
+        let height = (ui.ctx().screen_rect().height() * 0.36).clamp(220., 370.);
+        self.wave_panel(ui, height, false, None);
+    }
+
+    pub(super) fn home_wave(&mut self, ui: &mut Ui, height: f32, artwork: Option<&str>) {
+        self.wave_panel(ui, height, true, artwork);
+    }
+
+    fn wave_panel(&mut self, ui: &mut Ui, height: f32, home: bool, artwork: Option<&str>) {
+        let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
+        self.backdrop_with_artwork(ui, r, artwork);
         let name = if home {
             "Моя волна"
         } else {
@@ -102,7 +109,7 @@ impl App {
         let size = if home { 24. } else { 32. };
         let text_width = ui
             .painter()
-            .layout_no_wrap(name.to_owned(), font(size, true), WHITE)
+            .layout_no_wrap(name.to_owned(), font(size, true), ink())
             .size()
             .x;
         let action = Rect::from_center_size(center, vec2((text_width + 54.).min(r.width()), 54.));
@@ -124,14 +131,18 @@ impl App {
             format!(
                 "{} {}",
                 if self.playing() && self.player.wave.is_some() {
-                    PAUSE_FILL
+                    if home {
+                        WAVE_SINE
+                    } else {
+                        PAUSE_FILL
+                    }
                 } else {
                     PLAY_FILL
                 },
                 name
             ),
             font(size * scale, true),
-            WHITE,
+            ink(),
         );
         if !home && self.player.wave.is_some() {
             if let Some(track) = self.current().cloned() {
@@ -155,11 +166,11 @@ impl App {
                             ui,
                             if liked { HEART_FILL } else { HEART },
                             "Мне нравится",
-                            if liked { self.accent() } else { DIM },
+                            if liked { self.accent() } else { ink_dim() },
                         ) {
                             self.rate(track.id, false);
                         }
-                        if icon(ui, SKIP_FORWARD_FILL, "Следующий трек", DIM) {
+                        if icon(ui, SKIP_FORWARD_FILL, "Следующий трек", ink_dim()) {
                             self.next(false);
                         }
                     },
@@ -174,8 +185,15 @@ impl App {
                     self.start(0)
                 }
             } else {
-                self.open(Page::Wave, "Моя волна");
-                self.auto_wave = true
+                if self.player.wave.is_some() {
+                    self.view.station = self.player.station.clone();
+                    self.open(Page::Wave, "Моя волна");
+                    if !self.playing() {
+                        self.toggle();
+                    }
+                } else {
+                    self.open_station("user:onyourwave".into(), "Моя волна");
+                }
             }
         }
     }

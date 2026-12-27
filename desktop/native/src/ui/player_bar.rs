@@ -3,7 +3,7 @@ use super::*;
 fn bar(ui: &mut Ui, w: f32, value: f32, c: Color32) -> Option<f32> {
     bar_impl(ui, w, value, c, false)
 }
-pub(super) fn seek_bar(ui: &mut Ui, w: f32, value: f32, c: Color32) -> Option<f32> {
+fn seek_bar(ui: &mut Ui, w: f32, value: f32, c: Color32) -> Option<f32> {
     bar_impl(ui, w, value, c, true)
 }
 fn bar_impl(ui: &mut Ui, w: f32, value: f32, c: Color32, seek: bool) -> Option<f32> {
@@ -97,19 +97,13 @@ impl App {
                             Label::new(
                                 RichText::new(clock(position))
                                     .font(font(11., false))
-                                    .color(MUTED),
+                                    .color(ink_muted()),
                             )
                             .truncate(),
                         );
                         let width = (ui.available_width() - 32.).max(1.);
-                        if let Some(value) =
-                            seek_bar(ui, width, position as f32 / duration.max(1) as f32, accent)
-                        {
-                            if duration > 0 {
-                                self.seek_to((value * duration as f32) as i64);
-                            }
-                        }
-                        label(ui, clock(duration), 11., false, MUTED);
+                        self.transport_seek(ui, width, position, duration);
+                        label(ui, clock(duration), 11., false, ink_muted());
                     },
                 );
                 ui.scope_builder(
@@ -127,15 +121,15 @@ impl App {
     fn player_track(&mut self, ui: &mut Ui, track: Option<&TrackDto>, accent: Color32) {
         let Some(track) = track else {
             self.cover(ui, None, 48., false);
-            label(ui, "Ничего не играет", 13., false, DIM);
+            label(ui, "Ничего не играет", 13., false, ink_dim());
             return;
         };
         let cover = self.cover(ui, track.cover_url.as_deref(), 48., false);
         if cover.clicked() {
             self.fullscreen();
         }
-        if self.prefs.censor && media::censor_available(&track.id) {
-            cover.context_menu(|ui| self.censor_menu(ui, track));
+        if self.track_menu(cover, track, None) {
+            return;
         }
         ui.add_space(5.);
         let reactions = !track.id.starts_with("local:") && ui.available_width() >= 124.;
@@ -156,11 +150,11 @@ impl App {
                 ui,
                 if liked { HEART_FILL } else { HEART },
                 "Мне нравится",
-                if liked { accent } else { DIM },
+                if liked { accent } else { ink_dim() },
             ) {
                 self.rate(track.id.clone(), false);
             }
-            if icon(ui, THUMBS_DOWN, "Не нравится", DIM) {
+            if icon(ui, THUMBS_DOWN, "Не нравится", ink_dim()) {
                 self.rate(track.id.clone(), true);
             }
         }
@@ -172,36 +166,19 @@ impl App {
             ui,
             SHUFFLE,
             "Перемешать",
-            if self.player.shuffle { accent } else { MUTED },
+            if self.player.shuffle {
+                accent
+            } else {
+                ink_muted()
+            },
         ) {
             self.player.shuffle ^= true;
         }
-        if icon(ui, SKIP_BACK_FILL, "Предыдущий трек", DIM) {
+        if icon(ui, SKIP_BACK_FILL, "Предыдущий трек", ink_dim()) {
             self.play(self.player.index.saturating_sub(1));
         }
-        let symbol = if self.player.loading {
-            DOTS_THREE
-        } else if self.playing() {
-            PAUSE_FILL
-        } else {
-            PLAY_FILL
-        };
-        let label = if self.playing() {
-            "Пауза"
-        } else {
-            "Воспроизвести"
-        };
-        let glyph = if accent == Color32::from_rgb(255, 40, 133) {
-            WHITE
-        } else {
-            accent_text(accent)
-        };
-        let play = btn(ui, symbol, 32., 32., accent, glyph, 18.).on_hover_text(label);
-        play.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, label));
-        if play.clicked() {
-            self.toggle();
-        }
-        if icon(ui, SKIP_FORWARD_FILL, "Следующий трек", DIM) {
+        self.transport_play(ui, accent, 32.);
+        if icon(ui, SKIP_FORWARD_FILL, "Следующий трек", ink_dim()) {
             self.next(false);
         }
         if icon(
@@ -215,10 +192,93 @@ impl App {
             if self.player.repeat > 0 {
                 accent
             } else {
-                MUTED
+                ink_muted()
             },
         ) {
             self.player.repeat = (self.player.repeat + 1) % 3;
+        }
+    }
+
+    pub(super) fn transport_play(&mut self, ui: &mut Ui, accent: Color32, size: f32) {
+        let loading = self.track_loading();
+        let symbol = if loading {
+            ""
+        } else if self.playing() {
+            PAUSE_FILL
+        } else {
+            PLAY_FILL
+        };
+        let title = if self.player.loading {
+            "Загрузка трека"
+        } else if loading {
+            "Буферизация"
+        } else if self.playing() {
+            "Пауза"
+        } else {
+            "Воспроизвести"
+        };
+        let glyph = accent_text(accent);
+        let play = btn(ui, symbol, size, size, accent, glyph, 16.).on_hover_text(title);
+        play.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, title));
+        if loading {
+            self.paint_loading_arc(ui, play.rect.center(), size * 0.235, glyph);
+        }
+        if play.clicked() {
+            self.toggle();
+        }
+    }
+
+    pub(super) fn paint_loading_arc(&self, ui: &Ui, center: Pos2, radius: f32, glyph: Color32) {
+        let time = if self.prefs.motion {
+            ui.ctx().request_repaint_after(Duration::from_millis(16));
+            ui.input(|input| input.time) as f32
+        } else {
+            0.
+        };
+        ui.painter().circle_stroke(
+            center,
+            radius,
+            Stroke::new(1.7_f32, glyph.gamma_multiply(0.23)),
+        );
+        let tau = std::f32::consts::TAU;
+        let start = time * tau * 0.85;
+        let sweep = tau * (0.25 + 0.22 * (1. + (time * tau * 0.62).sin()));
+        let points = (0..=24)
+            .map(|step| {
+                let angle = start + step as f32 / 24. * sweep;
+                let (y, x) = angle.sin_cos();
+                center + vec2(x, y) * radius
+            })
+            .collect();
+        ui.painter()
+            .add(egui::Shape::line(points, Stroke::new(1.8_f32, glyph)));
+    }
+
+    pub(super) fn transport_seek(&mut self, ui: &mut Ui, width: f32, position: i64, duration: i64) {
+        let accent = self.accent();
+        if self.player.loading {
+            let (rect, _) = ui.allocate_exact_size(vec2(width.max(1.), 16.), Sense::hover());
+            let rail = Rect::from_center_size(rect.center(), vec2(rect.width(), 4.));
+            ui.painter().rect_filled(rail, 2., divider());
+            let phase = if self.prefs.motion {
+                ui.input(|input| input.time).rem_euclid(1.15) as f32 / 1.15
+            } else {
+                0.5
+            };
+            let segment = rail.width() * 0.24;
+            let left = rail.left() + phase * (rail.width() + segment) - segment;
+            let progress =
+                Rect::from_min_size(pos2(left, rail.top()), vec2(segment, rail.height()))
+                    .intersect(rail);
+            if progress.is_positive() {
+                ui.painter().rect_filled(progress, 2., accent);
+            }
+        } else if let Some(value) =
+            seek_bar(ui, width, position as f32 / duration.max(1) as f32, accent)
+        {
+            if duration > 0 {
+                self.seek_to((value * duration as f32) as i64);
+            }
         }
     }
 
@@ -253,7 +313,7 @@ impl App {
                 SPEAKER_HIGH
             },
             "Звук",
-            MUTED,
+            ink_muted(),
         ) {
             self.player.muted ^= true;
             self.volume();
@@ -263,7 +323,11 @@ impl App {
                 ui,
                 QUEUE,
                 "Очередь",
-                if self.view.drawer { accent } else { MUTED },
+                if self.view.drawer {
+                    accent
+                } else {
+                    ink_muted()
+                },
             )
         {
             self.view.drawer ^= true;
@@ -276,7 +340,7 @@ impl App {
         }
         if width >= 142.
             && track.is_some_and(|track| !track.id.starts_with("local:"))
-            && icon(ui, MICROPHONE_STAGE, "Текст песни", MUTED)
+            && icon(ui, MICROPHONE_STAGE, "Текст песни", ink_muted())
         {
             self.open(Page::Lyrics, "Текст песни");
         }
@@ -300,10 +364,20 @@ impl App {
         if !playing && !visible {
             return;
         }
-        let step = (r.width() / 64.).max(4.);
-        for i in 0..64 {
-            let band = (i.min(63 - i)).min(self.view.spectrum.len() - 1);
-            let height = self.view.spectrum[band].sqrt() * (r.height() * 0.62);
+        let bass = self.view.spectrum[2..8].iter().copied().fold(0., f32::max);
+        let bars = ((r.width() / 8.).round() as usize).clamp(16, 64);
+        let step = r.width() / bars as f32;
+        for i in 0..bars {
+            let distance = ((i as f32 + 0.5) / bars as f32 * 2. - 1.).abs();
+            let band = distance * (self.view.spectrum.len() - 1) as f32;
+            let lower = band.floor() as usize;
+            let upper = (lower + 1).min(self.view.spectrum.len() - 1);
+            let amplitude = egui::lerp(
+                self.view.spectrum[lower]..=self.view.spectrum[upper],
+                band.fract(),
+            );
+            let center_bass = bass * (1. - distance * 3.5).clamp(0., 1.);
+            let height = amplitude.max(center_bass).sqrt() * (r.height() * 0.66);
             if height > 0.5 {
                 let x = r.left() + i as f32 * step;
                 ui.painter().rect_filled(

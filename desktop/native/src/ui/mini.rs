@@ -57,9 +57,9 @@ impl App {
                                 },
                                 13.,
                                 true,
-                                WHITE,
+                                ink(),
                             );
-                            label(ui, artist(&track), 11.5, false, DIM);
+                            label(ui, artist(&track), 11.5, false, ink_dim());
                         },
                     );
                     let drag = ui.interact(
@@ -70,11 +70,12 @@ impl App {
                     if drag.drag_started() {
                         ctx.send_viewport_cmd(ViewportCommand::StartDrag)
                     }
-                    if drag.double_clicked() || icon(ui, SQUARE, "Вернуться в плеер", DIM)
+                    if drag.double_clicked()
+                        || icon(ui, ARROWS_OUT_SIMPLE, "Вернуться в плеер", ink_dim())
                     {
                         self.switch_mini(ctx)
                     }
-                    if icon(ui, X, "Закрыть", DIM) {
+                    if icon(ui, X, "Закрыть", ink_dim()) {
                         ctx.send_viewport_cmd(ViewportCommand::Close)
                     }
                 });
@@ -82,16 +83,9 @@ impl App {
                 let duration = track.duration_ms.unwrap_or_default();
                 let pos = self.pos();
                 ui.horizontal(|ui| {
-                    label(ui, clock(pos), 11., false, DIM);
-                    if let Some(f) = seek_bar(
-                        ui,
-                        ui.available_width() - 45.,
-                        pos as f32 / duration.max(1) as f32,
-                        color,
-                    ) {
-                        self.seek_to((duration as f32 * f) as i64);
-                    }
-                    label(ui, clock(duration), 11., false, DIM);
+                    label(ui, clock(pos), 11., false, ink_dim());
+                    self.transport_seek(ui, ui.available_width() - 45., pos, duration);
+                    label(ui, clock(duration), 11., false, ink_dim());
                 });
                 ui.add_space(7.);
                 ui.horizontal(|ui| {
@@ -100,38 +94,22 @@ impl App {
                         ui,
                         SHUFFLE,
                         "Перемешать",
-                        if self.player.shuffle { color } else { DIM },
+                        if self.player.shuffle { color } else { ink_dim() },
                     ) {
                         self.player.shuffle ^= true
                     }
-                    if icon(ui, SKIP_BACK_FILL, "Назад", WHITE) {
+                    if icon(ui, SKIP_BACK_FILL, "Назад", ink()) {
                         self.play(self.player.index.saturating_sub(1))
                     }
-                    if btn(
-                        ui,
-                        if self.playing() {
-                            PAUSE_FILL
-                        } else {
-                            PLAY_FILL
-                        },
-                        36.,
-                        36.,
-                        color,
-                        Color32::BLACK,
-                        18.,
-                    )
-                    .clicked()
-                    {
-                        self.toggle()
-                    }
-                    if icon(ui, SKIP_FORWARD_FILL, "Далее", WHITE) {
+                    self.transport_play(ui, color, 36.);
+                    if icon(ui, SKIP_FORWARD_FILL, "Далее", ink()) {
                         self.next(false)
                     }
                     if icon(
                         ui,
                         REPEAT,
                         "Повтор",
-                        if self.player.repeat > 0 { color } else { DIM },
+                        if self.player.repeat > 0 { color } else { ink_dim() },
                     ) {
                         self.player.repeat = (self.player.repeat + 1) % 3
                     }
@@ -143,7 +121,7 @@ impl App {
                             SPEAKER_HIGH
                         },
                         "Звук",
-                        DIM,
+                        ink_dim(),
                     ) {
                         self.player.muted ^= true;
                         self.volume()
@@ -151,15 +129,36 @@ impl App {
                 });
             });
     }
-    pub(super) fn resume_card(&mut self, ui: &mut Ui) {
-        let Some(t) = self.current().cloned() else {
-            self.wave(ui);
+    pub(super) fn resume_card(&mut self, ui: &mut Ui, fallback: Option<&Play>, height: f32) {
+        let current = self.current().cloned();
+        let fallback = fallback.filter(|_| current.is_none());
+        let Some(t) = current.or_else(|| {
+            fallback.map(|p| TrackDto {
+                id: p.id.clone(),
+                title: p.title.clone(),
+                artists: vec![ArtistDto {
+                    id: p.artist_id.clone(),
+                    name: p.by.clone(),
+                    cover_url: None,
+                }],
+                album_id: p.album_id.clone(),
+                cover_url: p.cover.clone(),
+                ..Default::default()
+            })
+        }) else {
             return;
         };
+        let resume = |app: &mut App| {
+            if let Some(play) = fallback {
+                app.play_recent(play);
+            } else {
+                app.toggle();
+            }
+        };
         let width = ui.available_width();
-        let size = ((ui.ctx().screen_rect().height() * 0.19).min(width * 0.39)).clamp(54., 152.);
+        let size = (width * 0.40).min(height).clamp(44., 142.);
         ui.allocate_ui_with_layout(
-            vec2(width, size),
+            vec2(width, height),
             Layout::left_to_right(Align::Center),
             |ui| {
                 let cover = self.cover(ui, t.cover_url.as_deref(), size, false);
@@ -183,37 +182,47 @@ impl App {
                     Align2::CENTER_CENTER,
                     symbol,
                     font(30., false),
-                    WHITE.gamma_multiply(fade),
+                    ink().gamma_multiply(fade),
                 );
                 if cover.clicked() {
-                    self.toggle()
+                    resume(self)
                 }
-                ui.add_space(6.);
+                ui.add_space(10.);
                 ui.allocate_ui_with_layout(
-                    vec2((width - size - 16.).max(78.), 98.),
+                    vec2((width - size - 16.).max(1.), 86.),
                     Layout::top_down(Align::Min),
                     |ui| {
-                        self.links(ui, &t, 20., 13.);
+                        self.links(ui, &t, 21., 13.);
                         ui.add_space(10.);
-                        if btn(
-                            ui,
-                            &format!(
-                                "{symbol}  {}",
-                                if self.playing() {
-                                    "Пауза"
-                                } else {
-                                    "Продолжить"
-                                }
-                            ),
-                            if self.playing() { 90. } else { 124. },
-                            32.,
-                            WHITE,
+                        let text = if self.playing() {
+                            "Пауза"
+                        } else {
+                            "Продолжить"
+                        };
+                        let title = format!("{symbol}  {text}");
+                        let width = f32::min(
+                            if self.playing() { 84. } else { 120. },
+                            ui.available_width(),
+                        );
+                        let (rect, response) =
+                            ui.allocate_exact_size(vec2(width, 32.), Sense::click());
+                        let fill = if response.hovered() || response.has_focus() {
+                            Color32::from_gray(224)
+                        } else {
+                            ink()
+                        };
+                        ui.painter().rect_filled(rect, 16., fill);
+                        ui.painter().text(
+                            rect.center(),
+                            Align2::CENTER_CENTER,
+                            title,
+                            font(12., true),
                             Color32::BLACK,
-                            12.,
-                        )
-                        .clicked()
-                        {
-                            self.toggle()
+                        );
+                        response
+                            .widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, text));
+                        if response.on_hover_cursor(CursorIcon::PointingHand).clicked() {
+                            resume(self)
                         }
                     },
                 );

@@ -6,7 +6,7 @@ pub(super) fn device_queues_popup_id() -> Id {
 
 impl App {
     pub(super) fn device_queue_menu(&mut self, ui: &mut Ui) {
-        let button = btn(ui, QUEUE, 34., 34., SURFACE, WHITE, 17.);
+        let button = btn(ui, QUEUE, 34., 34., surface(), ink(), 17.);
         button.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, "Очереди устройств"));
         let id = device_queues_popup_id();
         let button = button.on_hover_text("Очереди устройств");
@@ -26,7 +26,7 @@ impl App {
                 let state = &self.view.queues;
                 let mut refresh = false;
                 ui.horizontal(|ui| {
-                    label(ui, "Очереди устройств", 14., true, WHITE);
+                    label(ui, "Очереди устройств", 14., true, ink());
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         refresh = ui
                             .add_enabled(!state.loading, Button::new("Обновить"))
@@ -35,7 +35,7 @@ impl App {
                 });
                 line(ui);
                 if state.loading {
-                    ui.label(RichText::new("Загрузка…").color(DIM));
+                    ui.label(RichText::new("Загрузка…").color(ink_dim()));
                 }
                 if let Some(error) = &state.error {
                     ui.add(Label::new(RichText::new(error).color(Color32::LIGHT_RED)).wrap());
@@ -43,7 +43,7 @@ impl App {
                 let mut select = None;
                 if let Some(queues) = &state.list {
                     if queues.is_empty() && !state.loading && state.error.is_none() {
-                        ui.label(RichText::new("Нет сохранённых очередей").color(DIM));
+                        ui.label(RichText::new("Нет сохранённых очередей").color(ink_dim()));
                     }
                     ScrollArea::vertical().max_height(240.).show(ui, |ui| {
                         for (index, queue) in queues.iter().enumerate() {

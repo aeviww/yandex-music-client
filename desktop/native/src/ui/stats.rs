@@ -70,6 +70,7 @@ impl App {
             return;
         }
         stats.push(Play {
+            album_id: t.album_id.clone(),
             at,
             artist_id: t.artists.first().map(|a| a.id.clone()).unwrap_or_default(),
             by: artist(&t),
@@ -112,7 +113,7 @@ impl App {
         let period = ["Неделя", "Месяц", "Год"][idx];
         let today = Local::now().date_naive();
         ui.horizontal(|ui| {
-            label(ui, "Статистика", 28., true, WHITE);
+            label(ui, "Статистика", 28., true, ink());
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if pill(ui, "Очистить", false) {
                     self.view.clear = true
@@ -132,7 +133,7 @@ impl App {
             ),
             13.,
             false,
-            DIM,
+            ink_dim(),
         );
         ui.add_space(15.);
         ui.horizontal(|ui| {
@@ -143,7 +144,7 @@ impl App {
                         Label::new(
                             RichText::new(*title)
                                 .font(font(14., self.tab == i))
-                                .color(if self.tab == i { WHITE } else { DIM }),
+                                .color(if self.tab == i { ink() } else { ink_dim() }),
                         )
                         .sense(Sense::click()),
                     )
@@ -176,7 +177,7 @@ impl App {
                 )
                 .show(ui.ctx(), |ui| {
                     ui.set_width(360.);
-                    label(ui, "Очистить статистику?", 20., true, WHITE);
+                    label(ui, "Очистить статистику?", 20., true, ink());
                     ui.add_space(10.);
                     ui.label("Будет удалена вся история на этом компьютере.");
                     ui.horizontal(|ui| {
@@ -224,11 +225,11 @@ impl App {
                         heading(ui, "Ранние запуски без данных о времени прослушивания");
                         old = true
                     }
-                    label(ui, format!("{t}   ·   {by}"), 13., false, DIM);
+                    label(ui, format!("{t}   ·   {by}"), 13., false, ink_dim());
                 }
             }
             if previous.is_none() && !old {
-                label(ui, "За этот период прослушиваний нет", 14., false, DIM)
+                label(ui, "За этот период прослушиваний нет", 14., false, ink_dim())
             }
             return;
         }
@@ -265,14 +266,14 @@ impl App {
                     if i > 0 {
                         let p = ui.next_widget_position();
                         ui.painter()
-                            .line_segment([p, p + vec2(0., 91.)], (1., LINE));
+                            .line_segment([p, p + vec2(0., 91.)], (1., divider()));
                     }
                     panel()
                         .inner_margin(Margin::symmetric(14, 12))
                         .show(ui, |ui| {
-                            label(ui, *name, 11., true, DIM);
-                            label(ui, value, 22., true, WHITE);
-                            label(ui, sub, 11., false, DIM);
+                            label(ui, *name, 11., true, ink_dim());
+                            label(ui, value, 22., true, ink());
+                            label(ui, sub, 11., false, ink_dim());
                         });
                 }
             });
@@ -280,14 +281,14 @@ impl App {
         }
         ui.add_space(17.);
         ui.horizontal(|ui| {
-            label(ui, "Минуты по дням", 16., true, WHITE);
+            label(ui, "Минуты по дням", 16., true, ink());
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 label(
                     ui,
                     format!("{:.0} мин за период", total / 60.),
                     12.,
                     false,
-                    DIM,
+                    ink_dim(),
                 )
             });
         });
@@ -300,13 +301,13 @@ impl App {
         let painter = ui.painter();
         for i in 0..3 {
             let y = chart.bottom() - i as f32 * chart.height() / 2.;
-            painter.line_segment([pos2(chart.left(), y), pos2(chart.right(), y)], (1., LINE));
+            painter.line_segment([pos2(chart.left(), y), pos2(chart.right(), y)], (1., divider()));
             painter.text(
                 pos2(area.left(), y),
                 Align2::LEFT_CENTER,
                 format!("{:.0}", peak * i as f32 / 2.),
                 font(11., false),
-                DIM,
+                ink_dim(),
             );
         }
         let mut mesh = Mesh::default();
@@ -329,7 +330,7 @@ impl App {
                     Align2::CENTER_CENTER,
                     (s.first + chrono::Duration::days(i as i64)).format("%d.%m"),
                     font(11., false),
-                    DIM,
+                    ink_dim(),
                 );
             }
         }
@@ -351,7 +352,7 @@ impl App {
                 let ui = &mut cols[k];
                 let sort = &mut self.view.sort[k];
                 ui.horizontal_wrapped(|ui| {
-                    label(ui, ["Топ треков", "Топ исполнителей"][k], 16., true, WHITE);
+                    label(ui, ["Топ треков", "Топ исполнителей"][k], 16., true, ink());
                     for (value, title) in [(false, "По времени"), (true, "По прослушиваниям")]
                     {
                         if pill(ui, title, *sort == value) {
@@ -406,14 +407,14 @@ impl App {
         let left = r.left();
         let artist = rank.as_ref().is_some_and(|v| v.0 == 1);
         if res.hovered() {
-            ui.painter().rect_filled(r, 8., SURFACE);
+            ui.painter().rect_filled(r, 8., surface());
         }
         ui.painter().text(
             pos2(left + 5., y),
             Align2::LEFT_CENTER,
             num,
             font(12., false),
-            DIM,
+            ink_dim(),
         );
         let x = left + if rank.is_some() { 32. } else { 55. };
         if let Some(tex) = e.cover.as_deref().and_then(|v| self.art(v)) {
@@ -429,7 +430,7 @@ impl App {
             Align2::LEFT_CENTER,
             if artist { &e.by } else { &e.title },
             font(13., true),
-            WHITE,
+            ink(),
         );
         if !artist {
             p.text(
@@ -437,7 +438,7 @@ impl App {
                 Align2::LEFT_CENTER,
                 &e.by,
                 font(12., false),
-                DIM,
+                ink_dim(),
             );
         }
         let value = if let Some((_, txt, f)) = rank {
@@ -459,7 +460,7 @@ impl App {
             Align2::RIGHT_CENTER,
             value,
             font(12., false),
-            DIM,
+            ink_dim(),
         );
         let point = res.interact_pointer_pos();
         if res.on_hover_cursor(CursorIcon::PointingHand).clicked() {
@@ -471,6 +472,7 @@ impl App {
                     name: e.by,
                     cover_url: None,
                 }],
+                album_id: e.album_id,
                 cover_url: e.cover,
                 available: true,
                 ..Default::default()

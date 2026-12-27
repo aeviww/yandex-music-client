@@ -1,19 +1,8 @@
 use super::*;
 pub(super) fn mini_button(ui: &mut Ui) -> bool {
-    let (rect, r) = ui.allocate_exact_size(Vec2::splat(30.), Sense::click());
-    let c = if r.hovered() { WHITE } else { DIM };
-    let frame = Rect::from_center_size(rect.center(), vec2(19., 14.));
-    ui.painter()
-        .rect_stroke(frame, 3., Stroke::new(1.5_f32, c), StrokeKind::Inside);
-    ui.painter().rect_filled(
-        Rect::from_min_size(frame.max - vec2(10., 8.), vec2(7., 5.)),
-        1.,
-        c,
-    );
-    r.on_hover_cursor(CursorIcon::PointingHand)
-        .on_hover_text("Мини-плеер")
-        .clicked()
+    icon(ui, PICTURE_IN_PICTURE, "Мини-плеер", ink_dim())
 }
+
 impl App {
     pub(super) fn fullscreen(&mut self) {
         if self.current().is_none() {
@@ -32,10 +21,13 @@ impl App {
             return false;
         }
         if title {
-            if self.page != Page::Track(t.id.clone()) {
-                self.open(Page::Track(t.id.clone()), &t.title);
+            let Some(id) = t.album_id.as_ref().filter(|id| !id.is_empty()) else {
+                return false;
+            };
+            let page = Page::Album(id.clone());
+            if self.page != page {
+                self.open(page, t.album_title.as_deref().unwrap_or("Релиз"));
                 self.content.cover = t.cover_url_large.clone().or(t.cover_url.clone());
-                self.content.tracks = vec![t.clone()];
             }
         } else if let Some(ar) = t.artists.first() {
             self.open(Page::Artist(ar.id.clone()), &ar.name)
@@ -60,7 +52,7 @@ impl App {
             }
             r.clicked()
         };
-        if link(ui, &t.title, title_size, true, WHITE) {
+        if link(ui, &t.title, title_size, true, ink()) {
             self.route_text(t, true);
         }
         let centered = ui.layout().horizontal_align() == Align::Center;
@@ -69,7 +61,7 @@ impl App {
             if centered {
                 let measure = |text: &str| {
                     ui.painter()
-                        .layout_no_wrap(text.to_owned(), font(by_size, false), DIM)
+                        .layout_no_wrap(text.to_owned(), font(by_size, false), ink_dim())
                         .size()
                         .x
                 };
@@ -82,9 +74,9 @@ impl App {
                     break;
                 }
                 if i > 0 {
-                    label(ui, ", ", by_size, false, DIM);
+                    label(ui, ", ", by_size, false, ink_dim());
                 }
-                if link(ui, &ar.name, by_size, false, DIM) && !ar.id.is_empty() {
+                if link(ui, &ar.name, by_size, false, ink_dim()) && !ar.id.is_empty() {
                     self.open(Page::Artist(ar.id.clone()), &ar.name);
                     self.view.drawer = false;
                 }
@@ -99,7 +91,7 @@ impl App {
             _ => "Высокое",
         };
         let (rect, response) = ui.allocate_exact_size(vec2(30., 30.), Sense::click());
-        let c = if response.hovered() { WHITE } else { DIM };
+        let c = if response.hovered() { ink() } else { ink_dim() };
         let center = rect.center();
         for (x, width) in [(-7., 1.5), (-3.5, 1.), (0., 2.4), (4., 1.), (7., 1.5)] {
             ui.painter().rect_filled(
@@ -140,11 +132,11 @@ impl App {
                         172.,
                         34.,
                         if selected {
-                            ACTIVE
+                            surface_hover()
                         } else {
                             Color32::TRANSPARENT
                         },
-                        WHITE,
+                        ink(),
                         13.,
                     );
                     ui.painter().text(
@@ -152,7 +144,7 @@ impl App {
                         Align2::LEFT_CENTER,
                         title,
                         font(13., false),
-                        WHITE,
+                        ink(),
                     );
                     if selected {
                         ui.painter().text(
@@ -260,16 +252,16 @@ impl App {
                 .frame(panel().inner_margin(14))
                 .show(ctx, |ui| {
                     ui.horizontal(|ui| {
-                        label(ui, "Очередь", 19., true, WHITE);
+                        label(ui, "Очередь", 19., true, ink());
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if icon(ui, X, "Закрыть", DIM) {
+                            if icon(ui, X, "Закрыть", ink_dim()) {
                                 self.view.drawer = false;
                             }
                         });
                     });
                     line(ui);
                     if self.player.queue.is_empty() {
-                        label(ui, "Очередь пуста", 13., false, DIM);
+                        label(ui, "Очередь пуста", 13., false, ink_dim());
                     }
                     ScrollArea::vertical().id_salt("queue-list").show_rows(
                         ui,
@@ -300,7 +292,7 @@ impl App {
                                             PLAY_FILL
                                         },
                                         "Воспроизведение",
-                                        if on { self.accent() } else { DIM },
+                                        if on { self.accent() } else { ink_dim() },
                                     ) {
                                         if on {
                                             self.toggle()
@@ -335,10 +327,10 @@ impl App {
                             },
                             21.,
                             true,
-                            WHITE,
+                            ink(),
                         );
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if icon(ui, X, "Закрыть", DIM) {
+                            if icon(ui, X, "Закрыть", ink_dim()) {
                                 self.view.create = false;
                             }
                         });
@@ -355,7 +347,7 @@ impl App {
                             format!("Треков в приватном плейлисте: {}", tracks.len()),
                             13.,
                             false,
-                            DIM,
+                            ink_dim(),
                         );
                         if !self.error.is_empty() {
                             ui.add(
@@ -365,7 +357,7 @@ impl App {
                         }
                     } else {
                         ui.horizontal(|ui| {
-                            label(ui, "Публичный плейлист", 13., false, WHITE);
+                            label(ui, "Публичный плейлист", 13., false, ink());
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 let a = self.accent();
                                 settings::switch(ui, &mut self.view.public, a)
@@ -386,8 +378,12 @@ impl App {
                             },
                             108.,
                             36.,
-                            if valid { self.accent() } else { ACTIVE },
-                            if valid { Color32::BLACK } else { DIM },
+                            if valid {
+                                self.accent()
+                            } else {
+                                surface_hover()
+                            },
+                            if valid { Color32::BLACK } else { ink_dim() },
                             13.,
                         )
                         .clicked()
@@ -409,7 +405,14 @@ impl App {
                                     if a.uid == uid {
                                         match r {
                                             Ok(list) => {
+                                                let kind = list.kind;
                                                 a.playlists.insert(0, list);
+                                                a.view
+                                                    .catalog_cache
+                                                    .save_playlist_index(&a.playlists);
+                                                a.view
+                                                    .catalog_cache
+                                                    .save_playlist((uid, kind), &[]);
                                                 a.view.create = false;
                                             }
                                             Err(e) => {
@@ -438,98 +441,97 @@ impl App {
         if self.content.neuro.is_empty() {
             return;
         }
-        heading(ui, "Нейромузыка");
+        ui.add_space(24.);
+        label(ui, "Нейромузыка", 18., true, ink());
+        ui.add_space(12.);
         let width = ui.available_width();
-        let card_width = if width < 560. {
-            (width * 0.78).max(100.)
+        let card_width = if width < 470. {
+            (width * 0.78).max(1.)
         } else {
-            ((width - 36.) / 3.).max(100.)
+            ((width - 36.) / 3.).max(1.)
         };
-        let color = |s: Option<&str>| -> Option<Color32> {
-            let hex = s?.trim().trim_start_matches('#');
-            if hex.len() != 6 {
-                return None;
-            }
-            let v = u32::from_str_radix(hex, 16).ok()?;
-            Some(Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8))
-        };
-        ScrollArea::horizontal().id_salt("neuro").show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 18.;
-                for i in 0..self.content.neuro.len() {
-                    let n = &self.content.neuro[i];
-                    let t = TrackDto {
-                        id: format!("neuro:{}", n.id),
-                        title: n.title.clone(),
-                        cover_url: n.cover_url.clone(),
-                        available: true,
-                        ..Default::default()
-                    };
-                    let on = self.current().is_some_and(|v| v.id == t.id);
-                    let bg = color(n.color.as_deref()).unwrap_or(ACTIVE);
-                    let fg = color(n.text_color.as_deref()).unwrap_or(WHITE);
-                    let (rect, r) = ui.allocate_exact_size(vec2(card_width, 60.), Sense::click());
-                    if ui.is_rect_visible(rect) {
-                        let hover = ui.ctx().animate_bool_with_time(
-                            r.id.with("neuro"),
-                            r.hovered(),
-                            ui.style().animation_time,
-                        );
-                        let down = ui.ctx().animate_bool_with_time(
-                            r.id.with("press"),
-                            r.is_pointer_button_down_on(),
-                            ui.style().animation_time,
-                        );
-                        ui.painter().rect_filled(
-                            rect.shrink(down * 1.2),
-                            10.,
-                            blend(bg, WHITE, hover * 0.1),
-                        );
-                        let painter = ui
-                            .painter()
-                            .with_clip_rect(rect.shrink(12.).intersect(ui.clip_rect()));
-                        let mut job = egui::text::LayoutJob::simple(
-                            t.title.clone(),
-                            font(17., true),
-                            fg,
-                            (card_width - 62.).max(10.),
-                        );
-                        job.wrap.max_rows = 1;
-                        job.wrap.break_anywhere = true;
-                        let text = painter.layout_job(job);
-                        let glyph = if on && self.playing() {
-                            PAUSE_FILL
-                        } else {
-                            PLAY_FILL
+        ScrollArea::horizontal()
+            .id_salt("neuro")
+            .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 18.;
+                    for i in 0..self.content.neuro.len() {
+                        let n = &self.content.neuro[i];
+                        let t = TrackDto {
+                            id: format!("neuro:{}", n.id),
+                            title: n.title.clone(),
+                            cover_url: n.cover_url.clone(),
+                            available: true,
+                            ..Default::default()
                         };
-                        let start = rect.center().x - (text.size().x + 26.) / 2.;
-                        painter.text(
-                            pos2(start + 8., rect.center().y),
-                            Align2::CENTER_CENTER,
-                            glyph,
-                            font(16., false),
-                            fg,
-                        );
-                        painter.galley(
-                            pos2(start + 26., rect.center().y - text.size().y / 2.),
-                            text,
-                            fg,
-                        );
-                    }
-                    if r.on_hover_cursor(CursorIcon::PointingHand)
-                        .on_hover_text(&t.title)
-                        .clicked()
-                    {
-                        if on {
-                            self.toggle();
-                        } else {
-                            self.player.wave = None;
-                            self.player.queue = vec![t];
-                            self.play(0);
+                        let on = self.current().is_some_and(|v| v.id == t.id);
+                        let bg = super::shelves::home_color(n.color.as_deref())
+                            .unwrap_or(surface_hover());
+                        let fg = ink();
+                        let (rect, r) =
+                            ui.allocate_exact_size(vec2(card_width, 60.), Sense::click());
+                        if ui.is_rect_visible(rect) {
+                            let hover = ui.ctx().animate_bool_with_time(
+                                r.id.with("neuro"),
+                                r.hovered(),
+                                ui.style().animation_time,
+                            );
+                            let down = ui.ctx().animate_bool_with_time(
+                                r.id.with("press"),
+                                r.is_pointer_button_down_on(),
+                                ui.style().animation_time,
+                            );
+                            ui.painter().rect_filled(
+                                rect.shrink(down * 1.2),
+                                10.,
+                                blend(bg, ink(), hover * 0.1),
+                            );
+                            let painter = ui
+                                .painter()
+                                .with_clip_rect(rect.shrink(12.).intersect(ui.clip_rect()));
+                            let mut job = egui::text::LayoutJob::simple(
+                                t.title.clone(),
+                                font(17., true),
+                                fg,
+                                (card_width - 62.).max(10.),
+                            );
+                            job.wrap.max_rows = 1;
+                            job.wrap.break_anywhere = true;
+                            let text = painter.layout_job(job);
+                            let glyph = if on && self.playing() {
+                                PAUSE_FILL
+                            } else {
+                                PLAY_FILL
+                            };
+                            let start = rect.center().x - (text.size().x + 26.) / 2.;
+                            painter.text(
+                                pos2(start + 8., rect.center().y),
+                                Align2::CENTER_CENTER,
+                                glyph,
+                                font(16., false),
+                                fg,
+                            );
+                            painter.galley(
+                                pos2(start + 26., rect.center().y - text.size().y / 2.),
+                                text,
+                                fg,
+                            );
+                        }
+                        if r.on_hover_cursor(CursorIcon::PointingHand)
+                            .on_hover_text(&t.title)
+                            .clicked()
+                        {
+                            if on {
+                                self.toggle();
+                            } else {
+                                self.player.wave = None;
+                                self.player.queue = vec![t];
+                                self.play(0);
+                            }
                         }
                     }
-                }
+                });
             });
-        });
     }
 }
