@@ -134,7 +134,6 @@ struct View {
     by_line: bool,
     library_filters: ui::LibraryFilters,
     full_size: Option<Vec2>,
-    was_maximized: bool,
     font: usize,
     app_font_file: String,
     station: String,

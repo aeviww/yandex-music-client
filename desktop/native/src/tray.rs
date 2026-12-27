@@ -64,6 +64,11 @@ impl Tray {
         self.windows.bind(frame);
     }
 
+    #[cfg(windows)]
+    pub(crate) fn monitor_work_area(&self) -> Option<[i32; 4]> {
+        self.windows.monitor_work_area()
+    }
+
     pub fn available(&self) -> bool {
         #[cfg(not(target_os = "linux"))]
         {

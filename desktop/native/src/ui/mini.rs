@@ -1,28 +1,46 @@
 use super::*;
 impl App {
     pub(super) fn switch_mini(&mut self, ctx: &Context) {
+        let work = self.mini_work_area(ctx);
         let cmd = |v| ctx.send_viewport_cmd(v);
-        if let Some(size) = self.view.full_size.take() {
+        let (size, mini) = if let Some(size) = self.view.full_size.take() {
             cmd(ViewportCommand::WindowLevel(WindowLevel::Normal));
             cmd(ViewportCommand::MinInnerSize(vec2(880., 560.)));
-            cmd(ViewportCommand::InnerSize(size));
-            if self.view.was_maximized {
-                cmd(ViewportCommand::Maximized(true))
-            }
+            (size, false)
         } else {
             self.view.full_size = Some(ctx.screen_rect().size());
-            self.view.was_maximized = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
             cmd(ViewportCommand::Maximized(false));
             cmd(ViewportCommand::MinInnerSize(vec2(350., 140.)));
-            cmd(ViewportCommand::InnerSize(vec2(
-                self.prefs.mini_width,
-                152.,
-            )));
             if self.prefs.mini_top {
-                cmd(ViewportCommand::WindowLevel(WindowLevel::AlwaysOnTop))
+                cmd(ViewportCommand::WindowLevel(WindowLevel::AlwaysOnTop));
             }
+            (vec2(self.prefs.mini_width, 152.), true)
+        };
+        let size = work.map_or(size, |area| size.min(area.size()));
+        cmd(ViewportCommand::InnerSize(size));
+        if let Some(area) = work {
+            let position = if mini {
+                (area.max - size - Vec2::splat(12.)).max(area.min)
+            } else {
+                area.center() - size / 2.
+            };
+            cmd(ViewportCommand::OuterPosition(position));
         }
     }
+
+    fn mini_work_area(&self, ctx: &Context) -> Option<Rect> {
+        #[cfg(windows)]
+        if let Some([left, top, right, bottom]) = self.tray.monitor_work_area() {
+            let scale = ctx.pixels_per_point();
+            return Some(Rect::from_min_max(
+                pos2(left as f32 / scale, top as f32 / scale),
+                pos2(right as f32 / scale, bottom as f32 / scale),
+            ));
+        }
+        ctx.input(|i| i.viewport().monitor_size)
+            .map(|size| Rect::from_min_size(Pos2::ZERO, size))
+    }
+
     pub(super) fn mini(&mut self, ctx: &Context) {
         let track = self.current().cloned().unwrap_or_default();
         let color = self.accent();

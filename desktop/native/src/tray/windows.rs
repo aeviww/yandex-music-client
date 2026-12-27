@@ -2,6 +2,7 @@ use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use std::time::Duration;
 use windows_sys::Win32::{
     Foundation::HWND,
+    Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST},
     UI::WindowsAndMessaging::{PostMessageW, WM_CLOSE, WM_PAINT},
 };
 
@@ -20,6 +21,22 @@ impl WindowWake {
                 }
             }
         }
+    }
+
+    pub fn monitor_work_area(&self) -> Option<[i32; 4]> {
+        if self.handle == 0 {
+            return None;
+        }
+        let mut info = MONITORINFO {
+            cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
+        let found = unsafe {
+            let monitor = MonitorFromWindow(self.handle as HWND, MONITOR_DEFAULTTONEAREST);
+            !monitor.is_null() && GetMonitorInfoW(monitor, &mut info) != 0
+        };
+        let r = info.rcWork;
+        found.then_some([r.left, r.top, r.right, r.bottom])
     }
 
     pub fn keep_running(&mut self, active: bool) {
