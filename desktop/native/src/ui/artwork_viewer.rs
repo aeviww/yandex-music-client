@@ -39,7 +39,7 @@ impl App {
             let requested = source.clone();
             let api = self.api.clone();
             self.task(
-                async move { crate::image_cache::load(&api, &source, 1800).await },
+                async move { crate::image_cache::load_large(&api, &source).await },
                 move |app, result| {
                     if let Some(viewer) = &mut app.view.artwork_viewer {
                         if viewer.photos.get(viewer.index) != Some(&requested) {

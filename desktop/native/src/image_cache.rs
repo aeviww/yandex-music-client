@@ -107,6 +107,22 @@ pub(super) fn clear() {
     }
 }
 
+pub(super) async fn load_large(api: &Yandex, source: &str) -> Result<Artwork, String> {
+    if let Some((prefix, size)) = source.rsplit_once('/') {
+        if matches!(size, "200x200" | "300x300" | "400x400")
+            && reqwest::Url::parse(source).is_ok_and(|url| {
+                url.host_str()
+                    .is_some_and(|host| host.ends_with(".yandex.net"))
+            })
+        {
+            if let Ok(artwork) = load(api, &format!("{prefix}/1000x1000"), 1800).await {
+                return Ok(artwork);
+            }
+        }
+    }
+    load(api, source, 1800).await
+}
+
 pub(super) async fn load(api: &Yandex, source: &str, limit: u32) -> Result<Artwork, String> {
     if let Some(local) = source.strip_prefix("local:") {
         let local = local.to_owned();

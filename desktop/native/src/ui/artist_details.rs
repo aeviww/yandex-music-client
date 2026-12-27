@@ -53,7 +53,7 @@ impl App {
                         } else {
                             self.content.photos.clone()
                         };
-                        self.open_artwork(title.clone(), photos);
+                        self.open_artwork(&title, photos);
                     }
                     ui.vertical(|ui| {
                         label(ui, &title, 17., true, ink());

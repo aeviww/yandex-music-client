@@ -22,8 +22,8 @@ impl App {
                             .cover(ui, track.cover_url.as_deref(), size, false)
                             .clicked()
                         {
-                            if let Some(url) = track.cover_url.clone() {
-                                self.open_artwork(track.title.clone(), vec![url]);
+                            if let Some(url) = track.cover_url_large.clone().or(track.cover_url) {
+                                self.open_artwork(&track.title, [url]);
                             }
                         }
                     });
@@ -46,7 +46,7 @@ impl App {
                                 true,
                                 ink_dim(),
                             );
-                            if icon(ui, PLUS, "Сохранить очередь в плейлист", ink_dim())
+                            if icon(ui, LIST_PLUS, "Сохранить очередь в плейлист", ink_dim())
                             {
                                 self.view.queue_playlist_tracks =
                                     Some(queue_playlist::entries(&self.player.queue));

@@ -46,7 +46,11 @@ impl App {
                 {
                     let title = self.content.title.clone();
                     let photos = self.content.photos.clone();
-                    self.open_artwork(&title, photos.into_iter().chain(url.clone()));
+                    self.open_artwork(&title, if photos.is_empty() {
+                        url.clone().into_iter().collect()
+                    } else {
+                        photos
+                    });
                 }
                 ui.add_space(14.);
                 ui.vertical(|ui| {
