@@ -8,20 +8,21 @@ impl App {
         }
         let page = self.page.clone();
         let a = self.accent();
-        if self.loading {
-            ui.spinner();
+        if self.loading && !matches!(page, Page::Search | Page::Library) {
+            self.page_skeleton(ui);
+            return;
         }
         if !self.error.is_empty() {
             ui.horizontal_wrapped(|ui| {
                 ui.colored_label(Color32::LIGHT_RED, &self.error);
-                if icon(ui, X, "Скрыть", DIM) {
+                if icon(ui, X, "Скрыть", ink_dim()) {
                     self.error.clear()
                 }
             });
         }
         if matches!(
             page,
-            Page::Playlist(..) | Page::Album(_) | Page::Liked | Page::Artist(_) | Page::Track(_)
+            Page::Playlist(..) | Page::Album(_) | Page::Liked | Page::Artist(_)
         ) {
             let url = self.content.cover.clone().or_else(|| {
                 self.content
@@ -57,15 +58,14 @@ impl App {
                     label(
                         ui,
                         match page {
-                            Page::Album(_) => "АЛЬБОМ",
+                            Page::Album(_) => "Релиз",
                             Page::Artist(_) => artist_caption.as_str(),
-                            Page::Track(_) => "ТРЕК",
                             Page::Liked => "КОЛЛЕКЦИЯ",
                             _ => "ПЛЕЙЛИСТ",
                         },
                         11.,
                         false,
-                        DIM,
+                        ink_dim(),
                     );
                     label(
                         ui,
@@ -76,7 +76,7 @@ impl App {
                             32.
                         },
                         true,
-                        WHITE,
+                        ink(),
                     );
                     let minutes = self
                         .content
@@ -87,7 +87,7 @@ impl App {
                         / 60000;
                     label(
                         ui,
-                        if matches!(page, Page::Artist(_) | Page::Track(_)) {
+                        if matches!(page, Page::Artist(_) | Page::Album(_)) {
                             self.content.details.clone()
                         } else {
                             format!(
@@ -99,30 +99,47 @@ impl App {
                         },
                         13.,
                         false,
-                        DIM,
+                        ink_dim(),
                     );
+                    if !self.content.related_artists.is_empty() {
+                        ui.horizontal_wrapped(|ui| {
+                            for artist in self.content.related_artists.clone() {
+                                if ui.link(&artist.name).clicked() {
+                                    self.open(Page::Artist(artist.id), &artist.name);
+                                }
+                            }
+                        });
+                    }
                     ui.add_space(14.);
-                    ui.horizontal(|ui| {
-                        if btn(
-                            ui,
-                            &format!("{PLAY_FILL}  Слушать"),
-                            112.,
-                            33.,
-                            a,
-                            accent_text(a),
-                            13.,
-                        )
-                        .clicked()
-                        {
-                            self.player.shuffle = false;
-                            self.start(0)
+                    ui.horizontal_wrapped(|ui| {
+                        let pending = matches!(&page, Page::Artist(id)
+                            if self.view.artist_play_pending.as_ref().is_some_and(|(loading, _)| id == loading));
+                        let play_label = if pending { "Загружаем…".to_owned() } else { format!("{PLAY_FILL}  Слушать") };
+                        let play = ui.add_enabled_ui(!pending, |ui| {
+                            btn(ui, &play_label,
+                                112., 33., a, accent_text(a), 13.).clicked()
+                        }).inner;
+                        let shuffle = ui.add_enabled_ui(!pending, |ui| {
+                            (!self.content.tracks.is_empty() || matches!(page, Page::Artist(_)))
+                                && outline_button(ui, &format!("{SHUFFLE}  Перемешать"), 126.)
+                        }).inner;
+                        if play || shuffle {
+                            if let Page::Artist(id) = &page {
+                                self.play_artist(id, shuffle);
+                            } else if !self.content.tracks.is_empty() {
+                                self.player.shuffle = shuffle;
+                                let first = if shuffle { rand::random::<usize>() % self.content.tracks.len() } else { 0 };
+                                self.start(first);
+                            }
                         }
-                        if !matches!(page, Page::Track(_))
-                            && !self.content.tracks.is_empty()
-                            && outline_button(ui, &format!("{SHUFFLE}  Перемешать"), 126.)
-                        {
-                            self.player.shuffle = true;
-                            self.start(rand::random::<usize>() % self.content.tracks.len())
+                        if let Page::Artist(id) = &page {
+                            if outline_button(ui, &format!("{WAVE_SINE}  Волна по артисту"), 148.)
+                            {
+                                self.open_station(
+                                    format!("artist:{id}"),
+                                    &self.content.title.clone(),
+                                );
+                            }
                         }
                         if page == Page::Liked && pill(ui, "Не нравится", false) {
                             self.open(Page::Disliked, "Не нравится")
@@ -131,52 +148,12 @@ impl App {
                 });
             });
             ui.add_space(14.);
-            if matches!(page, Page::Track(_)) {
-                if let Some(t) = self.content.tracks.first().cloned() {
-                    ui.horizontal(|ui| {
-                        label(ui, "Артист", 13., false, DIM);
-                        for ar in &t.artists {
-                            if ui
-                                .add(
-                                    Label::new(RichText::new(&ar.name).color(a))
-                                        .sense(Sense::click()),
-                                )
-                                .clicked()
-                            {
-                                self.open(Page::Artist(ar.id.clone()), &ar.name);
-                            }
-                        }
-                        label(ui, clock(t.duration_ms.unwrap_or(0)), 13., false, DIM);
-                    });
-                }
-                return;
-            }
         } else if page == Page::Home {
-            use chrono::Timelike;
-            let greeting = match chrono::Local::now().hour() {
-                0..=5 => "доброй ночи",
-                6..=11 => "доброе утро",
-                12..=17 => "добрый день",
-                _ => "добрый вечер",
-            };
-            ui.horizontal(|ui| {
-                label(ui, greeting, 28., true, WHITE);
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if pill(ui, "Настроить", false) {
-                        self.open(Page::Settings, "Настройки")
-                    }
-                    if pill(ui, "Поиск", false) {
-                        self.open(Page::Search, "Поиск")
-                    }
-                    if pill(ui, "Коллекция", false) {
-                        self.open(Page::Collection, "Коллекция")
-                    }
-                });
-            });
-            ui.add_space(12.);
+            self.home_page(ui);
+            return;
         } else if page == Page::Search {
             ui.horizontal(|ui| {
-                label(ui, "Поиск", 28., true, WHITE);
+                label(ui, "Поиск", 28., true, ink());
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     for (by_line, name) in [(true, "По строке"), (false, "В каталоге")]
                     {
@@ -192,7 +169,7 @@ impl App {
             });
             ui.add_space(14.);
         } else if page != Page::Wave {
-            label(ui, &self.content.title, 28., true, WHITE);
+            label(ui, &self.content.title, 28., true, ink());
             ui.add_space(14.);
         }
         if page != self.page {
@@ -216,9 +193,9 @@ impl App {
                 self.view.create = true;
             }
             if self.view.saving_queue {
-                ui.label(RichText::new("Сохранение очереди…").color(DIM));
+                ui.label(RichText::new("Сохранение очереди…").color(ink_dim()));
             } else if let Some(title) = &self.view.queue_saved {
-                ui.label(RichText::new(format!("Сохранено в «{title}»")).color(DIM));
+                ui.label(RichText::new(format!("Сохранено в «{title}»")).color(ink_dim()));
             }
             ui.add_space(12.);
         }
@@ -245,57 +222,31 @@ impl App {
         match page {
             Page::Settings | Page::Stats => return,
             Page::Lyrics => return,
-            Page::Home => {
-                if self.current().is_some() {
-                    if ui.available_width() >= 620. {
-                        ui.columns(2, |columns| {
-                            self.resume_card(&mut columns[0]);
-                            self.wave(&mut columns[1]);
-                        });
-                    } else {
-                        self.resume_card(ui);
-                        ui.add_space(12.);
-                        self.wave(ui);
-                    }
-                } else {
-                    self.wave(ui)
-                }
-                ui.add_space(12.);
-                line(ui);
-                if !self.playlists.is_empty() {
-                    ui.add_space(19.);
-                    self.compact_playlists(ui);
-                }
-                let mut seen = HashSet::new();
-                let recent: Vec<_> = self
-                    .prefs
-                    .stats
-                    .iter()
-                    .enumerate()
-                    .rev()
-                    .filter(|(_, e)| e.seconds >= 20. && seen.insert(&e.id))
-                    .take(5)
-                    .map(|(i, _)| i)
-                    .collect();
-                if !recent.is_empty() {
-                    heading(ui, "Недавно слушали");
-                    for (k, i) in recent.into_iter().enumerate() {
-                        self.stat_row(ui, i, &(k + 1).to_string(), None);
-                    }
-                }
-                if !self.content.albums.is_empty() {
-                    self.cards(ui, false)
-                }
-                ui.add_space(18.);
-                self.neuro_cards(ui);
-                ui.add_space(18.);
-                return;
-            }
             Page::Wave => {
                 self.wave_page(ui);
                 return;
             }
+            Page::Library => {
+                self.library_page(ui);
+                return;
+            }
+            Page::ArtistAlbums(_) => {
+                self.artist_albums_grid(ui, usize::MAX);
+                return;
+            }
             Page::Collection => {
+                ui.horizontal_wrapped(|ui| {
+                    if pill(ui, &format!("{PUSH_PIN}  Закреплённые треки"), false)
+                    {
+                        self.open(Page::Pinned, "Закреплённые треки");
+                    }
+                    if pill(ui, &format!("{FOLDER_OPEN}  Локальная музыка"), false) {
+                        self.open(Page::Local, "Локальная музыка");
+                    }
+                });
+                if self.page != Page::Collection {
+                    return;
+                }
                 heading(ui, "Плейлисты");
                 if self.uid > 0 {
                     if pill(ui, "+  Создать плейлист", false) {
@@ -326,7 +277,7 @@ impl App {
                         if pill(ui, "Обновить", false) {
                             self.scan(self.prefs.folder.clone())
                         }
-                        label(ui, &self.prefs.folder, 12., false, DIM);
+                        label(ui, &self.prefs.folder, 12., false, ink_dim());
                     }
                 });
                 ui.add_space(12.);
@@ -338,10 +289,10 @@ impl App {
                     "Треки, артисты, альбомы"
                 };
                 egui::Frame::new()
-                    .fill(SURFACE)
+                    .fill(surface())
                     .corner_radius(12.)
                     .inner_margin(Margin::symmetric(16, 3))
-                    .stroke((1., if self.query.is_empty() { LINE } else { a }))
+                    .stroke((1., if self.query.is_empty() { divider() } else { a }))
                     .show(ui, |ui| {
                         ui.allocate_ui_with_layout(
                             vec2(ui.available_width(), 36.),
@@ -360,11 +311,11 @@ impl App {
                                     )
                                     .lost_focus()
                                     && ui.input(|i| i.key_pressed(Key::Enter));
-                                if btn(ui, "Найти", 68., 32., SURFACE, a, 13.).clicked() || submit
+                                if btn(ui, "Найти", 68., 32., surface(), a, 13.).clicked() || submit
                                 {
                                     self.open(Page::Search, "Поиск")
                                 }
-                                if icon(ui, X, "Очистить", DIM) {
+                                if icon(ui, X, "Очистить", ink_dim()) {
                                     self.query.clear();
                                     self.load(Page::Search, "Поиск")
                                 }
@@ -372,8 +323,18 @@ impl App {
                         );
                     });
                 ui.add_space(18.);
+                if self.loading {
+                    self.tracks_skeleton(ui);
+                    return;
+                }
                 if self.view.by_line {
-                    label(ui, "Поиск по текстам Genius и NetEase", 12., false, DIM);
+                    label(
+                        ui,
+                        "Поиск по текстам Genius и NetEase",
+                        12.,
+                        false,
+                        ink_dim(),
+                    );
                     let mut next = None;
                     for hit in &self.content.hits {
                         ui.add_space(14.);
@@ -395,7 +356,7 @@ impl App {
                             format!("{}    ·    {}", hit.fragment, hit.source),
                             13.,
                             false,
-                            DIM,
+                            ink_dim(),
                         );
                         line(ui);
                     }
@@ -426,7 +387,7 @@ impl App {
                                 Label::new(
                                     RichText::new(name)
                                         .font(font(13., self.tab == i))
-                                        .color(if self.tab == i { WHITE } else { DIM }),
+                                        .color(if self.tab == i { ink() } else { ink_dim() }),
                                 )
                                 .sense(Sense::click()),
                             )
@@ -472,54 +433,82 @@ impl App {
         if page != self.page {
             return;
         }
-        if matches!(page, Page::Artist(_)) {
-            ui.horizontal(|ui| {
-                for (id, title) in ["Треки", "Альбомы", "Об артисте"].iter().enumerate()
-                {
-                    if (id == 1 && self.content.albums.is_empty())
-                        || (id == 2 && self.content.bio.is_empty())
-                    {
-                        continue;
-                    }
-                    if pill(ui, title, self.tab == id) {
-                        self.tab = id;
-                    }
+        if let Page::Artist(id) = &page {
+            if !self.content.tracks.is_empty() {
+                ui.horizontal(|ui| {
+                    label(ui, "Популярные треки", 20., true, ink());
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if super::shelves::home_link(ui, "Все треки", Some("Все треки артиста"))
+                        {
+                            let title = format!("{} · Все треки", self.content.title);
+                            self.open(Page::ArtistTracks(id.clone()), &title);
+                        }
+                    });
+                });
+                if self.page == page {
+                    self.rows_limited(ui, 5);
                 }
-            });
-            if self.tab == 1 {
-                self.cards(ui, false);
-                return;
             }
-            if self.tab == 2 {
-                ui.add_space(18.);
+            if self.page == page && !self.content.albums.is_empty() {
+                ui.add_space(20.);
+                ui.horizontal(|ui| {
+                    label(ui, "Альбомы", 20., true, ink());
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if super::shelves::home_link(ui, "Все альбомы", Some("Все альбомы артиста"))
+                        {
+                            let title = format!("{} · Все альбомы", self.content.title);
+                            self.open(Page::ArtistAlbums(id.clone()), &title);
+                        }
+                    });
+                });
+                if self.page == page {
+                    ui.add_space(8.);
+                    self.artist_albums_grid(ui, 5);
+                }
+            }
+            if self.page == page && !self.content.bio.is_empty() {
+                ui.add_space(20.);
+                heading(ui, "Об артисте");
                 ui.add(Label::new(RichText::new(&self.content.bio).size(14.)).wrap());
-                return;
             }
-            ui.add_space(12.);
+            return;
         }
         if !matches!(page, Page::Wave | Page::Queue) {
-            ui.horizontal(|ui| {
-                let refresh_pins = page == Page::Pinned && self.prefs.sync_pins;
-                let reserved = if refresh_pins { 84. } else { 0. };
+            let refresh_pins = page == Page::Pinned && self.prefs.sync_pins;
+            let refresh_catalog = matches!(page, Page::Playlist(..) | Page::ArtistTracks(_));
+            let busy_playlist = match page {
+                Page::Playlist(owner, kind) => self.view.playlist_edits.contains(&(owner, kind)),
+                _ => false,
+            };
+            let hint = if matches!(page, Page::Playlist(..)) {
+                "\u{e001} Найти в плейлисте"
+            } else {
+                "\u{e001} Поиск по трекам"
+            };
+            if refresh_catalog || refresh_pins {
+                let busy = self.loading
+                    || self.view.refreshing_catalog
+                    || busy_playlist
+                    || (refresh_pins && self.view.track_pins.loading);
+                if search_and_refresh(ui, &mut self.filter, hint, busy, false) {
+                    if refresh_pins {
+                        self.request_track_pins(None);
+                    } else {
+                        let title = self.content.title.clone();
+                        let filter = self.filter.clone();
+                        self.load(page.clone(), &title);
+                        self.filter = filter;
+                    }
+                }
+            } else {
                 field(
                     ui,
                     &mut self.filter,
-                    if matches!(page, Page::Playlist(..)) {
-                        "\u{e001} Найти в плейлисте"
-                    } else {
-                        "\u{e001} Поиск по трекам"
-                    },
-                    (ui.available_width() - reserved).clamp(1., 244.),
+                    hint,
+                    ui.available_width().min(244.),
                     false,
                 );
-                if refresh_pins
-                    && ui
-                        .add_enabled(!self.view.track_pins.loading, Button::new("Обновить"))
-                        .clicked()
-                {
-                    self.request_track_pins(None);
-                }
-            });
+            }
             if page == Page::Pinned {
                 if let Some(error) = &self.view.track_pins.error {
                     ui.add(Label::new(RichText::new(error).color(Color32::LIGHT_RED)).wrap());
@@ -529,8 +518,5 @@ impl App {
         }
 
         self.rows(ui);
-        if matches!(page, Page::Artist(_)) && !self.content.albums.is_empty() {
-            self.cards(ui, false);
-        }
     }
 }

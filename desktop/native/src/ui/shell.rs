@@ -34,13 +34,13 @@ impl App {
                     .corner_radius(radius)
                     .paint_at(ui, rect);
             } else {
-                ui.painter().rect_filled(rect, radius, ACTIVE);
+                ui.painter().rect_filled(rect, radius, surface_hover());
                 ui.painter().text(
                     rect.center(),
                     Align2::CENTER_CENTER,
                     MUSIC_NOTES_SIMPLE,
                     font(size * 0.4, false),
-                    DIM,
+                    ink_dim(),
                 );
             }
         }
@@ -58,7 +58,7 @@ impl App {
             |ui| {
                 ui.add_space(18.);
                 ui.image((self.logo.id(), Vec2::splat(20.)));
-                label(ui, "mashiro", 15., true, WHITE);
+                label(ui, "mashiro", 15., true, ink());
                 drag(ui, ui.available_width() - 162.);
                 ui.with_layout(Layout::right_to_left(Align::Center), controls);
             },
@@ -74,9 +74,9 @@ impl App {
             |ui| {
                 ui.image((self.logo.id(), Vec2::splat(80.)));
                 ui.add_space(20.);
-                label(ui, "Привет,", 54., true, WHITE);
+                label(ui, "Привет,", 54., true, ink());
                 ui.add_space(-12.);
-                label(ui, "это mashiro.", 54., true, WHITE);
+                label(ui, "это mashiro.", 54., true, ink());
             },
         );
         ui.scope_builder(
@@ -85,14 +85,14 @@ impl App {
                 vec2(400., 300.),
             )),
             |ui| {
-                label(ui, "Войти в mashiro", 32., true, WHITE);
+                label(ui, "Войти в mashiro", 32., true, ink());
                 ui.add_space(22.);
                 if self.busy {
                     if self.code.is_empty() {
                         ui.spinner();
                     } else {
-                        label(ui, "Введи код на oauth.yandex.ru/device", 15., false, DIM);
-                        if btn(ui, &self.code, 400., 54., ACTIVE, WHITE, 24.)
+                        label(ui, "Введи код на oauth.yandex.ru/device", 15., false, ink_dim());
+                        if btn(ui, &self.code, 400., 54., surface_hover(), ink(), 24.)
                             .on_hover_text("Скопировать код")
                             .clicked()
                         {
@@ -108,7 +108,7 @@ impl App {
                 } else if self.manual {
                     let enter = field(ui, &mut self.token, "OAuth-токен", 400., true).lost_focus()
                         && ui.input(|i| i.key_pressed(Key::Enter));
-                    if (btn(ui, "Войти", 400., 48., WHITE, Color32::BLACK, 16.).clicked() || enter)
+                    if (btn(ui, "Войти", 400., 48., ink(), Color32::BLACK, 16.).clicked() || enter)
                         && !self.token.trim().is_empty()
                     {
                         let token = std::mem::take(&mut self.token);
@@ -119,7 +119,7 @@ impl App {
                         self.token.clear();
                     }
                 } else {
-                    let sign_in = btn(ui, "", 400., 52., WHITE, Color32::BLACK, 16.);
+                    let sign_in = btn(ui, "", 400., 52., ink(), Color32::BLACK, 16.);
                     ui.painter().text(
                         sign_in.rect.left_center() + vec2(20., 0.),
                         Align2::LEFT_CENTER,
@@ -130,7 +130,7 @@ impl App {
                     ui.painter().text(
                         sign_in.rect.right_center() - vec2(20., 0.),
                         Align2::RIGHT_CENTER,
-                        "›",
+                        CARET_RIGHT,
                         font(20., true),
                         Color32::BLACK,
                     );
@@ -138,7 +138,7 @@ impl App {
                         self.device()
                     }
                     ui.add_space(6.);
-                    label(ui, "Для прослушивания нужен Яндекс Плюс.", 14., false, DIM);
+                    label(ui, "Для прослушивания нужен Яндекс Плюс.", 14., false, ink_dim());
                     ui.add_space(18.);
                     ui.horizontal(|ui| {
                         if pill(ui, "Войти с токеном", false) {
@@ -159,7 +159,7 @@ impl App {
             Align2::CENTER_CENTER,
             "mashiro — неофициальный клиент Я.Музыки. ООО «Яндекс» к проекту отношения не имеет.",
             font(12., false),
-            DIM,
+            ink_dim(),
         );
     }
     fn nav(
@@ -191,7 +191,7 @@ impl App {
             ui.painter().rect_filled(
                 r,
                 ART_RADIUS,
-                (if active { ACTIVE } else { SURFACE }).gamma_multiply(opacity),
+                (if active { surface_hover() } else { surface() }).gamma_multiply(opacity),
             );
         }
         let y = r.center().y;
@@ -203,7 +203,14 @@ impl App {
                     .corner_radius(ART_RADIUS - 1)
                     .paint_at(ui, area)
             } else {
-                ui.painter().rect_filled(area, 6., LINE);
+                ui.painter().rect_filled(area, 6., divider());
+                ui.painter().text(
+                    area.center(),
+                    Align2::CENTER_CENTER,
+                    PLAYLIST,
+                    font(17., false),
+                    ink_dim(),
+                );
             }
             if matches!(p, Page::Playlist(..)) && opacity > 0. && res.hovered() {
                 ui.painter()
@@ -213,7 +220,7 @@ impl App {
                     Align2::CENTER_CENTER,
                     PLAY_FILL,
                     font(16., false),
-                    WHITE,
+                    ink(),
                 );
                 play_hit = res
                     .interact_pointer_pos()
@@ -224,7 +231,7 @@ impl App {
                 Align2::RIGHT_CENTER,
                 n,
                 font(11., false),
-                DIM,
+                ink_dim(),
             );
         } else {
             ui.painter().text(
@@ -232,7 +239,7 @@ impl App {
                 Align2::CENTER_CENTER,
                 ico,
                 font(17., false),
-                if active { self.accent() } else { DIM },
+                if active { self.accent() } else { ink_dim() },
             );
         }
         let mut clip = r;
@@ -245,9 +252,9 @@ impl App {
                 title,
                 font(13., active),
                 if active || count.is_some() {
-                    WHITE
+                    ink()
                 } else {
-                    DIM
+                    ink_dim()
                 },
             );
         if res.on_hover_cursor(CursorIcon::PointingHand).clicked() {
@@ -271,7 +278,7 @@ impl App {
                 ui.painter().vline(
                     area.right() + 7.,
                     area.y_range(),
-                    Stroke::new(1.0_f32, LINE),
+                    Stroke::new(1.0_f32, divider()),
                 );
                 ui.add_space(2.);
                 ui.allocate_ui_with_layout(
@@ -280,10 +287,10 @@ impl App {
                     |ui| {
                         ui.add_space(8.);
                         ui.image((self.logo.id(), Vec2::splat(20.)));
-                        label(ui, "mashiro", 19., true, WHITE);
-                        label(ui, "β", 11., false, DIM);
+                        label(ui, "mashiro", 19., true, ink());
+                        label(ui, "β", 11., false, ink_dim());
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if icon(ui, SLIDERS_HORIZONTAL, "Настройки", DIM) {
+                            if icon(ui, GEAR, "Настройки", ink_dim()) {
                                 self.open(Page::Settings, "Настройки")
                             }
                         });
@@ -291,75 +298,61 @@ impl App {
                 );
                 ui.add_space(8.);
                 ui.spacing_mut().item_spacing.y = 2.;
-                ScrollArea::vertical().id_salt("navigation").show(ui, |ui| {
-                    for (p, i, t) in [
-                        (Page::Home, HOUSE, "Главное"),
-                        (Page::Search, MAGNIFYING_GLASS, "Поиск"),
-                        (Page::Wave, WAVE_SINE, "Моя волна"),
-                        (Page::Liked, HEART, "Мне нравится"),
-                        (Page::Collection, SQUARES_FOUR, "Коллекция"),
-                        (Page::Library, FUNNEL, "Поиск в библиотеке"),
-                        (Page::Stats, CHART_BAR, "Статистика"),
-                    ] {
-                        if self.uid != 0 {
-                            self.nav(ui, p, i, t, None, None)
-                        }
-                    }
-                    if self.together.active() {
-                        let host = self.together.room().is_some_and(|room| room.is_host);
-                        let title = if host {
-                            "Ты ведёшь комнату"
-                        } else {
-                            "Совместное прослушивание"
-                        };
-                        if pill(ui, title, true) {
-                            self.open(Page::Settings, "Настройки");
-                            self.view.section = 13;
-                        }
-                    }
-                    if self.uid != 0 && self.prefs.show_playlists && !self.playlists.is_empty() {
-                        ui.add_space(14.);
-                        ui.horizontal(|ui| {
-                            ui.add_space(4.);
-                            line(ui);
-                        });
-                        ui.add_space(12.);
-                        ui.horizontal(|ui| {
-                            ui.add_space(12.);
-                            label(ui, "ПЛЕЙЛИСТЫ", 11., true, DIM);
-                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                ui.add_space(12.);
-                                label(ui, self.playlists.len().to_string(), 11., false, MUTED);
-                            });
-                        });
-                        ui.add_space(7.);
-                        for i in 0..self.playlists.len() {
-                            let p = self.playlists[i].clone();
-                            self.nav(
-                                ui,
-                                Page::Playlist(p.owner_uid.unwrap_or(self.uid), p.kind),
-                                "",
-                                &p.title,
-                                p.cover_url.as_deref().filter(|_| self.prefs.show_covers),
-                                Some(p.track_count),
-                            );
-                        }
-                    }
-                    ui.add_space(8.);
+                for (p, i, t) in [
+                    (Page::Home, HOUSE, "Главное"),
+                    (Page::Search, MAGNIFYING_GLASS, "Поиск"),
+                    (Page::Wave, WAVE_SINE, "Моя волна"),
+                    (Page::Liked, HEART, "Мне нравится"),
+                    (Page::Collection, BOOK_OPEN, "Коллекция"),
+                    (Page::Library, FUNNEL, "Поиск в библиотеке"),
+                    (Page::Stats, CHART_BAR, "Статистика"),
+                ] {
                     if self.uid != 0 {
-                        self.nav(
-                            ui,
-                            Page::Pinned,
-                            MUSIC_NOTES_SIMPLE,
-                            "Закреплённые треки",
-                            None,
-                            None,
-                        );
+                        self.nav(ui, p, i, t, None, None)
                     }
-                    if self.uid == 0 || self.prefs.show_local {
-                        self.nav(ui, Page::Local, FOLDER_OPEN, "Локальная музыка", None, None);
+                }
+                if self.together.active() && !self.prefs.together.show_dock {
+                    let host = self.together.room().is_some_and(|room| room.is_host);
+                    let title = if host {
+                        "Вы хостите комнату"
+                    } else {
+                        "Совместное прослушивание"
+                    };
+                    if pill(ui, title, true) {
+                        self.open(Page::Settings, "Настройки");
+                        self.view.section = 13;
                     }
-                });
+                }
+                if self.uid != 0 && self.prefs.show_playlists && !self.playlists.is_empty() {
+                    ui.add_space(6.);
+                    line(ui);
+                    ui.add_space(7.);
+                    ui.horizontal(|ui| {
+                        ui.add_space(12.);
+                        label(ui, "ПЛЕЙЛИСТЫ", 11., true, ink_dim());
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            ui.add_space(12.);
+                            label(ui, self.playlists.len().to_string(), 11., false, ink_muted());
+                        });
+                    });
+                    ui.add_space(4.);
+                    ScrollArea::vertical()
+                        .id_salt("sidebar-playlists")
+                        .auto_shrink([false, false])
+                        .show_rows(ui, 40., self.playlists.len(), |ui, rows| {
+                            for i in rows {
+                                let p = self.playlists[i].clone();
+                                self.nav(
+                                    ui,
+                                    Page::Playlist(p.owner_uid.unwrap_or(self.uid), p.kind),
+                                    "",
+                                    &p.title,
+                                    p.cover_url.as_deref().filter(|_| self.prefs.show_covers),
+                                    Some(p.track_count),
+                                );
+                            }
+                        });
+                }
             });
     }
     pub(super) fn header(&mut self, ctx: &Context) {
@@ -372,13 +365,13 @@ impl App {
                 ui.painter().hline(
                     bounds.x_range(),
                     bounds.bottom() - 0.5,
-                    Stroke::new(1.0_f32, LINE),
+                    Stroke::new(1.0_f32, divider()),
                 );
                 ui.horizontal_centered(|ui| {
                     let narrow = bounds.width() < 610.;
                     let start_inset = if narrow { 12. } else { 32. };
                     ui.add_space(start_inset);
-                    if !self.back.is_empty() && icon(ui, ARROW_LEFT, "Назад", DIM) {
+                    if !self.back.is_empty() && icon(ui, ARROW_LEFT, "Назад", ink_dim()) {
                         if let Some((p, title, q)) = self.back.pop() {
                             self.query = q;
                             self.load(p, &title)
@@ -435,14 +428,14 @@ impl App {
             r,
             ART_RADIUS,
             if open || response.hovered() {
-                ACTIVE
+                surface_hover()
             } else {
-                SURFACE
+                surface()
             },
         );
         let center = r.left_center() + vec2(17., 0.);
         ui.painter()
-            .circle_filled(center, 13., if open { LINE } else { ACTIVE });
+            .circle_filled(center, 13., if open { divider() } else { surface_hover() });
         let initial: String = self
             .name
             .chars()
@@ -451,9 +444,9 @@ impl App {
             .to_uppercase()
             .collect();
         ui.painter()
-            .text(center, Align2::CENTER_CENTER, initial, font(13., true), DIM);
+            .text(center, Align2::CENTER_CENTER, initial, font(13., true), ink_dim());
         let font = font(12., true);
-        let name = WidgetText::from(RichText::new(&self.name).font(font).color(WHITE)).into_galley(
+        let name = WidgetText::from(RichText::new(&self.name).font(font).color(ink())).into_galley(
             ui,
             Some(TextWrapMode::Truncate),
             (width - 51.).max(8.),
@@ -462,12 +455,12 @@ impl App {
         ui.painter().galley(
             r.left_center() + vec2(35., -name.size().y / 2.),
             name,
-            WHITE,
+            ink(),
         );
         let c = r.right_center() - vec2(11., 0.);
         ui.painter().add(Shape::line(
             vec![c - vec2(3., 1.), c + vec2(0., 2.), c + vec2(3., -1.)],
-            Stroke::new(1.0_f32, MUTED),
+            Stroke::new(1.0_f32, ink_muted()),
         ));
         let response = response
             .on_hover_text(&self.name)
