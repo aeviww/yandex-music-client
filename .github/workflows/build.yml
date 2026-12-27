@@ -14,72 +14,8 @@ permissions:
   contents: read
 
 jobs:
-  tauri:
-    name: tauri (${{ matrix.artifact }})
-    runs-on: ${{ matrix.platform }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: windows-latest
-            artifact: windows
-            args: ''
-            bundle: target/release/bundle
-          - platform: macos-latest
-            artifact: macos-universal
-            args: '--target universal-apple-darwin'
-            targets: 'aarch64-apple-darwin,x86_64-apple-darwin'
-            bundle: target/universal-apple-darwin/release/bundle
-          - platform: ubuntu-22.04
-            artifact: linux
-            args: ''
-            bundle: target/release/bundle
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.ref || github.ref }}
-      - name: install linux dependencies
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev build-essential curl wget file
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.targets }}
-      - uses: swatinem/rust-cache@v2
-        with:
-          workspaces: './desktop/src-tauri -> target'
-      - uses: oven-sh/setup-bun@v2
-      - name: install frontend dependencies
-        working-directory: desktop
-        run: bun install --frozen-lockfile
-      - name: check types and player behavior
-        if: runner.os == 'Linux'
-        working-directory: desktop
-        run: |
-          bun run typecheck
-          bun test
-      - name: build application
-        uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          projectPath: desktop
-          args: ${{ matrix.args }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mashiro-tauri-${{ matrix.artifact }}
-          path: |
-            desktop/src-tauri/${{ matrix.bundle }}/**/*.exe
-            desktop/src-tauri/${{ matrix.bundle }}/**/*.msi
-            desktop/src-tauri/${{ matrix.bundle }}/**/*.dmg
-            desktop/src-tauri/${{ matrix.bundle }}/**/*.app.tar.gz
-            desktop/src-tauri/${{ matrix.bundle }}/**/*.deb
-            desktop/src-tauri/${{ matrix.bundle }}/**/*.rpm
-            desktop/src-tauri/${{ matrix.bundle }}/**/*.AppImage
-          if-no-files-found: error
-          retention-days: 30
-
+  # The noweb branch builds only the native Rust client.
+  # The Tauri/web job is intentionally omitted.
   native:
     name: native (${{ matrix.artifact }})
     runs-on: ${{ matrix.platform }}

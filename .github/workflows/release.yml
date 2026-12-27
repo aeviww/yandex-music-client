@@ -41,7 +41,7 @@ jobs:
         shell: bash
         run: |
           if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release create "$RELEASE_TAG" --verify-tag --draft --title "mashiro $RELEASE_TAG" --notes 'сборки tauri и native для windows, macos и linux'
+            gh release create "$RELEASE_TAG" --verify-tag --draft --title "mashiro $RELEASE_TAG" --notes 'сборки native для windows, macos и linux'
           fi
           mapfile -d '' files < <(find artifacts -type f -print0)
           if (( ${#files[@]} == 0 )); then
