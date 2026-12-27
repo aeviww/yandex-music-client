@@ -587,6 +587,12 @@ impl App {
                     ui.ctx().copy_text(link);
                     ui.close_menu();
                 }
+                if let Some(cover) = t.cover_url_large.as_ref().or(t.cover_url.as_ref()) {
+                    if menu_item(ui, ARROWS_OUT_SIMPLE, "Открыть обложку") {
+                        self.open_artwork(&t.title, [cover.clone()]);
+                        ui.close_menu();
+                    }
+                }
                 self.censor_menu(ui, t);
             });
         });

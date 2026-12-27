@@ -1,4 +1,5 @@
 mod appearance;
+mod artwork_viewer;
 mod catalog_pages;
 mod discord_settings;
 mod integrations;
@@ -20,6 +21,7 @@ mod theme;
 mod track_list;
 mod wave_home;
 
+pub(crate) use artwork_viewer::ArtworkViewer;
 pub(crate) use library_search::{LibraryFilters, LibraryIndex};
 pub(crate) use lyrics::LyricsStyle;
 pub use theme::style;
@@ -97,6 +99,7 @@ impl App {
         if self.prefs.shortcuts
             && !capturing_global
             && !self.view.create
+            && self.view.artwork_viewer.is_none()
             && !ctx
                 .memory(|m| m.focused())
                 .is_some_and(|id| TextEdit::load_state(ctx, id).is_some())
@@ -125,6 +128,7 @@ impl App {
             && ctx.input(|i| i.key_pressed(Key::Escape))
             && !ctx.memory(|memory| memory.any_popup_open())
             && !self.view.create
+            && self.view.artwork_viewer.is_none()
         {
             if self.view.drawer && !matches!(self.page, Page::Settings | Page::Lyrics) {
                 self.view.drawer = false;
@@ -209,6 +213,7 @@ impl eframe::App for App {
         self.sync_keys();
         self.draw(ctx);
         self.together_dock(ctx);
+        self.artwork_viewer(ctx);
     }
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
         self.leave_together();

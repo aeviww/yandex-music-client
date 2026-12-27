@@ -71,6 +71,7 @@ struct Content {
     station: Option<StationInfoDto>,
     title: String,
     cover: Option<String>,
+    photos: Vec<String>,
     tracks: Vec<TrackDto>,
     library: ui::LibraryIndex,
     albums: Vec<AlbumBriefDto>,
@@ -161,6 +162,7 @@ struct View {
     lyric_font: String,
     lyrics_options: bool,
     artwork: artwork::Background,
+    artwork_viewer: Option<ui::ArtworkViewer>,
     last_lyric: Option<usize>,
     entered: f64,
 }

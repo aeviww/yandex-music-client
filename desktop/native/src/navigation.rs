@@ -1,9 +1,11 @@
 use super::*;
 
 #[derive(Default, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
 pub(super) struct CachedArtistPage {
     title: String,
     cover: Option<String>,
+    photos: Vec<String>,
     bio: String,
     genres: String,
     details: String,
@@ -16,6 +18,7 @@ impl CachedArtistPage {
         Self {
             title: content.title.clone(),
             cover: content.cover.clone(),
+            photos: content.photos.clone(),
             bio: content.bio.clone(),
             genres: content.genres.clone(),
             details: content.details.clone(),
@@ -27,6 +30,7 @@ impl CachedArtistPage {
     fn matches(&self, content: &Content) -> bool {
         (self.title.is_empty() || self.title == content.title)
             && self.cover == content.cover
+            && self.photos == content.photos
             && self.bio == content.bio
             && self.genres == content.genres
             && self.details == content.details
@@ -39,6 +43,7 @@ impl CachedArtistPage {
             content.title.clone_from(&self.title);
         }
         content.cover.clone_from(&self.cover);
+        content.photos.clone_from(&self.photos);
         content.bio.clone_from(&self.bio);
         content.genres.clone_from(&self.genres);
         content.details.clone_from(&self.details);
@@ -257,6 +262,7 @@ impl App {
                         let artist = api.artist(&id).await?;
                         c.title = artist.name;
                         c.cover = artist.cover_url;
+                        c.photos = artist.covers;
                         c.bio = artist.description.unwrap_or_default();
                         c.genres = artist
                             .genres

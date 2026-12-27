@@ -40,7 +40,14 @@ impl App {
                     178.
                 };
                 let side = side.min((ui.available_width() * 0.4).max(54.));
-                self.cover(ui, url.as_deref(), side, false);
+                let artwork = self.cover(ui, url.as_deref(), side, matches!(page, Page::Artist(_)));
+                if url.is_some() && artwork.on_hover_cursor(CursorIcon::PointingHand)
+                    .on_hover_text("Открыть изображение").clicked()
+                {
+                    let title = self.content.title.clone();
+                    let photos = self.content.photos.clone();
+                    self.open_artwork(&title, photos.into_iter().chain(url.clone()));
+                }
                 ui.add_space(14.);
                 ui.vertical(|ui| {
                     ui.add_space(
