@@ -81,7 +81,7 @@ impl Yandex {
 
     pub async fn liked_tracks(&self, uid: i64) -> Result<Vec<TrackDto>, String> {
         let ids = self.liked_ids(uid).await?;
-        self.tracks_by_ids(&ids[..ids.len().min(200)]).await
+        self.tracks_by_ids(&ids).await
     }
 
     pub async fn liked_albums(&self, uid: i64) -> Result<Vec<AlbumBriefDto>, String> {
