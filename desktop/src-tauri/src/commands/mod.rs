@@ -12,6 +12,7 @@ pub use queues::*;
 mod clips;
 mod sections;
 mod share;
+mod stats;
 mod system;
 
 pub use ai::*;
@@ -25,6 +26,7 @@ pub use playback::*;
 pub use radio::*;
 pub use sections::*;
 pub use share::*;
+pub use stats::*;
 pub use system::*;
 
 pub(crate) const DEFAULT_STATION: &str = "user:onyourwave";

@@ -857,24 +857,16 @@ const loading = computed(() => library.loading && !library.playlists.length && !
 
 
 
-const recent = computed<RecentItem[]>(() => {
-  const seen = new Set<string>();
-  const out: RecentItem[] = [];
-  for (let i = stats.events.length - 1; i >= 0 && out.length < 14; i--) {
-    const e = stats.events[i];
-    if (e.seconds < 20 || seen.has(e.id)) continue;
-    seen.add(e.id);
-    out.push({
-      id: e.id,
-      title: e.title,
-      subtitle: e.artist,
-      cover_url: e.cover,
-      albumId: e.albumId ?? null,
-      artistId: e.artistId,
-    });
-  }
-  return out;
-});
+const recent = computed<RecentItem[]>(() =>
+  stats.recentTracks(14).map((e) => ({
+    id: e.tid,
+    title: e.title,
+    subtitle: e.artist,
+    cover_url: e.cover,
+    albumId: e.albumId ?? null,
+    artistId: e.artistId,
+  })),
+);
 
 async function openRecent(item: RecentItem) {
   const to = item.albumId
@@ -1065,6 +1057,7 @@ loadSection(["neuro"], "home.neuro", () => api.neuroItems(), neuroItems);
 
 onMounted(() => {
   void loadVersion();
+  void stats.ensureLoaded();
   void nextTick(updateNeuroArrows);
   window.addEventListener("resize", updateNeuroArrows);
 });

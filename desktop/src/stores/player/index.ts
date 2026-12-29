@@ -349,7 +349,20 @@ export const usePlayerStore = defineStore("player", {
     },
 
     bind() {
+      void useStatsStore().ensureLoaded();
       if (useUiStore().settings.censorBypass) void ensureCensorList();
+      if (typeof window !== "undefined") {
+        window.addEventListener("pagehide", () => {
+          useStatsStore().flush("exit");
+        });
+      }
+      if (typeof document !== "undefined") {
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "hidden") {
+            useStatsStore().flush("hidden");
+          }
+        });
+      }
       audio.volume = this.muted ? 0 : this.volume;
       audio.playbackRate = this.playbackRate;
       const startSettings = useUiStore().settings;
@@ -436,6 +449,7 @@ export const usePlayerStore = defineStore("player", {
           void this.advancePreview();
           return;
         }
+        useStatsStore().complete();
         if (useSleepStore().onTrackEnded()) return;
         if (useTogetherStore().isGuest) return;
         void this.next(true);
@@ -452,6 +466,7 @@ export const usePlayerStore = defineStore("player", {
       };
       audio.onpause = () => {
         this.isPlaying = false;
+        useStatsStore().flush("pause");
         if (mediaSessionOwner() === "main") {
           updatePlaybackState(false, Boolean(this.current));
         }
@@ -463,6 +478,7 @@ export const usePlayerStore = defineStore("player", {
         stallAt = audio.currentTime;
         stallSince = 0;
         recoverStep = 0;
+        if (!this.previewMode) useStatsStore().markPlaying();
       };
       audio.onerror = () => {
         if (!this.current || this.loading) return;
@@ -664,6 +680,14 @@ export const usePlayerStore = defineStore("player", {
       this.duration = (track.duration_ms ?? 0) / 1000;
       this.progress = data.progress;
       this.pendingResume = true;
+      useStatsStore().prepare(
+        track,
+        track.id.startsWith("local:")
+          ? "local"
+          : this.isWave
+            ? "wave"
+            : "yandex",
+      );
       updateMediaMetadata(track);
       updatePlaybackState(false, true);
       updatePositionState(this.duration, this.progress, this.playbackRate);
@@ -1181,7 +1205,14 @@ export const usePlayerStore = defineStore("player", {
         startAt,
         this.playbackRate,
       );
-      if (!preview) useStatsStore().begin(track);
+      if (!preview) {
+        const src = track.id.startsWith("local:")
+          ? "local"
+          : this.isWave
+            ? "wave"
+            : "yandex";
+        useStatsStore().prepare(track, src);
+      }
       this.duration =
         previewDuration || (track.duration_ms ?? 0) / 1000;
       this.loading = true;
@@ -1798,6 +1829,7 @@ export const usePlayerStore = defineStore("player", {
       if (gaplessSwitching || this.loading) return;
       gaplessSwitching = true;
       try {
+        useStatsStore().complete();
         await this.next(true);
       } finally {
         gaplessSwitching = false;
@@ -1812,7 +1844,12 @@ export const usePlayerStore = defineStore("player", {
         return;
       }
       if (auto && this.repeat === "one") {
+        if (this.current) {
+          useStatsStore().complete();
+          useStatsStore().restart(this.current);
+        }
         audio.currentTime = 0;
+        lastProgress = 0;
         await safePlay();
         return;
       }
@@ -2082,7 +2119,11 @@ export const usePlayerStore = defineStore("player", {
 
     async prev() {
       if (this.progress > 3) {
+        if (this.current && !this.previewMode) {
+          useStatsStore().restart(this.current);
+        }
         audio.currentTime = 0;
+        lastProgress = 0;
         return;
       }
       if (this.hasPrev) {

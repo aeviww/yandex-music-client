@@ -23,11 +23,14 @@ import type {
   PlaylistMembership,
   PresencePayload,
   PresenceStatus,
+  PlayEventV2,
   Quality,
   Profile,
   SearchResult,
   Station,
   StationInfo,
+  StatsSnapshot,
+  StatsTrackMeta,
   Stream,
   Track,
   TrackInfo,
@@ -361,4 +364,19 @@ export const api = {
   }) => call<LrcLyrics | null>("extra_lyrics", args),
 
   lrclibClearCache: () => call<void>("lrclib_clear_cache"),
+
+  statsLoad: () => call<StatsSnapshot>("stats_load"),
+
+  statsUpsertEvent: (event: PlayEventV2, track: StatsTrackMeta) =>
+    call<void>("stats_upsert_event", { event, track }),
+
+  statsImportBatch: (
+    events: PlayEventV2[],
+    tracks: Record<string, StatsTrackMeta>,
+    replace = false,
+  ) => call<StatsSnapshot>("stats_import_batch", { events, tracks, replace }),
+
+  statsExportJson: () => call<string>("stats_export_json"),
+
+  statsClear: () => call<void>("stats_clear"),
 };

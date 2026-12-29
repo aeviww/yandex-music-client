@@ -286,17 +286,15 @@ const visibleTracks = computed(() => {
 const stats = useStatsStore();
 const library = useLibraryStore();
 const genres = ["Инди", "Поп", "Рок", "Хип-хоп", "Электроника", "Джаз", "Классика", "Метал", "Соул", "Эмбиент"];
-const discoveries = computed(() => {
-  const seen = new Set<string>();
-  const entries = [];
-  for (let i = stats.events.length - 1; i >= 0 && entries.length < 5; i--) {
-    const event = stats.events[i];
-    if (event.seconds < 20 || seen.has(event.id)) continue;
-    seen.add(event.id);
-    entries.push({ key: event.id, title: event.title, subtitle: event.artist, cover: event.cover, path: "" });
-  }
-  return entries;
-});
+const discoveries = computed(() =>
+  stats.recentTracks(5).map((event) => ({
+    key: event.tid,
+    title: event.title,
+    subtitle: event.artist,
+    cover: event.cover,
+    path: "",
+  })),
+);
 const suggestionsFromMusic = computed(() => discoveries.value.length ? discoveries.value : [
   { key: "liked", title: "Мне нравится", subtitle: "Любимые треки", cover: null, path: "/liked" },
   ...library.visiblePlaylists.slice(0, 4).map(p => ({
@@ -453,6 +451,7 @@ function openPerson(id: number) {
 
 // MainLayout keys the page by fullPath, so a new search mounts a fresh page.
 onMounted(() => {
+  void stats.ensureLoaded();
   if (byLine.value) searchInput.value?.focus();
   const q = route.query.q;
   if (typeof q === "string" && q) {

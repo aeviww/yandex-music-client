@@ -42,6 +42,7 @@ pub fn run() {
         })
         .manage(AppState::default())
         .manage(DiscordState::default())
+        .manage(commands::StatsState::default())
         .manage(together::TogetherState::default())
         .manage(together::relay::RelayState::default())
         .setup(|app| {
@@ -136,6 +137,11 @@ pub fn run() {
             commands::find_local_track,
             commands::remove_local_track,
             commands::downloads_info,
+            commands::stats_load,
+            commands::stats_upsert_event,
+            commands::stats_import_batch,
+            commands::stats_export_json,
+            commands::stats_clear,
             genius::genius_check,
             genius::lines::search_lyric_line,
             genius::genius_search,

@@ -455,3 +455,37 @@ export interface ConcertPage {
   artist_tracks: Track[];
   artist_concerts: ConcertBrief[];
 }
+
+export interface StatsArtistMeta {
+  id: string;
+  name: string;
+}
+
+export interface StatsTrackMeta {
+  id: string;
+  title: string;
+  artists: StatsArtistMeta[];
+  albumId: string | null;
+  albumTitle: string | null;
+  cover: string | null;
+  durationMs: number | null;
+}
+
+export interface PlayEventV2 {
+  sid: string;
+  tid: string;
+  at: number;
+  end: number;
+  sec: number;
+  dur: number | null;
+  src: string;
+  fin: boolean;
+  days: Record<string, number>;
+}
+
+export interface StatsSnapshot {
+  version: number;
+  events: PlayEventV2[];
+  tracks: Record<string, StatsTrackMeta>;
+  warning?: string | null;
+}
