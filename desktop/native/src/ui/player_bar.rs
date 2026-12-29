@@ -1,12 +1,12 @@
 use super::*;
 
-fn bar(ui: &mut Ui, w: f32, value: f32, c: Color32) -> Option<f32> {
+fn bar(ui: &mut Ui, w: f32, value: f32, c: Color32) -> (Option<f32>, Response) {
     bar_impl(ui, w, value, c, false)
 }
 fn seek_bar(ui: &mut Ui, w: f32, value: f32, c: Color32) -> Option<f32> {
-    bar_impl(ui, w, value, c, true)
+    bar_impl(ui, w, value, c, true).0
 }
-fn bar_impl(ui: &mut Ui, w: f32, value: f32, c: Color32, seek: bool) -> Option<f32> {
+fn bar_impl(ui: &mut Ui, w: f32, value: f32, c: Color32, seek: bool) -> (Option<f32>, Response) {
     let w = w.max(1.);
     let (r, response) = ui.allocate_exact_size(vec2(w, 16.), Sense::click_and_drag());
     let pointer = response
@@ -35,11 +35,12 @@ fn bar_impl(ui: &mut Ui, w: f32, value: f32, c: Color32, seek: bool) -> Option<f
     }
     ui.painter()
         .circle_filled(p, if seek || response.hovered() { 7. } else { 6. }, c);
-    if !seek || response.clicked() || response.drag_stopped() {
+    let out = if !seek || response.clicked() || response.drag_stopped() {
         pointer
     } else {
         None
-    }
+    };
+    (out, response)
 }
 impl App {
     pub(super) fn player_bar(&mut self, ctx: &Context) {
@@ -311,33 +312,186 @@ impl App {
     ) {
         let width = ui.available_width();
         ui.spacing_mut().item_spacing.x = 4.;
-        if let Some(value) = bar(
+        let percent = (self.prefs.volume.clamp(0., 1.) * 100.).round() as u32;
+        let tip = if self.player.muted {
+            format!("Без звука · {percent}%")
+        } else {
+            format!("Громкость: {percent}%")
+        };
+        let show_percent = width >= 260.;
+        let bar_width = if show_percent {
+            (width - 210.).clamp(46., 74.)
+        } else {
+            (width - 118.).clamp(34., 74.)
+        };
+        let popup_id = ui.make_persistent_id("player_volume_popup");
+        let draft_id = popup_id.with("draft");
+        let was_open_id = popup_id.with("open");
+        let mut anchor = None;
+        let mut open_toggle = false;
+        let mut wheel_hovered = false;
+        if show_percent {
+            let (rect, res) = ui.allocate_exact_size(vec2(32., 24.), Sense::click());
+            let is_open = ui.memory(|m| m.is_popup_open(popup_id));
+            let color = if res.hovered() || is_open {
+                ink()
+            } else if self.player.muted {
+                ink_muted()
+            } else {
+                ink_dim()
+            };
+            ui.painter().text(
+                rect.right_center(),
+                Align2::RIGHT_CENTER,
+                format!("{percent}%"),
+                font(11., false),
+                color,
+            );
+            let res = res
+                .on_hover_cursor(CursorIcon::PointingHand)
+                .on_hover_text(if self.player.muted {
+                    "Без звука · нажмите для точного ввода"
+                } else {
+                    "Нажмите для точного ввода"
+                });
+            if res.clicked() {
+                open_toggle = true;
+            }
+            wheel_hovered |= res.hovered();
+            anchor = Some(res);
+        }
+        let (vol, slider) = bar(
             ui,
-            (width - 118.).clamp(34., 74.),
+            bar_width,
             if self.player.muted {
                 0.
             } else {
                 self.prefs.volume
             },
             accent,
-        ) {
+        );
+        if let Some(value) = vol {
             self.player.muted = false;
             self.prefs.volume = value;
             self.volume();
         }
-        if icon(
+        let slider = if show_percent {
+            slider
+        } else {
+            slider.on_hover_text(format!("{tip}\nПКМ или двойной клик — точный ввод"))
+        };
+        if slider.secondary_clicked() || slider.double_clicked() {
+            open_toggle = true;
+        }
+        wheel_hovered |= slider.hovered();
+        let speaker = btn(
             ui,
             if self.player.muted {
                 SPEAKER_SLASH
             } else {
                 SPEAKER_HIGH
             },
-            "Звук",
+            30.,
+            30.,
+            Color32::TRANSPARENT,
             ink_muted(),
-        ) {
+            17.,
+        )
+        .on_hover_text(match (show_percent, self.player.muted) {
+            (true, true) => "Включить звук".to_string(),
+            (true, false) => "Выключить звук".to_string(),
+            (false, true) => format!("Включить звук · {percent}%"),
+            (false, false) => format!("Выключить звук · {percent}%"),
+        });
+        if speaker.clicked() {
             self.player.muted ^= true;
             self.volume();
         }
+        wheel_hovered |= speaker.hovered();
+        if wheel_hovered {
+            let (scroll, shift) = ui.input(|i| (i.raw_scroll_delta.y, i.modifiers.shift));
+            if scroll != 0. {
+                let step = if shift { 0.01 } else { 0.05 };
+                self.prefs.volume = (self.prefs.volume + (scroll / 50.) * step).clamp(0., 1.);
+                self.player.muted = false;
+                self.volume();
+            }
+        }
+        let popup_anchor = anchor.unwrap_or(slider);
+        if open_toggle {
+            ui.memory_mut(|m| m.toggle_popup(popup_id));
+        }
+        let is_open = ui.memory(|m| m.is_popup_open(popup_id));
+        let was_open = ui.data(|d| d.get_temp::<bool>(was_open_id)).unwrap_or(false);
+        if is_open && !was_open {
+            ui.data_mut(|d| {
+                d.insert_temp(draft_id, percent.to_string());
+                d.insert_temp(was_open_id, true);
+            });
+        } else if !is_open && was_open {
+            ui.data_mut(|d| d.insert_temp(was_open_id, false));
+        }
+        egui::popup::popup_above_or_below_widget(
+            ui,
+            popup_id,
+            &popup_anchor,
+            egui::AboveOrBelow::Above,
+            egui::PopupCloseBehavior::CloseOnClickOutside,
+            |ui| {
+                ui.set_min_width(136.);
+                let mut draft = ui
+                    .data(|d| d.get_temp::<String>(draft_id))
+                    .unwrap_or_else(|| percent.to_string());
+                ui.horizontal(|ui| {
+                    label(ui, "Громкость", 12., false, ink_dim());
+                    let edit = ui.add(
+                        TextEdit::singleline(&mut draft)
+                            .desired_width(40.)
+                            .horizontal_align(Align::RIGHT),
+                    );
+                    label(ui, "%", 12., false, ink_dim());
+                    if !was_open {
+                        edit.request_focus();
+                        let mut state =
+                            egui::TextEdit::load_state(ui.ctx(), edit.id).unwrap_or_default();
+                        let len = draft.chars().count();
+                        state
+                            .cursor
+                            .set_char_range(Some(egui::text::CCursorRange::two(
+                                egui::text::CCursor::new(0),
+                                egui::text::CCursor::new(len),
+                            )));
+                        state.store(ui.ctx(), edit.id);
+                    }
+                    if edit.changed() {
+                        draft.retain(|ch| ch.is_ascii_digit());
+                        if draft.len() > 3 {
+                            draft.truncate(3);
+                        }
+                        if let Ok(v) = draft.parse::<u32>() {
+                            let clamped = v.min(100);
+                            if clamped != v {
+                                draft = clamped.to_string();
+                            }
+                            self.prefs.volume = clamped as f32 / 100.;
+                            self.player.muted = false;
+                            self.volume();
+                        }
+                    }
+                    if ui.input(|i| i.key_pressed(Key::Enter)) {
+                        if let Ok(v) = draft.trim().parse::<u32>() {
+                            self.prefs.volume = v.min(100) as f32 / 100.;
+                            self.player.muted = false;
+                            self.volume();
+                        }
+                        ui.memory_mut(|m| m.close_popup());
+                    } else if ui.input(|i| i.key_pressed(Key::Escape)) {
+                        ui.memory_mut(|m| m.close_popup());
+                    }
+                });
+                ui.data_mut(|d| d.insert_temp(draft_id, draft));
+            },
+        );
         if self.uid != 0
             && icon(
                 ui,
@@ -371,45 +525,54 @@ impl App {
             return;
         }
         let playing = self.playing();
+        let gain = if self.player.muted {
+            0.
+        } else {
+            self.prefs.volume.clamp(0., 1.)
+        };
+        let dt = ui.input(|i| i.stable_dt.clamp(0.001, 0.08));
+        let attack = 1. - (1. - 0.42_f32).powf(dt * 60.);
+        let release = 1. - (1. - 0.08_f32).powf(dt * 60.);
         let mut visible = false;
         for (amplitude, band) in self.view.spectrum.iter_mut().zip(&self.meter.spectrum) {
             let target = if playing {
-                f32::from_bits(band.load(std::sync::atomic::Ordering::Relaxed)).clamp(0., 1.)
+                let raw =
+                    f32::from_bits(band.load(std::sync::atomic::Ordering::Relaxed)).clamp(0., 1.);
+                raw * raw * gain
             } else {
                 0.
             };
-            *amplitude += (target - *amplitude) * if target > *amplitude { 0.38 } else { 0.17 };
-            visible |= *amplitude > 0.003;
+            *amplitude += (target - *amplitude) * if target > *amplitude { attack } else { release };
+            visible |= *amplitude > 0.002;
         }
         if !playing && !visible {
             return;
         }
-        let bass = self.view.spectrum[2..8].iter().copied().fold(0., f32::max);
-        let bars = ((r.width() / 8.).round() as usize).clamp(16, 64);
-        let step = r.width() / bars as f32;
+        let bars = ((r.width() / 16.).round() as usize).clamp(24, 72);
+        let gap = 2.;
+        let bar_w = ((r.width() - gap * (bars - 1) as f32) / bars as f32).max(1.);
+        let fg = ink();
+        let last = (self.view.spectrum.len() - 1) as f32;
         for i in 0..bars {
-            let distance = ((i as f32 + 0.5) / bars as f32 * 2. - 1.).abs();
-            let band = distance * (self.view.spectrum.len() - 1) as f32;
+            let band = i as f32 / (bars - 1).max(1) as f32 * last;
             let lower = band.floor() as usize;
             let upper = (lower + 1).min(self.view.spectrum.len() - 1);
             let amplitude = egui::lerp(
                 self.view.spectrum[lower]..=self.view.spectrum[upper],
                 band.fract(),
             );
-            let center_bass = bass * (1. - distance * 3.5).clamp(0., 1.);
-            let height = amplitude.max(center_bass).sqrt() * (r.height() * 0.66);
-            if height > 0.5 {
-                let x = r.left() + i as f32 * step;
-                ui.painter().rect_filled(
-                    Rect::from_min_size(
-                        pos2(x, r.bottom() - height),
-                        vec2((step - 2.).max(1.), height),
-                    ),
-                    0.,
-                    Color32::from_gray(19),
-                );
+            if amplitude <= 0.002 {
+                continue;
             }
+            let height = (amplitude * r.height()).max(2.);
+            let x = r.left() + i as f32 * (bar_w + gap);
+            let alpha = (0.04 + amplitude * 0.17).clamp(0., 1.);
+            ui.painter().rect_filled(
+                Rect::from_min_size(pos2(x, r.bottom() - height), vec2(bar_w, height)),
+                0.,
+                fg.gamma_multiply(alpha),
+            );
         }
-        ui.ctx().request_repaint_after(Duration::from_millis(32));
+        ui.ctx().request_repaint_after(Duration::from_millis(16));
     }
 }

@@ -106,11 +106,17 @@ impl App {
             self.lyrics_backdrop(ui, &t);
             if s.viz && self.prefs.motion {
                 let playing = self.playing();
+                let gain = if self.player.muted {
+                    0.
+                } else {
+                    self.prefs.volume.clamp(0., 1.)
+                };
                 let dt = ctx.input(|i| i.stable_dt.clamp(0.001, 0.08));
                 for (level, band) in self.view.spectrum.iter_mut().zip(&self.meter.spectrum) {
                     let target = if playing {
                         f32::from_bits(band.load(std::sync::atomic::Ordering::Relaxed))
                             .clamp(0., 1.)
+                            * gain
                     } else {
                         0.
                     };
