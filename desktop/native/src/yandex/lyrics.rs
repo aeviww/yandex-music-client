@@ -79,16 +79,17 @@ impl Yandex {
             .map(|s| s.to_string());
 
         let raw = match result.get("downloadUrl").and_then(|v| v.as_str()) {
-            Some(download_url) => self
-                .http
-                .get(download_url)
-                .timeout(std::time::Duration::from_secs(15))
-                .send_checked("Данные Яндекс Музыки")
-                .await
-                .map_err(|e| e.to_string())?
-                .text()
-                .await
-                .map_err(|e| e.to_string())?,
+            Some(download_url) => {
+                crate::network::bounded_text(
+                    self.http
+                        .get(download_url)
+                        .timeout(std::time::Duration::from_secs(15))
+                        .send_checked("Данные Яндекс Музыки")
+                        .await?,
+                    2 * 1024 * 1024,
+                )
+                .await?
+            }
             None => inline.ok_or_else(|| "Для этого трека текста нет".to_string())?,
         };
 
