@@ -1,7 +1,7 @@
 mod controls;
 
 use super::*;
-const SECTIONS: [(&str, &str, &str, &str); 15] = [
+const SECTIONS: [(&str, &str, &str, &str); 18] = [
     (
         "ОСНОВНОЕ",
         PALETTE,
@@ -19,7 +19,7 @@ const SECTIONS: [(&str, &str, &str, &str); 15] = [
         "ПЛЕЕР",
         PLAY_FILL,
         "Плеер",
-        "Качество звука и размер панели",
+        "Качество звука, громкость и размер панели",
     ),
     (
         "",
@@ -62,12 +62,15 @@ const SECTIONS: [(&str, &str, &str, &str); 15] = [
         "Комнаты в локальной сети и через сервер",
     ),
     ("", USER, "Приватность и статистика", "Никнейм, логин, плейлисты, локальная статистика и анонимная аналитика"),
+    ("", DOWNLOAD_SIMPLE, "Обновления", "Автообновления и ветка релизов"),
+    ("", SPEAKER_HIGH, "Приглушение", "Приложение и микрофон"),
+    ("", LINK_SIMPLE, "Поделиться", "Ссылка Яндекс Музыки или MP3 на сервере"),
 ];
 pub(super) fn settings_card(ui: &mut Ui, content: impl FnOnce(&mut Ui)) {
     egui::Frame::new()
         .fill(surface())
         .stroke(Stroke::new(1_f32, divider()))
-        .corner_radius(ART_RADIUS)
+        .corner_radius(studio::corners().cards)
         .inner_margin(12)
         .show(ui, |ui| {
             ui.set_min_width(ui.available_width());
@@ -80,12 +83,14 @@ pub(super) fn row(ui: &mut Ui, title: &str, desc: &str, control: impl FnOnce(&mu
     egui::Frame::new()
         .inner_margin(Margin::symmetric(16, 13))
         .fill(surface())
-        .corner_radius(ART_RADIUS)
+        .corner_radius(studio::corners().cards)
         .show(ui, |ui| {
             ui.set_width((width - 32.).max(1.));
             let copy = |ui: &mut Ui| {
                 label(ui, title, 13., true, ink());
-                ui.add(Label::new(RichText::new(desc).size(12.).color(ink_dim())).wrap());
+                if !desc.is_empty() {
+                    ui.add(Label::new(RichText::new(desc).size(12.).color(ink_dim())).wrap());
+                }
             };
             if width < 410. {
                 copy(ui);
@@ -94,7 +99,7 @@ pub(super) fn row(ui: &mut Ui, title: &str, desc: &str, control: impl FnOnce(&mu
             } else {
                 ui.horizontal(|ui| {
                     ui.allocate_ui_with_layout(
-                        vec2((width * 0.56).min(width - 218.).max(1.), 36.),
+                        vec2((width * 0.56).min(width - 218.).max(1.), if desc.is_empty() { 20. } else { 36. }),
                         Layout::top_down(Align::Min),
                         copy,
                     );
@@ -142,6 +147,13 @@ impl App {
         }
     }
     pub(super) fn close_settings(&mut self) {
+        if self.studio.editing {
+            if !self.studio.cancel_dialog() {
+                self.studio.editing=false;
+                self.save_prefs();
+            }
+            return;
+        }
         self.together.seed_reveal = None;
         self.together.seed_input.clear();
         self.together.confirm_forget = false;
@@ -157,6 +169,10 @@ impl App {
     }
     pub(super) fn settings(&mut self, ctx: &Context) {
         let a = self.accent();
+        if self.studio.editing {
+            CentralPanel::default().frame(panel().inner_margin(Margin::symmetric(24,18))).show(ctx,|ui| self.studio_editor(ui));
+            return;
+        }
         TopBottomPanel::top("settings_header")
             .exact_height(69.)
             .show_separator_line(false)
@@ -181,7 +197,7 @@ impl App {
                 });
             });
         let query = self.filter.trim().to_lowercase();
-        let hits: Vec<_> = [0, 1, 2, 14, 3, 4, 5, 6, 7, 8, 9, 13, 12, 10, 11]
+        let hits: Vec<_> = [0, 1, 2, 14, 3, 16, 4, 5, 6, 7, 8, 9, 13, 12, 17, 10, 15, 11]
             .into_iter()
             .filter(|&i| {
                 let (_, _, name, sub) = SECTIONS[i];
@@ -307,6 +323,7 @@ impl App {
                                 analytics: std::mem::take(&mut p.analytics),
                                 ..Default::default()
                             };
+                            self.studio.reset();
                             self.apply_eq();
                             self.volume();
                             self.leave_together();

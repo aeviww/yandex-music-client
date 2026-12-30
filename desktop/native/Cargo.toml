@@ -6,18 +6,21 @@ authors = ["aeviww"]
 edition = "2021"
 
 [dependencies]
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+http-body-util = "0.1"
 ab_glyph = "0.2"
 chrono = "0.4"
 futures-util = "0.3"
 webbrowser = "1"
 eframe = { version = "0.31", default-features = false, features = ["glow","default_fonts","x11","wayland"] }
-image = { version = "0.25", default-features = false, features = ["png","jpeg","webp"] }
+image = { version = "0.25", default-features = false, features = ["png","jpeg","webp","gif"] }
 rodio = { version = "0.20", features = ["symphonia-all"] }
 symphonia = { version = "0.5", default-features = false }
 rand = "0.8"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "rustls-tls"] }
 url = "2"
 tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
 tokio-tungstenite = { version = "0.21", features = ["rustls-tls-webpki-roots"] }
@@ -34,6 +37,11 @@ lofty = "0.22"
 rfd = "0.15"
 walkdir = "2"
 tempfile = "3"
+semver = "1"
+self-replace = "1"
+tar = "0.4"
+flate2 = "1"
+zip = { version = "2", default-features = false, features = ["deflate"] }
 
 [profile.dev]
 debug = 0
@@ -41,6 +49,11 @@ debug = 0
 [target.'cfg(windows)'.dependencies]
 windows-sys = {version="0.61",features=["Win32_UI_Input_KeyboardAndMouse","Win32_UI_WindowsAndMessaging","Win32_Foundation","Win32_Graphics_Gdi"]}
 raw-window-handle = "0.6"
+windows = { version = "0.58", features = ["Win32_Media_Audio_Endpoints", "Win32_System_Com", "Win32_System_Threading", "Win32_Foundation"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"
+libpulse-binding = "2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+screencapturekit = { version = "12.0.2", features = ["macos_15_0"] }

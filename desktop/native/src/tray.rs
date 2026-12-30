@@ -1,4 +1,6 @@
-use crate::{music::artist, App};
+use crate::App;
+#[cfg(not(target_os = "linux"))]
+use crate::music::artist;
 use eframe::egui::{Context, ViewportCommand};
 use tray_icon::{
     menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem},
@@ -199,7 +201,7 @@ impl App {
         }
     }
 
-    fn tray_action(&mut self, action: &str) {
+    pub(crate) fn tray_action(&mut self, action: &str) {
         match action {
             "show" => {
                 #[cfg(windows)]

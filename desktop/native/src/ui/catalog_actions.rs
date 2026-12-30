@@ -190,7 +190,7 @@ impl App {
         }
     }
 
-    fn rename_playlist(&mut self, owner: i64, kind: i64, title: String) {
+    fn rename_playlist(&mut self, owner: i64, kind: i64, original: String, title: String) {
         let title = title.trim().to_owned();
         if owner != self.uid
             || owner <= 0
@@ -203,12 +203,20 @@ impl App {
         let auth = self.auth_rev;
         let api = self.api.clone();
         let request = title.clone();
-        self.task(
+        self.apply_playlist_title(owner, kind, &title);
+        self.mutation(
+            "Плейлист переименован",
+            move |app| {
+                app.view.pending_tracks.remove(&(owner, kind));
+                app.view.playlist_edits.remove(&(owner, kind));
+                app.apply_playlist_title(owner, kind, &original);
+            },
             async move { api.playlist_rename(owner, kind, &request).await },
             move |app, result| {
                 if app.auth_rev != auth {
                     return;
                 }
+                app.view.pending_tracks.remove(&(owner, kind));
                 app.view.playlist_edits.remove(&(owner, kind));
                 match result {
                     Ok(true) => {
@@ -257,7 +265,57 @@ impl App {
         }
         let api = self.api.clone();
         let auth = self.auth_rev;
-        self.task(
+        let page = Page::Playlist(owner, kind);
+        let index = self
+            .playlists
+            .iter()
+            .position(|p| p.kind == kind && p.owner_uid.unwrap_or(owner) == owner);
+        let previous = index.map(|i| (i, self.playlists[i].clone()));
+        let mut tracks = None;
+        let message = match change {
+            PlaylistChange::Clear => {
+                if let Some(i) = index {
+                    self.playlists[i].track_count = 0;
+                }
+                if self.page == page {
+                    tracks = Some(std::mem::take(&mut self.content.tracks));
+                }
+                "Плейлист очищен"
+            }
+            PlaylistChange::Delete => {
+                if let Some(i) = index {
+                    self.playlists.remove(i);
+                }
+                if self.page == page {
+                    tracks = Some(std::mem::take(&mut self.content.tracks));
+                }
+                "Плейлист удалён"
+            }
+            PlaylistChange::Visibility(true) => "Плейлист сделан публичным",
+            PlaylistChange::Visibility(false) => "Плейлист сделан личным",
+        };
+        self.mutation(
+            message,
+            move |app| {
+                app.view.pending_tracks.remove(&(owner, kind));
+                app.view.playlist_edits.remove(&(owner, kind));
+                if let Some((index, old)) = previous {
+                    if let Some(p) = app
+                        .playlists
+                        .iter_mut()
+                        .find(|p| p.kind == kind && p.owner_uid.unwrap_or(owner) == owner)
+                    {
+                        *p = old;
+                    } else {
+                        app.playlists.insert(index.min(app.playlists.len()), old);
+                    }
+                }
+                if app.page == page {
+                    if let Some(tracks) = tracks {
+                        app.content.tracks = tracks;
+                    }
+                }
+            },
             async move {
                 match change {
                     PlaylistChange::Visibility(public) => api
@@ -272,6 +330,7 @@ impl App {
                 if app.auth_rev != auth {
                     return;
                 }
+                app.view.pending_tracks.remove(&(owner, kind));
                 app.view.playlist_edits.remove(&(owner, kind));
                 if let Err(error) = result {
                     app.error = error;
@@ -505,7 +564,7 @@ impl App {
                         });
                     });
                 match action {
-                    Some(true) => self.rename_playlist(rename.owner, rename.kind, rename.draft),
+                    Some(true) => self.rename_playlist(rename.owner, rename.kind, rename.original, rename.draft),
                     Some(false) => {}
                     None if !modal.should_close() => {
                         self.view.catalog_actions.rename = Some(rename)

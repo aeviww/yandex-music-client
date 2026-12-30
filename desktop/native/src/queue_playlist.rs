@@ -28,7 +28,12 @@ impl App {
         let auth = self.auth_rev;
         self.view.creating = true;
         self.error.clear();
-        self.task(
+        self.view.create = false;
+        self.mutation(
+            format!("Создан плейлист «{title}»"),
+            |app| {
+                app.view.creating = false;
+            },
             async move { api.playlist_create(uid, &title, false).await },
             move |app, result| {
                 if app.auth_rev != auth {

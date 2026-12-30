@@ -15,6 +15,15 @@ impl App {
                 self.query.clone(),
             ));
         }
+        if page == Page::Search && !self.query.trim().is_empty() {
+            let query = self.query.trim().to_owned();
+            let mode = self.view.by_line;
+            let history = self.prefs.search_history.entry(self.uid).or_default();
+            history.retain(|(m, q)| *m != mode || q.to_lowercase() != query.to_lowercase());
+            history.insert(0, (mode, query));
+            history.truncate(20);
+            self.save_prefs();
+        }
         self.load(page, title);
     }
     pub(super) fn load(&mut self, page: Page, title: &str) {
@@ -34,6 +43,12 @@ impl App {
         self.view.create = false;
         self.view.artist_details_open = false;
         self.view.queue_playlist_tracks = None;
+        if let Page::Playlist(owner, kind) = self.page {
+            let key = (owner, kind);
+            if self.view.playlist_edits.contains(&key) && !self.loading {
+                self.view.pending_tracks.insert(key, std::mem::take(&mut self.content.tracks));
+            }
+        }
         self.page = page.clone();
         self.error.clear();
         self.filter.clear();
@@ -59,6 +74,12 @@ impl App {
         if has_cached_data {
             self.view.entered = 0.;
         }
+        if page == Page::Search && !self.view.by_line && self.view.mixes.is_empty() && !self.view.mixes_loading {
+            self.request_mixes();
+        }
+        if page == Page::Search && !self.view.by_line && self.view.genre_catalog.is_empty() && !self.view.genres_loading {
+            self.request_genres();
+        }
         match page {
             Page::Local => {
                 self.content.tracks = self.local.clone();
@@ -74,6 +95,10 @@ impl App {
                 self.content.tracks = self.view.track_pins.tracks.clone();
                 return;
             }
+            Page::Mix(MixTarget::AllGenres) => {
+                if self.view.genre_catalog.is_empty() && !self.view.genres_loading { self.request_genres(); }
+                return;
+            }
             Page::Stats | Page::Settings => return,
             Page::Search if self.query.trim().is_empty() => return,
             Page::Playlist(u, k) => {
@@ -81,7 +106,11 @@ impl App {
                     .playlists
                     .iter()
                     .find(|p| p.kind == k && p.owner_uid.unwrap_or(self.uid) == u)
-                    .and_then(|p| p.cover_url.clone())
+                    .and_then(|p| p.cover_url.clone());
+                if let Some(tracks) = self.view.pending_tracks.remove(&(u, k)) {
+                    self.content.tracks = tracks;
+                    return;
+                }
             }
             _ => {}
         }
@@ -117,6 +146,8 @@ impl App {
         let source = self.prefs.text.provider;
         self.loading = !has_cached_data;
         self.view.refreshing_catalog = has_cached_data;
+        let artist_rev = self.view.favourites.revision;
+        let local_query = if page == Page::Search && !by_line { Some(q.clone()) } else { None };
         let callback_page = page.clone();
         self.task(
             async move {
@@ -133,6 +164,7 @@ impl App {
                             albums.unwrap_or_default()
                         };
                     }
+                    Page::Mix(target) => c.mix_sections = api.mix_sections(target).await?,
                     Page::Search => {
                         if by_line {
                             c.hits = lines::search_lyric_line(
@@ -142,7 +174,9 @@ impl App {
                             .await?;
                             return Ok(c);
                         }
+                        c.search_query = q.clone();
                         let s = api.search(&q).await?;
+                        c.next_tracks = Some(0);
                         c.tracks = s.tracks;
                         c.artists = s.artists;
                         c.albums = s.albums;
@@ -258,6 +292,15 @@ impl App {
                     a.view.refreshing_catalog = false;
                     match r {
                         Ok(mut c) => {
+                            if local_query.is_some() {
+                                c.include_local_tracks(&a.local);
+                            }
+                            if callback_page == Page::Collection {
+                                a.accept_favourite_artists(artist_rev, &c.artists);
+                                if artist_rev != a.view.favourites.revision || !a.view.favourites.pending.is_empty() {
+                                    c.artists = a.view.favourites.list.clone();
+                                }
+                            }
                             if artist_page {
                                 let snapshot = CachedArtistPage::from_content(&c);
                                 if !has_cached_data || !snapshot.matches(&a.content) {
@@ -267,7 +310,8 @@ impl App {
                                 a.view.catalog_cache.save_artist(callback_page, snapshot);
                             } else if let Some(key) = cache_key {
                                 a.view.catalog_cache.save_playlist(key, &c.tracks);
-                                if !has_cached_data || a.content.tracks != c.tracks {
+                                if (!has_cached_data || a.content.tracks != c.tracks)
+                                    && !(has_cached_data && a.view.playlist_edits.contains(&key)) {
                                     a.content.tracks = c.tracks;
                                 }
                             } else {
@@ -276,13 +320,22 @@ impl App {
                                 }
                                 c.cover = c.cover.or(a.content.cover.take());
                                 a.content = c;
+                                if a.page == Page::Liked {
+                                    a.request_topics();
+                                }
                             }
                             if a.auto_wave {
                                 a.auto_wave = false;
                                 a.start(0)
                             }
                         }
-                        Err(e) => a.error = e,
+                        Err(e) => {
+                            if let Some(q) = local_query {
+                                a.content.search_query = q;
+                                a.content.include_local_tracks(&a.local);
+                            }
+                            a.error = e;
+                        }
                     }
                 }
             },

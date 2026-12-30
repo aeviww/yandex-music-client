@@ -25,7 +25,7 @@ impl App {
                     changed = input(
                         ui,
                         &mut prefs.application_id,
-                        "Стандартный ID Mashiro",
+                        "Стандартный ID mashiro",
                         vec2(width, 34.),
                         false,
                     )
@@ -59,7 +59,7 @@ impl App {
             }
             row(
                 ui,
-                "Mashiro Native",
+                "mashiro Native",
                 "Показывать в статусе кнопку со ссылкой на GitHub проекта.",
                 |ui| switch(ui, &mut prefs.native_button, accent),
             );

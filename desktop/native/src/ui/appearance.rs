@@ -20,11 +20,11 @@ fn option_card(ui: &mut Ui, size: Vec2, selected: bool, accent: Color32) -> (Rec
     } else {
         raised()
     };
-    ui.painter().rect_filled(rect, 9., fill);
+    ui.painter().rect_filled(rect, studio::corners().cards, fill);
     if selected || response.has_focus() {
         ui.painter().rect_stroke(
             rect,
-            9.,
+            studio::corners().cards,
             Stroke::new(1_f32, blend(divider(), accent, 0.75)),
             StrokeKind::Inside,
         );
@@ -152,20 +152,57 @@ pub(super) fn appearance_cards(ui: &mut Ui, prefs: &mut Prefs, accent: Color32) 
 
     ui.add_space(26.);
     subtitle(ui, "Тема", "Цвета фона, панелей и текста.");
-    let width = ui.available_width();
-    let theme_columns = columns(width, 102., 6);
-    let card_width = column_width(width, theme_columns);
     let options = THEMES
         .into_iter()
         .chain([("custom", "Своя", prefs.custom_palette)])
         .collect::<Vec<_>>();
+    if let Some(key) = theme_grid(ui, &options, &prefs.theme, accent) {
+        prefs.theme = key.into();
+    }
+    if prefs.theme == "custom" {
+        ui.add_space(8.);
+        let palette = &mut prefs.custom_palette;
+        ui.horizontal_wrapped(|ui| {
+            for (title, color) in [
+                ("Фон", &mut palette.background),
+                ("Панели", &mut palette.surface),
+                ("Карточки", &mut palette.raised),
+                ("Наведение", &mut palette.hover),
+                ("Текст", &mut palette.text),
+            ] {
+                ui.horizontal(|ui| {
+                    label(ui, title, 12., false, ink_dim());
+                    ui.color_edit_button_srgb(color);
+                });
+            }
+        });
+    }
+    starting
+        != (
+            prefs.app_font,
+            prefs.app_font_file.clone(),
+            prefs.theme.clone(),
+            prefs.custom_palette,
+        )
+}
+
+pub(super) fn theme_grid<'a>(
+    ui: &mut Ui,
+    options: &[(&'a str, &str, ThemePalette)],
+    current: &str,
+    accent: Color32,
+) -> Option<&'a str> {
+    let mut clicked = None;
+    let width = ui.available_width();
+    let theme_columns = columns(width, 102., 6);
+    let card_width = column_width(width, theme_columns);
     ui.scope(|ui| {
         ui.spacing_mut().item_spacing.y = GAP;
         for themes in options.chunks(theme_columns) {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = GAP;
                 for &(key, title, palette) in themes {
-                    let selected = prefs.theme == key;
+                    let selected = current == key;
                     let (rect, response) = option_card(ui, vec2(card_width, 85.), selected, accent);
                     let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
                     let swatch = Rect::from_min_size(
@@ -209,35 +246,11 @@ pub(super) fn appearance_cards(ui: &mut Ui, prefs: &mut Prefs, accent: Color32) 
                         WidgetInfo::selected(WidgetType::Button, true, selected, title)
                     });
                     if response.clicked() {
-                        prefs.theme = key.into();
+                        clicked = Some(key);
                     }
                 }
             });
         }
     });
-    if prefs.theme == "custom" {
-        ui.add_space(8.);
-        let palette = &mut prefs.custom_palette;
-        ui.horizontal_wrapped(|ui| {
-            for (title, color) in [
-                ("Фон", &mut palette.background),
-                ("Панели", &mut palette.surface),
-                ("Карточки", &mut palette.raised),
-                ("Наведение", &mut palette.hover),
-                ("Текст", &mut palette.text),
-            ] {
-                ui.horizontal(|ui| {
-                    label(ui, title, 12., false, ink_dim());
-                    ui.color_edit_button_srgb(color);
-                });
-            }
-        });
-    }
-    starting
-        != (
-            prefs.app_font,
-            prefs.app_font_file.clone(),
-            prefs.theme.clone(),
-            prefs.custom_palette,
-        )
+    clicked
 }

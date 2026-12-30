@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>mashiro</string>
+  <key>CFBundleIdentifier</key><string>lol.aevi.mashiro.native</string>
+  <key>NSMicrophoneUsageDescription</key><string>mashiro приглушает музыку, когда слышит твой голос.</string>
+  <key>NSScreenCaptureUsageDescription</key><string>mashiro отслеживает громкость выбранного приложения для приглушения музыки.</string>
+  <key>NSAudioCaptureUsageDescription</key><string>mashiro измеряет уровень звука выбранного приложения.</string>
+</dict>
+</plist>

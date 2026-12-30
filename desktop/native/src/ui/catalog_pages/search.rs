@@ -7,6 +7,7 @@ impl App {
         } else {
             "Треки, артисты, альбомы"
         };
+        let mut find_x = ui.max_rect().right() - 96.;
         egui::Frame::new()
             .fill(surface())
             .corner_radius(12.)
@@ -30,7 +31,9 @@ impl App {
                             )
                             .lost_focus()
                             && ui.input(|i| i.key_pressed(Key::Enter));
-                        if btn(ui, "Найти", 68., 32., surface(), a, 13.).clicked() || submit
+                        let find = btn(ui, "Найти", 68., 32., surface(), a, 13.);
+                        find_x = find.rect.center().x;
+                        if find.clicked() || submit
                         {
                             self.open(Page::Search, "Поиск")
                         }
@@ -42,6 +45,46 @@ impl App {
                 );
             });
         ui.add_space(18.);
+        if !self.view.by_line {
+            if self.query.trim().is_empty() {
+                self.music_mixes(ui);
+            } else {
+                self.genre_picker(ui);
+            }
+            if self.page != Page::Search { return; }
+        }
+        if self.query.trim().is_empty() {
+            let history = self.prefs.search_history.get(&self.uid).cloned().unwrap_or_default();
+            if history.iter().any(|(mode, _)| *mode == self.view.by_line) {
+                ui.horizontal(|ui| {
+                    label(ui, "История поиска", 16., true, ink());
+                    let width = ui.painter().layout_no_wrap("Очистить историю".into(), font(13., true), ink()).size().x + 26.;
+                    ui.add_space((find_x - width * 0.5 - ui.next_widget_position().x).max(0.));
+                    if pill(ui, "Очистить историю", false) {
+                        let mode = self.view.by_line;
+                        self.prefs.search_history.entry(self.uid).or_default().retain(|(m, _)| *m != mode);
+                        self.save_prefs();
+                    }
+                });
+                for (index, (mode, query)) in history.into_iter().enumerate() {
+                    if mode != self.view.by_line { continue; }
+                    let mut remove = false;
+                    ui.horizontal(|ui| {
+                        remove = icon(ui, X, "Удалить запрос", ink_dim());
+                        if ui.selectable_label(false, &query).clicked() {
+                            self.query = query;
+                            self.open(Page::Search, "Поиск");
+                        }
+                    });
+                    if remove {
+                        self.prefs.search_history.entry(self.uid).or_default().remove(index);
+                        self.save_prefs();
+                        break;
+                    }
+                }
+            }
+            return;
+        }
         if self.loading {
             self.tracks_skeleton(ui);
             return;
@@ -171,6 +214,29 @@ impl App {
                 },
             }
         }
-        return;
+        if self.page == Page::Search && self.tab == 1 && self.content.next_tracks.is_some() {
+            if self.content.fetching_tracks { ui.spinner(); }
+            else if pill(ui, "Ещё треки", false) { self.more_tracks(); }
+        }
+    }
+
+    fn more_tracks(&mut self) {
+        let Some(page)=self.content.next_tracks else{return};
+        let query = self.content.search_query.clone();
+        let rev=self.rev;
+        let api=self.api.clone();
+        self.content.fetching_tracks=true;
+        self.task(async move{api.search_tracks_page(&query,page).await},move |a,result|{
+            if a.rev!=rev || a.page!=Page::Search{return}
+            a.content.fetching_tracks=false;
+            match result{
+                Ok((tracks,more))=>{
+                    let mut seen:HashSet<_>=a.content.tracks.iter().map(|t|t.id.clone()).collect();
+                    a.content.tracks.extend(tracks.into_iter().filter(|t|seen.insert(t.id.clone())));
+                    a.content.next_tracks=more.then_some(page+1);
+                }
+                Err(e)=>a.error=e,
+            }
+        });
     }
 }

@@ -51,6 +51,7 @@ fn mini_seek(
     width: f32,
     position: i64,
     duration: i64,
+    step: i64,
     accent: Color32,
 ) -> Option<i64> {
     let (rect, response) = ui.allocate_exact_size(
@@ -96,9 +97,9 @@ fn mini_seek(
     } else if duration > 0 && response.has_focus() {
         let delta = ui.input(|input| {
             if input.key_pressed(Key::ArrowLeft) {
-                -5000
+                -step
             } else if input.key_pressed(Key::ArrowRight) {
-                5000
+                step
             } else {
                 0
             }
@@ -171,6 +172,7 @@ impl App {
                     ui.painter()
                         .rect_filled(rect, 0., surface().gamma_multiply(0.82));
                 }
+                self.studio.wallpaper(ui, &self.prefs);
                 ui.scope_builder(
                     UiBuilder::new()
                         .max_rect(layout.header)
@@ -387,9 +389,9 @@ impl App {
                             },
                         );
                         let width = (layout.progress.width() - 2. * time_width - 16.).max(1.);
-                        if self.track_loading() {
+                        if self.track_loading() || self.studio.design(&self.prefs).is_some() {
                             self.transport_seek(ui, width, position, total);
-                        } else if let Some(progress) = mini_seek(ui, width, position, total, accent)
+                        } else if let Some(progress) = mini_seek(ui, width, position, total, self.prefs.seek_step(), accent)
                         {
                             self.seek_to(progress);
                         }

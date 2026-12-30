@@ -222,7 +222,7 @@ fn activity_buttons(label: &str, track_url: &str, native_button: bool) -> Vec<se
         buttons.push(serde_json::json!({"label": short, "url": track_url}));
     }
     if native_button {
-        buttons.push(serde_json::json!({"label": "Mashiro Native", "url": NATIVE_BUTTON_URL}));
+        buttons.push(serde_json::json!({"label": "mashiro Native", "url": NATIVE_BUTTON_URL}));
     }
     buttons
 }

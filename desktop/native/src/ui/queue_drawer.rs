@@ -13,10 +13,13 @@ impl App {
                         if icon(ui, X, "Закрыть очередь", ink_dim()) {
                             self.view.drawer = false;
                         }
+                        if self.uid > 0 {
+                            self.device_queue_menu(ui);
+                        }
                     });
                 });
                 if let Some(track) = self.current().cloned() {
-                    let size = ui.available_width().min(ctx.screen_rect().height() * 0.36);
+                    let size = ui.available_width().min((ctx.screen_rect().height() * 0.36).min((ui.available_height()-274.).max(60.)));
                     ui.vertical_centered(|ui| {
                         if self
                             .cover(ui, track.cover_url.as_deref(), size, false)
@@ -62,6 +65,40 @@ impl App {
                 ui.add_space(6.);
                 if total == 0 {
                     label(ui, "Очередь пуста", 13., false, ink_dim());
+                    return;
+                }
+                let changed = ui
+                    .horizontal(|ui| {
+                        let mut changed = field(
+                            ui,
+                            &mut self.view.queue_filter,
+                            "\u{e001} Найти в очереди",
+                            ui.available_width() - 38.,
+                            false,
+                        )
+                        .changed();
+                        if !self.view.queue_filter.is_empty() && icon(ui, X, "Очистить поиск", ink_dim()) {
+                            self.view.queue_filter.clear();
+                            changed = true;
+                        }
+                        changed
+                    })
+                    .inner;
+                let filtered = !self.view.queue_filter.trim().is_empty();
+                let matches = filtered.then(|| {
+                    track_list::matching_rows(&self.player.queue, &self.view.queue_filter, total)
+                });
+                let count = matches.as_ref().map_or(total, Vec::len);
+                if count == 0 {
+                    ui.add_space(12.);
+                    ui.vertical_centered(|ui| {
+                        label(ui, "Ничего не найдено", 14., true, ink());
+                        if pill(ui,"Показать всю очередь",false){
+                            self.view.queue_filter.clear();
+                            ctx.data_mut(|d|d.remove::<usize>(Id::new("queue-drawer-active")));
+                        }
+                    });
+                    return;
                 }
                 let row_height = 47.;
                 let last = ctx.data_mut(|data| {
@@ -71,14 +108,17 @@ impl App {
                     last
                 });
                 let mut scroll = ScrollArea::vertical().id_salt("queue-list");
-                if last != Some(active) {
+                if filtered && changed {
+                    scroll = scroll.vertical_scroll_offset(0.);
+                } else if !filtered && (changed || last != Some(active)) {
                     let stride = row_height + ui.spacing().item_spacing.y;
                     scroll = scroll.vertical_scroll_offset(
                         (active as f32 * stride - ui.available_height() * 0.4).max(0.),
                     );
                 }
-                scroll.show_rows(ui, row_height, total, |ui, range| {
-                    for i in range {
+                scroll.show_rows(ui, row_height, count, |ui, range| {
+                    for row in range {
+                        let i = matches.as_ref().map_or(row, |ids| ids[row]);
                         let track = self.player.queue[i].clone();
                         let selected = i == active;
                         let (rect, response) = ui.allocate_exact_size(
@@ -162,6 +202,9 @@ impl App {
                                 self.play(i)
                             }
                         }
+                        let response = if response.hovered(){
+                            response.on_hover_text(format!("{} — {}",artist(&track),track.title))
+                        }else{response};
                         self.track_menu(response, &track, None);
                     }
                 });

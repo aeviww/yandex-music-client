@@ -2,8 +2,12 @@ use crate::network::CheckedRequest;
 mod account;
 mod catalog;
 mod dto;
+mod discovery_filters;
+pub use discovery_filters::{Genre, TrackTopic};
 mod library;
 mod lrc;
+mod mixes;
+pub use mixes::{Mix, MixTarget, MixPlaylist, MixSection};
 mod lyrics;
 mod pins;
 mod playback;
@@ -11,6 +15,7 @@ mod queues;
 mod radio;
 mod raw;
 mod util;
+mod upload;
 
 pub use dto::*;
 
@@ -59,8 +64,11 @@ impl Yandex {
         }
     }
 
-    pub(crate) fn auth(&self) -> String {
-        format!("OAuth {}", self.token)
+    pub(crate) fn auth(&self) -> reqwest::header::HeaderValue {
+        let mut value = reqwest::header::HeaderValue::from_str(&format!("OAuth {}", self.token))
+            .unwrap_or_else(|_| reqwest::header::HeaderValue::from_static("OAuth invalid"));
+        value.set_sensitive(true);
+        value
     }
 
     pub(crate) async fn get_result(&self, path: &str) -> Result<serde_json::Value, String> {
@@ -96,7 +104,7 @@ impl Yandex {
         Ok(val)
     }
 
-    async fn post_form(
+    pub(crate) async fn post_form(
         &self,
         path: &str,
         params: &[(&str, String)],
@@ -202,3 +210,13 @@ impl Yandex {
         }
     }
 }
+
+#[test]
+fn oauth_header_is_redacted() {
+    let value = Yandex::new("mock-secret").auth();
+    assert!(value.is_sensitive());
+    assert!(!format!("{value:?}").contains("mock-secret"));
+}
+
+#[cfg(test)]
+mod route_tests;

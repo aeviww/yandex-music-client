@@ -64,11 +64,7 @@ impl Yandex {
         if status.as_u16() == 401 {
             return Err("Невалидный токен Яндекс Музыки".to_string());
         }
-        let text = resp.text().await.map_err(|e| e.to_string())?;
-        if !status.is_success() {
-            let hint: String = text.chars().take(200).collect();
-            return Err(format!("Поток недоступен: {} {hint}", status.as_u16()));
-        }
+        let text = crate::network::bounded_text(resp, 1024 * 1024).await?;
         let body: serde_json::Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
 
         let info = body
@@ -98,6 +94,7 @@ impl Yandex {
             raw_url
         };
 
+        crate::network::network_access(url.clone(), "Данные Яндекс Музыки".into()).await?;
         let codec = info
             .get("codec")
             .and_then(|v| v.as_str())
@@ -314,19 +311,19 @@ impl Yandex {
         best: &YDownloadInfo,
         streaming: bool,
     ) -> Result<StreamDto, String> {
-        let xml = self
+        let response = self
             .http
             .get(&best.download_info_url)
             .header("Authorization", self.auth())
             .send_checked("Данные Яндекс Музыки")
-            .await
-            .map_err(|e| e.to_string())?
-            .text()
-            .await
-            .map_err(|e| e.to_string())?;
+            .await?;
+        let xml = crate::network::bounded_text(response, 64 * 1024).await?;
 
         let host = between(&xml, "<host>", "</host>").ok_or("Некорректный ответ CDN")?;
         let path = between(&xml, "<path>", "</path>").ok_or("Некорректный ответ CDN")?;
+        if !path.starts_with('/') || path.len() == 1 {
+            return Err("Некорректный путь CDN".into());
+        }
         let ts = between(&xml, "<ts>", "</ts>").ok_or("Некорректный ответ CDN")?;
         let s = between(&xml, "<s>", "</s>").ok_or("Некорректный ответ CDN")?;
 
@@ -335,6 +332,7 @@ impl Yandex {
         hasher.update(raw.as_bytes());
         let sign = hex::encode(hasher.finalize());
         let url = format!("{}://{host}/get-mp3/{sign}/{ts}{path}", "https");
+        crate::network::network_access(url.clone(), "Данные Яндекс Музыки".into()).await?;
 
         Ok(StreamDto {
             track_id: track_id.to_string(),

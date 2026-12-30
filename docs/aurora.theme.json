@@ -1,0 +1,39 @@
+{
+  "name": "Полярный свет",
+  "description": "Синие панели, мятный акцент и спектр на шкале трека",
+  "palette": {
+    "background": "#0A101D",
+    "surface": "#111F32",
+    "raised": "#1B304A",
+    "hover": "#2A4562",
+    "text": "#E7F5FF"
+  },
+  "accent": [116, 239, 209],
+  "design": {
+    "layout": {
+      "sidebar": { "mode": "hover", "panel": { "inset": 8, "radius": 16 }, "expand": { "effect": "slide", "ms": 240 } },
+      "header": { "position": 50, "radius": 18, "login": false, "items": [{ "key": "liked" }, { "key": "settings" }, { "key": "logout" }] },
+      "player": { "panel": { "inset": 10, "radius": 20 }, "volume": { "shape": "wave", "display": "both" }, "like": { "effect": "custom", "ms": 320, "frames": [[0, -6, 80], [2, 1, 100]] } }
+    },
+    "corners": {
+      "buttons": 12,
+      "cards": 18,
+      "covers": 12,
+      "fields": 14,
+      "windows": 18,
+      "play": 10,
+      "rows": 9
+    },
+    "shape": "spectrum",
+    "thickness": 3,
+    "amplitude": 7,
+    "waves": 5,
+    "knob_size": 12,
+    "wallpaper_opacity": 35,
+    "spectrum_backdrop": false,
+    "rail": [46, 74, 103],
+    "progress": [116, 239, 209],
+    "player": [12, 21, 37],
+    "sidebar": [13, 23, 40]
+  }
+}

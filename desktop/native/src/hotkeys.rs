@@ -226,7 +226,7 @@ impl App {
                 self.volume();
             }
             2 | 3 => {
-                let delta = if action == 2 { 5000 } else { -5000 };
+                let delta = if action == 2 { self.prefs.seek_step() } else { -self.prefs.seek_step() };
                 let max = self
                     .current()
                     .and_then(|t| t.duration_ms)
@@ -235,7 +235,7 @@ impl App {
                 self.seek_to((self.pos() + delta).clamp(0, max));
             }
             4 | 5 => {
-                let d = if action == 4 { 0.05 } else { -0.05 };
+                let d = if action == 4 { self.prefs.volume_step() } else { -self.prefs.volume_step() };
                 self.prefs.volume = (self.prefs.volume + d).clamp(0., 1.);
                 self.player.muted = false;
                 self.volume();

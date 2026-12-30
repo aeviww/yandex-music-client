@@ -75,6 +75,6 @@ impl Drop for WindowWake {
 
 pub(super) fn wake(handle: isize) -> bool {
     // Hidden windows may not receive the paint requested by winit.
-    // Post it to Mashiro's own window to run pending app work.
+    // Post it to mashiro's own window to run pending app work.
     handle != 0 && unsafe { PostMessageW(handle as HWND, WM_PAINT, 0, 0) != 0 }
 }

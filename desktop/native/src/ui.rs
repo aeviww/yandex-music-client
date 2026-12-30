@@ -1,6 +1,19 @@
+pub(crate) mod studio;
 mod appearance;
+mod playlist_upload;
+pub(crate) use playlist_upload::PlaylistUpload;
+mod share_dialog;
+mod replacement_dialog;
+pub(crate) use replacement_dialog::ReplacementDialog;
+pub(crate) use share_dialog::ShareDialog;
+mod export;
+mod update_dialog;
+mod theme_catalog;
+pub(crate) mod site_dialog;
+pub(crate) use theme_catalog::ThemeCatalog;
 mod artwork_viewer;
 mod artist_details;
+use artist_details::artist_wave_button;
 mod catalog_pages;
 mod catalog_actions;
 mod discord_settings;
@@ -37,6 +50,45 @@ use panels::mini_button;
 use theme::*;
 
 impl App {
+    fn undo_alerts(&mut self, ctx: &Context) {
+        let now = std::time::Instant::now();
+        self.send_due_actions(now);
+        let Some(first) = self.view.pending_actions.first() else {
+            return;
+        };
+        ctx.request_repaint_after(first.deadline.saturating_duration_since(now));
+        let mut cancel = None;
+        Area::new(Id::new("undo-actions"))
+            .anchor(Align2::CENTER_TOP, [0., 12.])
+            .order(Order::Foreground)
+            .show(ctx, |ui| {
+                egui::Frame::popup(ui.style())
+                    .fill(surface())
+                    .show(ui, |ui| {
+                        for (i, action) in self.view.pending_actions.iter().enumerate() {
+                            ui.horizontal(|ui| {
+                                let width = (ctx.screen_rect().width() - 130.).clamp(100., 320.);
+                                ui.add_sized(
+                                    [width, 26.],
+                                    Label::new(
+                                        RichText::new(&action.label)
+                                            .font(font(13., true))
+                                            .color(ink()),
+                                    )
+                                    .truncate(),
+                                );
+                                if pill(ui, "Отменить", false) {
+                                    cancel = Some(i);
+                                }
+                            });
+                        }
+                    });
+            });
+        if let Some(i) = cancel {
+            self.finish_action(i, false);
+        }
+    }
+
     fn draw(&mut self, ctx: &Context) {
         while let Ok(f) = self.rx.try_recv() {
             f(self)
@@ -49,7 +101,12 @@ impl App {
         let capturing_global = self.capture_global_key(ctx);
         #[cfg(not(windows))]
         let capturing_global = false;
-        apply_theme(ctx, &self.prefs.theme, self.prefs.custom_palette);
+        self.prepare_studio(ctx);
+        if self.prefs.theme.starts_with("catalog:") {
+            apply_theme(ctx, "custom", self.prefs.catalog_palette);
+        } else {
+            apply_theme(ctx, &self.prefs.theme, self.prefs.custom_palette);
+        }
         if self.view.font != self.prefs.app_font
             || self.view.lyric_font != self.prefs.text.custom
             || self.view.app_font_file != self.prefs.app_font_file
@@ -105,9 +162,17 @@ impl App {
             ctx.request_repaint_after(Duration::from_millis(100));
         }
         if !self.preview_active() { self.sync_device_queue(); }
+        if !capturing_global && self.view.full_size.is_none() && self.page != Page::Settings
+            && ctx.input_mut(|i| i.consume_key(Modifiers::CTRL, Key::Comma)) {
+            self.open(Page::Settings, "Настройки");
+            self.view.section = 0;
+        }
         if self.prefs.shortcuts
             && !capturing_global
             && !self.view.create
+            && !self.view.replacements.open
+            && !self.view.upload.open
+            && !self.view.share.open
             && !self.catalog_dialog_open()
             && self.view.artwork_viewer.is_none()
             && !self.view.artist_details_open
@@ -135,16 +200,25 @@ impl App {
             }
             return;
         }
+        if self.preview_theme(ctx) { return; }
         if !capturing_global
+            && !self.view.replacements.open
+            && !self.view.upload.open
             && ctx.input(|i| i.key_pressed(Key::Escape))
             && !ctx.memory(|memory| memory.any_popup_open())
             && !self.view.create
+            && !self.view.share.open
             && !self.catalog_dialog_open()
             && self.view.artwork_viewer.is_none()
             && !self.view.artist_details_open
         {
             if self.view.drawer && !matches!(self.page, Page::Settings | Page::Lyrics) {
-                self.view.drawer = false;
+                if !self.view.queue_filter.is_empty(){
+                    self.view.queue_filter.clear();
+                    ctx.data_mut(|d| d.remove::<usize>(Id::new("queue-drawer-active")));
+                } else {
+                    self.view.drawer = false;
+                }
                 return;
             }
             if self.view.fullscreen && !self.view.lyrics_options {
@@ -178,10 +252,12 @@ impl App {
         self.header(ctx);
         self.overlays(ctx);
         CentralPanel::default().frame(panel()).show(ctx, |ui| {
+            self.studio.wallpaper(ui, &self.prefs);
             let page = self.page.clone();
             let scroll_revision = if matches!(
                 page,
                 Page::Playlist(..)
+                    | Page::Mix(_)
                     | Page::Artist(_)
                     | Page::ArtistTracks(_)
                     | Page::ArtistAlbums(_)
@@ -190,11 +266,24 @@ impl App {
             } else {
                 self.rev
             };
-            ScrollArea::vertical()
-                .id_salt(("main", page, scroll_revision))
-                .auto_shrink([false, false])
-                .show(ui, |ui| {
-                    panel()
+            let playlist = match page {
+                Page::Playlist(owner, kind) if !self.loading && self.filter.is_empty() && self.error.is_empty() =>
+                    Some((self.uid, owner, kind)),
+                _ => None,
+            };
+            let rev = self.rev;
+            let mut scroll = ScrollArea::vertical()
+                .id_salt(("main", self.uid, page, scroll_revision, playlist.is_some()))
+                .auto_shrink([false, false]);
+            if let Some(key) = playlist {
+                if self.view.playlist_scroll_rev != Some(rev) {
+                    let offset = self.view.playlist_offsets.get(&key).copied().unwrap_or_default();
+                    scroll = scroll.vertical_scroll_offset(offset);
+                    self.view.playlist_scroll_rev = Some(rev);
+                }
+            }
+            let output = scroll.show(ui, |ui| {
+                    egui::Frame::new()
                         .inner_margin(Margin::symmetric(self.prefs.padding as i8, 25))
                         .show(ui, |ui| {
                             ui.set_min_width(ui.available_width());
@@ -215,6 +304,9 @@ impl App {
                             }
                         });
                 });
+            if let Some(key) = playlist {
+                self.view.playlist_offsets.insert(key, output.state.offset.y);
+            }
         });
     }
 }
@@ -224,12 +316,24 @@ impl eframe::App for App {
         self.tray.bind_window(_frame);
         #[cfg(windows)]
         self.sync_keys();
+        self.ducking.sync(&self.prefs.ducking, &self.meter);
         self.draw(ctx);
         self.together_dock(ctx);
         self.catalog_dialogs(ctx);
+        self.export_dialog(ctx);
+        self.share_dialog(ctx);
+        self.playlist_upload_dialog(ctx);
+        self.replacement_dialog(ctx);
         self.artist_details(ctx);
         self.artwork_viewer(ctx);
+        let waiting = analytics::available() && self.prefs.analytics.consent.is_none();
         self.analytics_ui(ctx);
+        if self.native_window && !waiting {
+            self.update_dialog(ctx);
+        }
+        self.undo_alerts(ctx);
+        self.web_login_ui(ctx);
+        if self.web_login.is_none() { self.theme_install_ui(ctx); }
     }
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
         self.capture_playback_session();
@@ -295,7 +399,7 @@ impl App {
                     .inner_margin(24)
             ).show(ctx, |ui| {
                 ui.set_width(420_f32.min((ctx.screen_rect().width() - 70.).max(200.)));
-                label(ui, "Поможешь развитию Mashiro?", 21., true, ink());
+                label(ui, "Поможешь развитию mashiro?", 21., true, ink());
                 ui.add_space(10.);
                 ui.label("мне очень приятно видеть, сколько людей пользуются mashiro. эти цифры мотивируют меня продолжать работу над приложением :)");
                 ui.add_space(8.);

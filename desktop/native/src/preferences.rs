@@ -11,6 +11,12 @@ pub(super) struct Prefs {
     pub(super) app_font: usize,
     pub(super) app_font_file: String,
     pub(super) theme: String,
+    pub(super) catalog_volume: Option<ui::studio::VolumeDisplay>,
+    pub(super) catalog_palette: ui::ThemePalette,
+    pub(super) catalog_name: String,
+    pub(super) local_style: ui::studio::LocalStyle,
+    pub(super) design_name: String,
+    pub(super) design_description: String,
     pub(super) custom_palette: ui::ThemePalette,
     pub(super) mini_top: bool,
     pub(super) mini_width: f32,
@@ -42,6 +48,16 @@ pub(super) struct Prefs {
     pub(super) global_keys: bool,
     #[cfg(windows)]
     pub(super) global_bindings: hotkeys::Bindings,
+    pub(super) seek_seconds: u8,
+    pub(super) volume_percent: u8,
+    pub(super) search_history: HashMap<i64, Vec<(bool, String)>>,
+    pub(super) undo_actions: bool,
+    pub(super) updates: updates::Preferences,
+    pub(super) copy_separator: String,
+    pub(super) export_sections: [bool; 6],
+    pub(super) ducking: ducking::Settings,
+    pub(super) share: share::Settings,
+    pub(super) show_volume_percent: bool,
     pub(super) shortcuts: bool,
     pub(super) cache_size: usize,
     pub(super) show_playlists: bool,
@@ -102,6 +118,12 @@ impl Default for Prefs {
             app_font: 0,
             app_font_file: String::new(),
             theme: "oled".into(),
+            catalog_volume: None,
+            catalog_palette: Default::default(),
+            catalog_name: String::new(),
+            local_style: Default::default(),
+            design_name: "Моя тема".into(),
+            design_description: String::new(),
             custom_palette: Default::default(),
             mini_top: true,
             mini_width: 396.,
@@ -133,6 +155,16 @@ impl Default for Prefs {
             global_keys: false,
             #[cfg(windows)]
             global_bindings: hotkeys::defaults(),
+            seek_seconds: 5,
+            volume_percent: 5,
+            search_history: HashMap::new(),
+            undo_actions: true,
+            updates: Default::default(),
+            copy_separator: " - ".into(),
+            export_sections: [true; 6],
+            ducking: Default::default(),
+            share: Default::default(),
+            show_volume_percent: true,
             shortcuts: true,
             cache_size: 160,
             show_playlists: true,
@@ -172,6 +204,14 @@ fn lyric_track_key(id: &str) -> &str {
 }
 
 impl Prefs {
+    pub(super) fn seek_step(&self) -> i64 {
+        i64::from(self.seek_seconds.clamp(1, 60)) * 1000
+    }
+
+    pub(super) fn volume_step(&self) -> f32 {
+        f32::from(self.volume_percent.clamp(1, 100)) / 100.
+    }
+
     pub(super) fn playlist_hidden(&self, account: i64, owner: i64, kind: i64) -> bool {
         self.hidden_playlists.get(&account).is_some_and(|ids| ids.contains(&(owner, kind)))
     }
@@ -240,8 +280,8 @@ impl App {
     }
     pub(super) fn try_save_prefs(&self) -> Result<(), String> {
         use std::io::Write;
-        let path = prefs_path().ok_or("Не найдена папка настроек Mashiro")?;
-        let dir = path.parent().ok_or("Не найдена папка настроек Mashiro")?;
+        let path = prefs_path().ok_or("Не найдена папка настроек mashiro")?;
+        let dir = path.parent().ok_or("Не найдена папка настроек mashiro")?;
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         let bytes = serde_json::to_vec(&self.prefs).map_err(|e| e.to_string())?;
         let mut file = tempfile::NamedTempFile::new_in(dir).map_err(|e| e.to_string())?;
@@ -249,4 +289,13 @@ impl App {
         file.persist(path).map_err(|e| e.error.to_string())?;
         Ok(())
     }
+}
+
+#[test]
+fn volume_percent_defaults_to_visible_and_can_be_hidden() {
+    let mut prefs:Prefs=serde_json::from_str("{}").unwrap();
+    assert!(prefs.show_volume_percent);
+    prefs.show_volume_percent=false;
+    let saved=serde_json::to_string(&prefs).unwrap();
+    assert!(!serde_json::from_str::<Prefs>(&saved).unwrap().show_volume_percent);
 }

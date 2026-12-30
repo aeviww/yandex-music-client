@@ -26,7 +26,7 @@ impl Yandex {
     }
 }
 
-const PIN_TITLE: &str = "Mashiro · Закреплённые треки";
+const PIN_TITLE: &str = "mashiro · Закреплённые треки";
 
 impl Yandex {
     pub async fn pinned_tracks(
@@ -35,7 +35,7 @@ impl Yandex {
         change: Option<(String, String, bool)>,
     ) -> Result<Vec<TrackDto>, String> {
         let playlists = self.playlists(uid).await?;
-        let mut found = playlists.iter().filter(|p| p.title == PIN_TITLE);
+        let mut found = playlists.iter().filter(|p| p.title.eq_ignore_ascii_case(PIN_TITLE));
         let kind = match found.next() {
             Some(list) if found.next().is_none() => list.kind,
             Some(_) => return Err("Найдено несколько плейлистов закреплений".into()),
@@ -47,7 +47,7 @@ impl Yandex {
         let snapshot = self
             .get_result(&format!("/users/{uid}/playlists/{kind}"))
             .await?;
-        if snapshot["visibility"] != "private" || snapshot["title"] != PIN_TITLE {
+        if snapshot["visibility"] != "private" || !snapshot["title"].as_str().is_some_and(|s| s.eq_ignore_ascii_case(PIN_TITLE)) {
             return Err("Проверьте приватность плейлиста закреплений".into());
         }
         let revision = snapshot["revision"]

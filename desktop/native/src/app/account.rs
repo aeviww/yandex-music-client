@@ -16,8 +16,13 @@ impl App {
         oauth::oauth_cancel();
         self.view.catalog_cache = Default::default();
         self.view.playlist_edits.clear();
+        self.view.pending_tracks.clear();
+        self.view.pending_actions.clear();
+        self.view.creating = false;
         self.view.rating_pending.clear();
+        self.view.favourites = Default::default();
         self.disliked.clear();
+        self.web_login = None;
         self.auth_rev += 1;
         self.busy = false;
         self.code.clear();
@@ -91,10 +96,14 @@ impl App {
                         a.manual = false;
                         a.back.clear();
                         a.load_track_pins();
+                        a.load_favourite_artists();
                         if a.prefs.censor {
                             a.refresh_censor_catalog();
                         }
                         a.load(Page::Home, "Главное");
+                        if !a.prefs.folder.is_empty() {
+                            a.scan(a.prefs.folder.clone());
+                        }
                         if save
                             && key()
                                 .and_then(|k| k.set_password(t.trim()).map_err(|e| e.to_string()))

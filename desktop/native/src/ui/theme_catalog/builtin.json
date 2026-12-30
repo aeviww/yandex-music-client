@@ -1,0 +1,8 @@
+[
+  {"id": "sakura", "name": "Сакура", "description": "Пыльная роза и тёмная вишня", "palette": {"background": [25, 14, 22], "surface": [40, 22, 33], "raised": [64, 34, 52], "hover": [87, 48, 71], "text": [255, 230, 242]}},
+  {"id": "tide", "name": "Прилив", "description": "Морская зелень и светлая мята", "palette": {"background": [6, 23, 25], "surface": [11, 37, 40], "raised": [17, 55, 60], "hover": [25, 75, 80], "text": [209, 255, 245]}},
+  {"id": "iris", "name": "Ирис", "description": "Фиолетовые панели и лавандовый текст", "palette": {"background": [20, 17, 42], "surface": [33, 29, 64], "raised": [52, 45, 97], "hover": [72, 62, 128], "text": [234, 229, 255]}},
+  {"id": "amber", "name": "Янтарь", "description": "Кофейный фон и тёплый кремовый текст", "palette": {"background": [25, 17, 9], "surface": [43, 29, 16], "raised": [64, 44, 25], "hover": [87, 59, 34], "text": [255, 231, 190]}},
+  {"id": "glacier", "name": "Ледник", "description": "Глубокий синий и ледяной голубой", "palette": {"background": [7, 19, 38], "surface": [16, 36, 67], "raised": [25, 55, 94], "hover": [40, 76, 123], "text": [220, 238, 255]}},
+  {"id": "sage", "name": "Шалфей", "description": "Приглушённая олива и молочный текст", "palette": {"background": [19, 23, 13], "surface": [34, 41, 26], "raised": [51, 62, 39], "hover": [72, 85, 56], "text": [239, 247, 219]}}
+]

@@ -97,7 +97,7 @@ impl Yandex {
         device: &str,
     ) -> Result<reqwest::Response, String> {
         let header = format!(
-            "os={}; os_version=1; device_id={device}; model=Mashiro; manufacturer=Mashiro",
+            "os={}; os_version=1; device_id={device}; model=mashiro; manufacturer=mashiro",
             std::env::consts::OS
         );
         request
@@ -168,7 +168,7 @@ impl Yandex {
         let result = self
             .queue_request(
                 self.http.post(format!("{BASE}/queues")).json(&json!({
-                    "context": { "type": "various", "description": "Mashiro" },
+                    "context": { "type": "various", "description": "mashiro" },
                     "tracks": tracks,
                     "currentIndex": index,
                     "modified": chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),

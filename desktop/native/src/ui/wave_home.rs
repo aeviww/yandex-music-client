@@ -16,6 +16,11 @@ impl App {
             return;
         };
         heading(ui, "Настроить волну");
+        let mut previous = (
+            info.language.clone(),
+            info.mood_energy.clone(),
+            info.diversity.clone(),
+        );
         let mut changed = false;
         for (title, options, choice) in [
             ("Настроение", &info.moods, &mut info.mood_energy),
@@ -67,7 +72,34 @@ impl App {
             let api = self.api.clone();
             let rev = self.rev;
             let station = self.view.station.clone();
-            self.task(
+            // Combine quick option changes into one request with the original snapshot.
+            if let Some(i) = self
+                .view
+                .pending_actions
+                .iter()
+                .position(|p| p.wave_rev == Some(rev))
+            {
+                self.finish_action(i, false);
+                if let Some(info) = self.content.station.as_mut() {
+                    previous = (
+                        info.language.clone(),
+                        info.mood_energy.clone(),
+                        info.diversity.clone(),
+                    );
+                    info.language.clone_from(&lang);
+                    info.mood_energy.clone_from(&mood);
+                    info.diversity.clone_from(&div);
+                }
+            }
+            self.mutation(
+                "Настройки волны изменены",
+                move |app| {
+                    if app.rev == rev {
+                        if let Some(info) = app.content.station.as_mut() {
+                            (info.language, info.mood_energy, info.diversity) = previous;
+                        }
+                    }
+                },
                 async move {
                     api.set_station_settings(
                         &station,
@@ -86,6 +118,11 @@ impl App {
                     }
                 },
             );
+            if self.prefs.undo_actions {
+                if let Some(action) = self.view.pending_actions.last_mut() {
+                    action.wave_rev = Some(rev);
+                }
+            }
         }
     }
     pub(super) fn wave(&mut self, ui: &mut Ui) {
