@@ -28,6 +28,14 @@ pub(super) struct SidebarPin {
 }
 
 impl SidebarPin {
+    pub(super) fn genre(genre: &Genre) -> Self {
+        Self {
+            target: Target::Wave { station: genre.seed.clone(), language: None, mood: None, diversity: None },
+            title: genre.title.clone(),
+            cover: None,
+        }
+    }
+
     pub(super) fn playlist(owner: i64, kind: i64, title: &str, cover: Option<&str>) -> Self {
         Self {
             target: Target::Playlist(owner, kind),
@@ -119,7 +127,7 @@ impl App {
         }
     }
 
-    fn has_sidebar_pin(&self, pin: &SidebarPin) -> bool {
+    pub(super) fn has_sidebar_pin(&self, pin: &SidebarPin) -> bool {
         self.prefs.catalog_pins.get(&self.uid).is_some_and(|p| {
             p.sidebar
                 .iter()
@@ -135,6 +143,13 @@ impl App {
     pub(super) fn sidebar_pin_menu_items(&mut self, ui: &mut Ui, pin: SidebarPin) {
         if let Target::Playlist(owner, kind) = &pin.target {
             let (owner, kind) = (*owner, *kind);
+            if self.uid > 0 && owner == self.uid && kind > 0 {
+                ui.set_min_width(300.);
+                if menu_item(ui, MUSIC_NOTES_SIMPLE, "Заменить цензурированные треки") {
+                    self.start_replacements(Some((kind, pin.title.clone())));
+                    ui.close_menu();
+                }
+            }
             if self.uid > 0 && kind > 0 {
                 let hidden = self.prefs.playlist_hidden(self.uid, owner, kind);
                 if menu_item(ui, if hidden { PLUS } else { MINUS }, if hidden { "Показать" } else { "Скрыть" }) {
@@ -162,7 +177,7 @@ impl App {
         }
     }
 
-    fn toggle_sidebar_pin(&mut self, pin: SidebarPin) {
+    pub(super) fn toggle_sidebar_pin(&mut self, pin: SidebarPin) {
         let pins = &mut self.prefs.catalog_pins.entry(self.uid).or_default().sidebar;
         let removed = pins
             .iter()
@@ -312,7 +327,7 @@ impl App {
         let (rect, response) =
             ui.allocate_exact_size(vec2(ui.available_width(), 40.), Sense::click());
         if response.hovered() {
-            ui.painter().rect_filled(rect, ART_RADIUS, surface_hover());
+            ui.painter().rect_filled(rect, studio::corners().cards, surface_hover());
         }
         let art = Rect::from_center_size(rect.left_center() + vec2(27., 0.), Vec2::splat(30.));
         let radius = if round { 15. } else { 6. };

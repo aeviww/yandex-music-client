@@ -7,6 +7,9 @@ impl App {
             self.together.confirm_forget = false;
         }
         match i {
+            17 => return self.share_settings(ui, a),
+            16 => return self.ducking_settings(ui, a),
+            15 => return self.update_settings(ui),
             12 => return self.discord_settings(ui),
             13 => return self.together_settings(ui),
             _ => {}
@@ -14,7 +17,13 @@ impl App {
         let p = &mut self.prefs;
         match i {
             0 => {
-                let appearance_changed = super::appearance::appearance_cards(ui, p, a);
+                if btn(ui, &format!("{PENCIL}   Конструктор темы"), 202., 40., a, accent_text(a), 14.).clicked(){
+                    self.studio.editing=true;
+                }
+                ui.add_space(20.);
+                let mut appearance_changed = super::appearance::appearance_cards(ui, p, a);
+                let (changed, reload) = self.theme_catalog.show(ui, p, a);
+                appearance_changed |= changed;
                 ui.add_space(20.);
                 row(
                     ui,
@@ -56,6 +65,10 @@ impl App {
                     "Плавные переходы, движение волны и выделение при наведении.",
                     |ui| switch(ui, &mut p.motion, a),
                 );
+
+                if reload {
+                    self.load_theme_catalog();
+                }
                 if appearance_changed {
                     self.save_prefs();
                     ctx.request_repaint();
@@ -82,6 +95,18 @@ impl App {
                 );
             }
             2 => {
+                row(ui, "Копирование трека", "", |ui| {
+                    ComboBox::from_id_salt("track-format")
+                        .selected_text(format!("Артист{}Трек", p.copy_separator.replace('\n', " ↵ ")))
+                        .show_ui(ui, |ui| {
+                            for (name, separator) in [("Артист - Трек", " - "), ("Артист — Трек", " — "), ("Артист ↵ Трек", "\n")] {
+                                ui.selectable_value(&mut p.copy_separator, separator.into(), name);
+                            }
+                        });
+                });
+                row(ui, "Отмена действий", "Отложить отправку изменений на 3 секунды.", |ui| {
+                    switch(ui, &mut p.undo_actions, a)
+                });
                 heading(ui, "Визуальные эффекты");
                 row(ui, "Анимации интерфейса", "Плавные переходы между страницами, появление меню и движение элементов.", |ui| switch(ui, &mut p.motion, a));
                 heading(ui, "Окно и запуск");
@@ -181,6 +206,10 @@ impl App {
                 let changed = before != p.censor;
                 let enabled = p.censor;
                 let pins_changed = sync_pins != p.sync_pins;
+                ui.add_space(8.);
+                if pill(ui, "Заменить цензурированные треки", false) {
+                    self.start_replacements(None);
+                }
                 if changed || pins_changed {
                     self.save_prefs();
                 }
@@ -204,6 +233,13 @@ impl App {
                     "Высота нижней панели в пикселях.",
                     |ui| slider(ui, &mut p.player_height, 74., 102.),
                 );
+                let volume = &p.local_style.design.layout.player.volume;
+                let visible = p.volume_display(volume) != studio::VolumeDisplay::Slider;
+                let mut enabled = visible;
+                row(ui, "Громкость в процентах", "", |ui| switch(ui, &mut enabled, a));
+                if visible != enabled {
+                    p.set_volume_percent(enabled);
+                }
                 let mut selected = None;
                 heading(ui, "Качество звука");
                 ui.horizontal_wrapped(|ui| {
@@ -357,6 +393,12 @@ impl App {
                     "Управление в окне приложения.",
                     |ui| switch(ui, &mut p.shortcuts, a),
                 );
+                row(ui, "Шаг перемотки", "За одно нажатие клавиши.", |ui| {
+                    ui.add(Slider::new(&mut p.seek_seconds, 1..=60).suffix(" с"));
+                });
+                row(ui, "Шаг громкости", "За одно нажатие клавиши.", |ui| {
+                    ui.add(Slider::new(&mut p.volume_percent, 1..=100).suffix(" %"));
+                });
                 #[cfg(windows)]
                 {
                     row(
@@ -384,7 +426,7 @@ impl App {
                     ("Воспроизведение / пауза", "Пробел / K"),
                     ("Следующий трек", "N / Ctrl + →"),
                     ("Предыдущий трек", "P / Ctrl + ←"),
-                    ("Перемотка на 5 секунд", "← / J    → / L"),
+                    ("Перемотка", "← / J    → / L"),
                     ("Громкость", "↑ / ↓"),
                     ("Лайк / дизлайк", "F / D"),
                     ("Повтор / перемешивание", "R / S"),
@@ -498,6 +540,72 @@ impl App {
                     }
                 });
             }
+        }
+    }
+}
+
+impl App {
+    fn ducking_settings(&mut self, ui: &mut Ui, a: Color32) {
+        let s = &mut self.prefs.ducking;
+        row(ui, "Приглушать музыку", "", |ui| {
+            switch(ui, &mut s.enabled, a)
+        });
+        if !s.enabled {
+            return;
+        }
+        let status = self.ducking.status();
+        ui.ctx().request_repaint_after(Duration::from_millis(100));
+        row(ui, "Звук приложения", "", |ui| {
+            switch(ui, &mut s.listen_app, a)
+        });
+        if s.listen_app {
+            ui.horizontal(|ui| {
+                field(
+                    ui,
+                    &mut s.application,
+                    "Приложение",
+                    ui.available_width() - 142.,
+                    false,
+                );
+                ComboBox::from_id_salt("audio-app")
+                    .selected_text("Выбрать")
+                    .show_ui(ui, |ui| {
+                        for name in &status.applications {
+                            ui.selectable_value(&mut s.application, name.clone(), name);
+                        }
+                        if status.applications.is_empty() {
+                            ui.label("Нет активных приложений");
+                        }
+                    });
+            });
+            ui.add_space(10.);
+        }
+        row(ui, "Мой микрофон", "", |ui| {
+            switch(ui, &mut s.microphone, a)
+        });
+        row(ui, "Порог срабатывания", "", |ui| {
+            ui.add(Slider::new(&mut s.threshold_db, -65..=0).suffix(" дБ"));
+        });
+        row(ui, "Оставить от громкости", "", |ui| {
+            ui.add(Slider::new(&mut s.volume, 0..=100).suffix(" %"));
+        });
+        row(ui, "Задержка возврата", "", |ui| {
+            ui.add(
+                Slider::new(&mut s.hold_ms, 50..=5000)
+                    .step_by(50.)
+                    .suffix(" мс"),
+            );
+        });
+        ui.add_space(6.);
+        if let Some(error) = status.error {
+            ui.colored_label(Color32::LIGHT_RED, error);
+        } else {
+            let db = 20. * status.peak.max(0.0001).log10();
+            ui.add(
+                ProgressBar::new(((db + 65.) / 65.).clamp(0., 1.))
+                    .fill(a)
+                    .desired_height(5.),
+            );
         }
     }
 }

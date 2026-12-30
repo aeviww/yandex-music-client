@@ -72,7 +72,7 @@ impl App {
     pub fn scan(&mut self, path: String) {
         self.prefs.folder = path.clone();
         self.save_prefs();
-        self.loading = true;
+        if self.page == Page::Local { self.loading = true; }
         let folder = path.clone();
         self.task(
             async move {
@@ -90,6 +90,9 @@ impl App {
                 match r {
                     Ok(t) => {
                         a.local = t;
+                        if a.page == Page::Search && !a.view.by_line {
+                            a.content.include_local_tracks(&a.local);
+                        }
                         if a.page == Page::Local {
                             a.content.tracks = a.local.clone();
                         }
@@ -150,4 +153,36 @@ impl App {
         );
         None
     }
+}
+
+impl Content {
+    pub(crate) fn include_local_tracks(&mut self, local: &[TrackDto]) {
+        self.tracks.retain(|t| !t.id.starts_with("local:"));
+        let query = self.search_query.to_lowercase();
+        let words: Vec<_> = query.split_whitespace().collect();
+        if words.is_empty() {return}
+        let mut matches: Vec<_> = local.iter().filter(|t| {
+            let text = format!("{} {} {}", artist(t), t.title, t.album_title.as_deref().unwrap_or("")).to_lowercase();
+            words.iter().all(|word| text.contains(word))
+        }).cloned().collect();
+        if !matches.is_empty() {
+            if !self.search_order.is_empty() && !self.search_order.contains(&SearchCategory::Tracks) {
+                self.search_order.insert(0,SearchCategory::Tracks);
+            }
+            matches.append(&mut self.tracks);
+            self.tracks = matches;
+        }
+    }
+}
+
+#[test]
+fn local_search_matches_all_words_and_preserves_catalog_tracks() {
+    let mut c = Content {search_query:"Лето СЕВЕР".into(), tracks:vec![TrackDto{id:"7".into(),..Default::default()}],..Default::default()};
+    let local = [TrackDto{id:"local:file.mp3".into(), title:"Лето".into(),album_title:Some("Север".into()),..Default::default()}];
+    c.include_local_tracks(&local);
+    c.include_local_tracks(&local);
+    assert_eq!(c.tracks.len(),2);
+    assert_eq!(c.tracks[0].id,"local:file.mp3");
+    c.include_local_tracks(&[]);
+    assert_eq!(c.tracks[0].id,"7");
 }

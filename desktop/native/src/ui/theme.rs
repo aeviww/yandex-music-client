@@ -162,8 +162,9 @@ pub(super) fn apply_theme(ctx: &Context, choice: &str, custom: ThemePalette) {
     }
 }
 
-pub(super) const CONTROL_RADIUS: u8 = 8;
-pub(super) const ART_RADIUS: u8 = 10;
+pub(super) fn active_palette() -> ThemePalette {
+    PALETTE.get()
+}
 
 pub(super) fn accent_text(accent: Color32) -> Color32 {
     let linear = egui::Rgba::from(accent);
@@ -393,7 +394,7 @@ fn install_style(ctx: &Context) {
         &mut s.visuals.widgets.hovered,
         &mut s.visuals.widgets.active,
     ] {
-        widget.corner_radius = 7.into();
+        widget.corner_radius = studio::corners().buttons.into();
         widget.bg_stroke = Stroke::new(1.0_f32, divider());
         widget.expansion = 0.;
     }
@@ -406,7 +407,7 @@ fn install_style(ctx: &Context) {
     s.spacing.menu_margin = Margin::same(6);
     s.spacing.item_spacing = vec2(6., 4.);
     s.spacing.button_padding = vec2(10., 6.);
-    s.visuals.window_corner_radius = 12.into();
+    s.visuals.window_corner_radius = studio::corners().windows.into();
     s.visuals.selection.bg_fill = blend(surface_hover(), ink(), 0.16);
     ctx.set_style(s);
 }
@@ -432,7 +433,7 @@ pub(super) fn outline_button(ui: &mut Ui, title: &str, width: f32) -> bool {
     let response = btn(ui, title, width, 33., Color32::TRANSPARENT, ink_dim(), 13.);
     ui.painter().rect_stroke(
         response.rect,
-        CONTROL_RADIUS,
+        studio::corners().buttons,
         Stroke::new(1.0_f32, divider()),
         StrokeKind::Inside,
     );
@@ -474,7 +475,7 @@ pub(super) fn btn(
         );
     }
     ui.painter()
-        .rect_filled(r.shrink(down * 1.2), if w == h { h / 2. } else { 8. }, fill);
+        .rect_filled(r.shrink(down * 1.2), if w == h { h / 2. } else { studio::corners().buttons as f32 }, fill);
     ui.painter().text(
         r.center(),
         Align2::CENTER_CENTER,
@@ -525,7 +526,7 @@ pub(super) fn field(ui: &mut Ui, t: &mut String, hint: &str, w: f32, secret: boo
 pub(super) fn input(ui: &mut Ui, t: &mut String, hint: &str, size: Vec2, secret: bool) -> Response {
     let search = hint.starts_with("\u{e001}");
     let (rect, field) = ui.allocate_exact_size(vec2(size.x.max(60.), size.y), Sense::hover());
-    ui.painter().rect_filled(rect, CONTROL_RADIUS, surface());
+    ui.painter().rect_filled(rect, studio::corners().fields, surface());
     let mut inner = rect.shrink2(vec2(13., 4.));
     if search {
         ui.painter().text(
@@ -564,7 +565,7 @@ pub(super) fn input(ui: &mut Ui, t: &mut String, hint: &str, size: Vec2, secret:
     );
     ui.painter().rect_stroke(
         rect,
-        CONTROL_RADIUS,
+        studio::corners().fields,
         Stroke::new(1.0_f32, blend(divider(), Color32::from_gray(68), t)),
         StrokeKind::Inside,
     );

@@ -437,13 +437,17 @@ impl Yandex {
     }
 
     pub async fn playlist_clear(&self, uid: i64, kind: i64) -> Result<i64, String> {
-        let tracks = self.playlist_tracks(uid, kind).await?;
-        let count = tracks.len() as i64;
+        let snapshot = self.get_result(&format!("/users/{uid}/playlists/{kind}")).await?;
+        let revision = snapshot["revision"].as_i64().ok_or("Нет версии плейлиста")?;
+        let count = snapshot["tracks"].as_array().ok_or("Нет списка треков")?.len() as i64;
+        if snapshot["trackCount"].as_i64().is_some_and(|total| total != count) {
+            return Err("Плейлист загружен не полностью".into());
+        }
         if count == 0 {
             return Ok(0);
         }
         let diff = serde_json::json!([{ "op": "delete", "from": 0, "to": count }]);
-        self.change_relative(uid, kind, &diff.to_string()).await?;
+        self.commit_change(uid, kind, revision, &diff.to_string()).await?;
         Ok(count)
     }
 

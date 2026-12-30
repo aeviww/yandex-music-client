@@ -11,6 +11,7 @@ impl App {
             },
         );
         let mut open = None;
+        let mut wave = None;
         ScrollArea::horizontal()
             .id_salt(("cards", artists))
             .show(ui, |ui| {
@@ -39,7 +40,7 @@ impl App {
                             )
                         };
                         ui.allocate_ui_with_layout(
-                            vec2(142., if artists { 170. } else { 190. }),
+                            vec2(142., if artists { 211. } else { 190. }),
                             Layout::top_down(Align::Min),
                             |ui| {
                                 if self
@@ -47,10 +48,14 @@ impl App {
                                     .on_hover_cursor(CursorIcon::PointingHand)
                                     .clicked()
                                 {
-                                    open = Some((page, name.clone()))
+                                    open = Some((page.clone(), name.clone()))
                                 }
-                                label(ui, name, 13., true, ink());
-                                if !artists {
+                                label(ui, &name, 13., true, ink());
+                                if let Page::Artist(id) = &page {
+                                    if artist_wave_button(ui, id) {
+                                        wave = Some((format!("artist:{id}"), name));
+                                    }
+                                } else {
                                     label(ui, sub, 12., false, ink_dim())
                                 }
                             },
@@ -59,7 +64,9 @@ impl App {
                     }
                 });
             });
-        if let Some((p, name)) = open {
+        if let Some((station, name)) = wave {
+            self.open_station(station, &name);
+        } else if let Some((p, name)) = open {
             self.open(p, &name)
         }
     }

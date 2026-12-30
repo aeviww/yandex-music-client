@@ -24,7 +24,7 @@ fn menu_row(
     let highlighted = ui.is_enabled() && (response.hovered() || response.has_focus());
     if highlighted {
         ui.painter()
-            .rect_filled(rect, CONTROL_RADIUS, surface_hover());
+            .rect_filled(rect, studio::corners().rows, surface_hover());
     }
     let painter = ui.painter().with_clip_rect(rect.shrink2(vec2(5., 0.)));
     let name_left = if let Some((texture, round)) = thumbnail {
@@ -158,6 +158,20 @@ impl App {
                 self.enqueue_track(t.clone(), self.player.queue.len());
                 ui.close_menu();
             }
+            if rateable && menu_item(ui, LINK_SIMPLE, "Поделиться") {
+                self.begin_share(t.clone());
+                ui.close_menu();
+            }
+            if menu_item(ui, MUSIC_NOTES_SIMPLE, "Копировать данные трека") {
+                let name = artist(t);
+                let value = if name.trim().is_empty() {
+                    t.title.clone()
+                } else {
+                    format!("{}{}{}", name, self.prefs.copy_separator, t.title)
+                };
+                ui.ctx().copy_text(value);
+                ui.close_menu();
+            }
             if !rateable {
                 return;
             }
@@ -282,17 +296,7 @@ impl App {
             });
             section(ui, DOTS_THREE, "Ещё", &mut |ui| {
                 if menu_item(ui, LINK_SIMPLE, "Скопировать ссылку") {
-                    let id = crate::yandex::urlencode(&t.id);
-                    let link = t.album_id.as_deref().map_or_else(
-                        || format!("https://music.yandex.ru/track/{id}"),
-                        |album| {
-                            format!(
-                                "https://music.yandex.ru/album/{}/track/{id}",
-                                crate::yandex::urlencode(album)
-                            )
-                        },
-                    );
-                    ui.ctx().copy_text(link);
+                    ui.ctx().copy_text(share::track_url(t));
                     ui.close_menu();
                 }
                 if let Some(cover) = t.cover_url_large.as_ref().or(t.cover_url.as_ref()) {
@@ -419,8 +423,60 @@ impl App {
             PlaylistEdit::Move(..) => self.content.tracks.iter().map(|t| t.id.clone()).collect(),
             _ => Vec::new(),
         };
+        let page = Page::Playlist(owner, kind);
+        let previous = (self.page == page).then(|| self.content.tracks.clone());
+        let tracks = &mut self.content.tracks;
+        let (message, delta) = match edit {
+            PlaylistEdit::Insert => {
+                if previous.is_some() {
+                    tracks.insert(0, track.clone());
+                }
+                ("Трек добавлен в плейлист", 1)
+            }
+            PlaylistEdit::Remove(index) => {
+                if previous.is_some() && index < tracks.len() {
+                    tracks.remove(index);
+                }
+                ("Трек удалён из плейлиста", -1)
+            }
+            PlaylistEdit::Move(from, to) => {
+                if previous.is_some() && from < tracks.len() && to < tracks.len() {
+                    let moved = tracks.remove(from);
+                    tracks.insert(to, moved);
+                }
+                ("Трек перемещён", 0)
+            }
+        };
+        let old_count = self
+            .playlists
+            .iter_mut()
+            .find(|p| p.kind == kind && p.owner_uid.unwrap_or(owner) == owner)
+            .map(|p| {
+                let old = p.track_count;
+                p.track_count = (old + delta).max(0);
+                old
+            });
         let album = track.album_id.unwrap_or_else(|| track.id.clone());
-        self.task(
+        self.mutation(
+            message,
+            move |app| {
+                app.view.pending_tracks.remove(&key);
+                app.view.playlist_edits.remove(&key);
+                if let Some(old) = old_count {
+                    if let Some(p) = app
+                        .playlists
+                        .iter_mut()
+                        .find(|p| p.kind == kind && p.owner_uid.unwrap_or(owner) == owner)
+                    {
+                        p.track_count = old;
+                    }
+                }
+                if app.page == page {
+                    if let Some(tracks) = previous {
+                        app.content.tracks = tracks;
+                    }
+                }
+            },
             async move {
                 match edit {
                     PlaylistEdit::Insert => {
@@ -440,6 +496,7 @@ impl App {
                 if app.auth_rev != auth {
                     return;
                 }
+                app.view.pending_tracks.remove(&key);
                 app.view.playlist_edits.remove(&key);
                 match result {
                     Ok(tracks) => {
@@ -489,4 +546,35 @@ impl App {
             ui.separator();
         }
     }
+}
+
+pub(super) fn matching_rows(tracks: &[TrackDto], filter: &str, limit: usize) -> Vec<usize> {
+    let q = filter.trim().to_lowercase();
+    tracks
+        .iter()
+        .enumerate()
+        .filter(|(_, t)| {
+            q.is_empty()
+                || format!(
+                    "{} {} {}",
+                    t.title,
+                    artist(t),
+                    t.album_title.as_deref().unwrap_or("")
+                )
+                .to_lowercase()
+                .contains(&q)
+        })
+        .map(|(i, _)| i)
+        .take(limit)
+        .collect()
+}
+
+#[test]
+fn filtered_tracks_keep_queue_indices() {
+    let tracks = ["Зима", "Лето", "Зима"].map(|title| TrackDto {
+        title: title.into(),
+        ..Default::default()
+    });
+    assert_eq!(matching_rows(&tracks, " зИМа ", 3), [0, 2]);
+    assert_eq!(matching_rows(&tracks, "", 2), [0, 1]);
 }

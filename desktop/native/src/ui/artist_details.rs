@@ -1,6 +1,43 @@
 use super::*;
 
+pub(super) fn artist_wave_button(ui: &mut Ui, id: &str) -> bool {
+    !id.is_empty() && outline_button(ui, &format!("{WAVE_SINE}  Моя волна"), 119.)
+}
+
 impl App {
+    pub(super) fn artist_heart(&mut self, ui: &mut Ui, id: &str) {
+        if self.uid <= 0 || id.is_empty() {
+            return;
+        }
+        let fav = &self.view.favourites;
+        if fav.loading && !fav.ready {
+            ui.spinner();
+            return;
+        }
+        let liked = fav.list.iter().any(|a| a.id == id);
+        let (glyph, tip, color) = if !fav.ready {
+            (HEART, "Обновить подписки", ink_dim())
+        } else if liked {
+            (HEART_FILL, "Убрать из коллекции", self.accent())
+        } else {
+            (HEART, "Добавить артиста в коллекцию", ink())
+        };
+        if ui
+            .add_enabled_ui(!fav.pending.contains(id), |ui| icon(ui, glyph, tip, color))
+            .inner
+        {
+            if !fav.ready {
+                self.load_favourite_artists();
+                return;
+            }
+            self.toggle_artist(ArtistDto {
+                id: id.into(),
+                name: self.content.title.clone(),
+                cover_url: self.content.cover.clone(),
+            });
+        }
+    }
+
     pub(super) fn artist_actions(&mut self, ui: &mut Ui) {
         ui.add_space(7.);
         ui.horizontal_wrapped(|ui| {
@@ -61,6 +98,7 @@ impl App {
                     });
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         close = icon(ui, X, "Закрыть", ink_dim());
+                        self.artist_heart(ui, &id);
                     });
                 });
                 ui.add_space(10.);

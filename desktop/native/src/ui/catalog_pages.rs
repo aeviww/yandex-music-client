@@ -1,4 +1,6 @@
 mod search;
+mod discovery;
+mod mixes;
 
 use super::*;
 
@@ -10,6 +12,10 @@ impl App {
         }
         let page = self.page.clone();
         let a = self.accent();
+        if let Page::Mix(target) = page {
+            self.mix_page(ui, target);
+            return;
+        }
         if self.loading && !matches!(page, Page::Search | Page::Library) {
             self.page_skeleton(ui);
             return;
@@ -131,17 +137,24 @@ impl App {
                         let pending = matches!(&page, Page::Artist(id)
                             if self.view.artist_play_pending.as_ref().is_some_and(|(loading, _)| id == loading));
                         let play_label = if pending { "Загружаем…".to_owned() } else { format!("{PLAY_FILL}  Слушать") };
-                        let play = ui.add_enabled_ui(!pending, |ui| {
+                        let playable = !pending && (page != Page::Liked || !self.content.tracks.is_empty());
+                        let play = ui.add_enabled_ui(playable, |ui| {
                             btn(ui, &play_label,
                                 112., 33., a, accent_text(a), 13.).clicked()
                         }).inner;
-                        let shuffle = ui.add_enabled_ui(!pending, |ui| {
+                        let shuffle = ui.add_enabled_ui(playable, |ui| {
                             (!self.content.tracks.is_empty() || matches!(page, Page::Artist(_)))
                                 && outline_button(ui, &format!("{SHUFFLE}  Перемешать"), 126.)
                         }).inner;
                         if play || shuffle {
                             if let Page::Artist(id) = &page {
                                 self.play_artist(id, shuffle);
+                            } else if page == Page::Liked {
+                                let rows = self.liked_rows();
+                                if rows.is_empty() { return; }
+                                self.player.shuffle = shuffle;
+                                let first = if shuffle { rand::random::<usize>() % rows.len() } else { 0 };
+                                self.play_library_results(&rows, first);
                             } else if !self.content.tracks.is_empty() {
                                 self.player.shuffle = shuffle;
                                 let first = if shuffle {
@@ -156,13 +169,16 @@ impl App {
                                 self.start(first);
                             }
                         }
+                        if let Page::Playlist(owner, kind) = &page {
+                            if *owner == self.uid && *owner > 0 && *kind > 0 &&
+                                outline_button(ui, "Загрузить трек", 134.) {
+                                self.pick_playlist_upload(*kind);
+                            }
+                        }
                         if let Page::Artist(id) = &page {
-                            if outline_button(ui, &format!("{WAVE_SINE}  Волна по артисту"), 148.)
-                            {
-                                self.open_station(
-                                    format!("artist:{id}"),
-                                    &self.content.title.clone(),
-                                );
+                            self.artist_heart(ui, id);
+                            if artist_wave_button(ui, id) {
+                                self.open_station(format!("artist:{id}"), &self.content.title.clone());
                             }
                         }
                         if self.page == page && !self.loading {
@@ -272,6 +288,9 @@ impl App {
             }
             Page::Collection => {
                 ui.horizontal_wrapped(|ui| {
+                    if self.uid > 0 && pill(ui, &format!("{DOWNLOAD_SIMPLE}  Экспорт коллекции"), false) {
+                        self.view.export_open = true;
+                    }
                     if pill(ui, &format!("{FOLDER_OPEN}  Локальная музыка"), false) {
                         self.open(Page::Local, "Локальная музыка");
                     }
@@ -363,14 +382,20 @@ impl App {
             }
             return;
         }
-        if !matches!(page, Page::Wave | Page::Queue) {
+        if page == Page::Liked {
+            self.liked_filters(ui);
+            return;
+        }
+        if page != Page::Wave {
             let refresh_pins = page == Page::Pinned && self.prefs.sync_pins;
             let refresh_catalog = matches!(page, Page::Playlist(..) | Page::ArtistTracks(_));
             let busy_playlist = match page {
                 Page::Playlist(owner, kind) => self.view.playlist_edits.contains(&(owner, kind)),
                 _ => false,
             };
-            let hint = if matches!(page, Page::Playlist(..)) {
+            let hint = if page == Page::Queue {
+                "\u{e001} Найти в очереди"
+            } else if matches!(page, Page::Playlist(..)) {
                 "\u{e001} Найти в плейлисте"
             } else {
                 "\u{e001} Поиск по трекам"
@@ -382,7 +407,7 @@ impl App {
                     || (refresh_pins && self.view.track_pins.loading);
                 if search_and_refresh(ui, &mut self.filter, hint, busy, false) {
                     if refresh_pins {
-                        self.request_track_pins(None);
+                        self.request_track_pins();
                     } else {
                         let title = self.content.title.clone();
                         let filter = self.filter.clone();

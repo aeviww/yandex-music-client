@@ -62,7 +62,7 @@ impl App {
                 egui::Frame::new()
                     .fill(surface())
                     .stroke(Stroke::new(1_f32, divider()))
-                    .corner_radius(ART_RADIUS)
+                    .corner_radius(studio::corners().cards)
                     .inner_margin(egui::Margin::symmetric(8, 5))
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {

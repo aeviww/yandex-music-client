@@ -18,6 +18,8 @@ impl App {
         );
         let mut a = Self::from_prefs(ctx, prefs, logo, tx, rx);
         a.native_window = true;
+        if let Some(id) = theme_link::argument() { a.request_theme(id); }
+        web_login::listen(a.ctx.clone(), a.tx.clone());
         if !std::env::args().any(|s| s == "--offline") {
             if let Ok(t) = key().and_then(|k| k.get_password().map_err(|e| e.to_string())) {
                 a.authenticate(t, false)
@@ -35,6 +37,11 @@ impl App {
         rx: mpsc::Receiver<Update>,
     ) -> Self {
         Self {
+            updates: Default::default(),
+            ducking: Default::default(),
+            studio: Default::default(),
+            theme_catalog: Default::default(),
+            web_login: None,
             tray: Default::default(),
             discord: Default::default(),
             analytics: Default::default(),

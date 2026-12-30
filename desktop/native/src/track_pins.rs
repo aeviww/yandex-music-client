@@ -25,7 +25,7 @@ impl App {
             .unwrap_or_default();
         if self.prefs.sync_pins {
             pins.tracks.clear();
-            self.request_track_pins(None);
+            self.request_track_pins();
         }
     }
 
@@ -41,11 +41,51 @@ impl App {
         let pins = &mut self.view.track_pins;
         let position = pins.tracks.iter().position(|pin| pin.id == track.id);
         if self.prefs.sync_pins {
-            self.request_track_pins(Some((
-                track.id,
-                track.album_id.unwrap_or_default(),
+            let previous = pins.tracks.clone();
+            let change = (
+                track.id.clone(),
+                track.album_id.clone().unwrap_or_default(),
                 position.is_none(),
-            )));
+            );
+            let message = if let Some(index) = position {
+                pins.tracks.remove(index);
+                "Трек откреплён"
+            } else {
+                pins.tracks.insert(0, track);
+                "Трек закреплён"
+            };
+            pins.dirty = true;
+            pins.loading = true;
+            let generation = pins.generation;
+            let api = self.api.clone();
+            let uid = self.uid;
+            self.mutation(
+                message,
+                move |app| {
+                    let pins = &mut app.view.track_pins;
+                    if pins.generation == generation {
+                        pins.tracks = previous;
+                        pins.loading = false;
+                        pins.dirty = true;
+                    }
+                },
+                async move { api.pinned_tracks(uid, Some(change)).await },
+                move |app, result| {
+                    let pins = &mut app.view.track_pins;
+                    if pins.generation != generation {
+                        return;
+                    }
+                    pins.loading = false;
+                    match result {
+                        Ok(tracks) => {
+                            pins.tracks = tracks;
+                            pins.dirty = true;
+                            pins.error = None;
+                        }
+                        Err(error) => app.error = error,
+                    }
+                },
+            );
             return;
         }
         let mut next = pins.tracks.clone();
@@ -76,7 +116,7 @@ impl App {
         self.ctx.request_repaint();
     }
 
-    pub(crate) fn request_track_pins(&mut self, change: Option<(String, String, bool)>) {
+    pub(crate) fn request_track_pins(&mut self) {
         if !self.prefs.sync_pins || self.uid == 0 || self.view.track_pins.loading {
             return;
         }
@@ -88,7 +128,7 @@ impl App {
         pins.loading = true;
         pins.error = None;
         self.task(
-            async move { api.pinned_tracks(uid, change).await },
+            async move { api.pinned_tracks(uid, None).await },
             move |app, result| {
                 let pins = &mut app.view.track_pins;
                 if app.auth_rev == auth && pins.generation == generation {

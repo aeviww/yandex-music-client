@@ -1,12 +1,13 @@
+mod strip;
 use super::*;
-
-fn bar(ui: &mut Ui, w: f32, value: f32, c: Color32) -> Option<f32> {
-    bar_impl(ui, w, value, c, false)
-}
-fn seek_bar(ui: &mut Ui, w: f32, value: f32, c: Color32) -> Option<f32> {
-    bar_impl(ui, w, value, c, true)
-}
-fn bar_impl(ui: &mut Ui, w: f32, value: f32, c: Color32, seek: bool) -> Option<f32> {
+fn bar_impl(
+    ui: &mut Ui,
+    w: f32,
+    value: f32,
+    c: Color32,
+    seek: bool,
+    custom: Option<studio::Rail<'_>>,
+) -> Option<f32> {
     let w = w.max(1.);
     let (r, response) = ui.allocate_exact_size(vec2(w, 16.), Sense::click_and_drag());
     let pointer = response
@@ -26,15 +27,19 @@ fn bar_impl(ui: &mut Ui, w: f32, value: f32, c: Color32, seek: bool) -> Option<f
             value
         }
         .clamp(0., 1.);
-    let p = pos2(r.left() + w * f, r.center().y);
-    let rail = Rect::from_min_size(r.left_center() - vec2(0., 2.), vec2(w, 4.));
-    ui.painter().rect_filled(rail, 2., Color32::from_gray(50));
-    if f > 0. {
+    if let Some(rail) = custom {
+        rail.paint(ui, r, f, c);
+    } else {
+        let p = pos2(r.left() + w * f, r.center().y);
+        let rail = Rect::from_min_size(r.left_center() - vec2(0., 2.), vec2(w, 4.));
+        ui.painter().rect_filled(rail, 2., Color32::from_gray(50));
+        if f > 0. {
+            ui.painter()
+                .rect_filled(Rect::from_min_size(rail.min, vec2(w * f, 4.)), 2., c);
+        }
         ui.painter()
-            .rect_filled(Rect::from_min_size(rail.min, vec2(w * f, 4.)), 2., c);
+            .circle_filled(p, if seek || response.hovered() { 7. } else { 6. }, c);
     }
-    ui.painter()
-        .circle_filled(p, if seek || response.hovered() { 7. } else { 6. }, c);
     if !seek || response.clicked() || response.drag_stopped() {
         pointer
     } else {
@@ -42,183 +47,6 @@ fn bar_impl(ui: &mut Ui, w: f32, value: f32, c: Color32, seek: bool) -> Option<f
     }
 }
 impl App {
-    pub(super) fn player_bar(&mut self, ctx: &Context) {
-        let accent = self.accent();
-        let track = self.current().cloned();
-        let duration = track
-            .as_ref()
-            .and_then(|track| track.duration_ms)
-            .unwrap_or_default();
-        let position = self.pos();
-        TopBottomPanel::bottom("player")
-            .exact_height(self.prefs.player_height)
-            .show_separator_line(false)
-            .frame(panel())
-            .show(ctx, |ui| {
-                let r = ui.max_rect();
-                ui.painter().hline(
-                    r.x_range(),
-                    r.top() + 0.5,
-                    Stroke::new(1.0_f32, Color32::from_gray(46)),
-                );
-                self.player_spectrum(ui, r);
-                let side = (r.width() * 0.246).max(130.);
-                let center = r.center();
-                ui.scope_builder(
-                    UiBuilder::new()
-                        .max_rect(Rect::from_center_size(
-                            pos2(r.left() + side / 2., center.y),
-                            vec2(side - 28., 48.),
-                        ))
-                        .layout(Layout::left_to_right(Align::Center)),
-                    |ui| self.player_track(ui, track.as_ref(), accent),
-                );
-                let control_y = r.top() + r.height() * 0.38;
-                ui.scope_builder(
-                    UiBuilder::new()
-                        .max_rect(Rect::from_center_size(
-                            pos2(center.x, control_y),
-                            vec2(190., 32.),
-                        ))
-                        .layout(Layout::left_to_right(Align::Center)),
-                    |ui| self.player_transport(ui, accent),
-                );
-                let seek_y = r.bottom() - r.height() * 0.22;
-                ui.scope_builder(
-                    UiBuilder::new()
-                        .max_rect(Rect::from_center_size(
-                            pos2(center.x, seek_y),
-                            vec2((r.width() - 2. * side).max(160.), 16.),
-                        ))
-                        .layout(Layout::left_to_right(Align::Center)),
-                    |ui| {
-                        ui.add_sized(
-                            vec2(28., 16.),
-                            Label::new(
-                                RichText::new(clock(position))
-                                    .font(font(11., false))
-                                    .color(ink_muted()),
-                            )
-                            .truncate(),
-                        );
-                        let width = (ui.available_width() - 32.).max(1.);
-                        self.transport_seek(ui, width, position, duration);
-                        label(ui, clock(duration), 11., false, ink_muted());
-                    },
-                );
-                ui.scope_builder(
-                    UiBuilder::new()
-                        .max_rect(Rect::from_min_size(
-                            pos2(r.right() - side, center.y - 24.),
-                            vec2(side - 16., 48.),
-                        ))
-                        .layout(Layout::right_to_left(Align::Center)),
-                    |ui| self.player_tools(ui, ctx, track.as_ref(), accent),
-                );
-            });
-    }
-
-    fn player_track(&mut self, ui: &mut Ui, track: Option<&TrackDto>, accent: Color32) {
-        let Some(track) = track else {
-            self.cover(ui, None, 48., false);
-            label(ui, "Ничего не играет", 13., false, ink_dim());
-            return;
-        };
-        let cover = self.cover(ui, track.cover_url.as_deref(), 48., false);
-        if cover.clicked() {
-            self.fullscreen();
-        }
-        if self.track_menu(cover, track, None) {
-            return;
-        }
-        ui.add_space(5.);
-        let reactions = !track.id.starts_with("local:") && ui.available_width() >= 124.;
-        let reserve = if reactions { 67. } else { 0. };
-        let badge = self.prefs.censor_badge && self.player.stream_label == "FckCensorData";
-        let spacing = 2.;
-        let height = ui.fonts(|fonts| {
-            let metadata = fonts.row_height(&font(13., true))
-                + fonts.row_height(&font(12., false))
-                + spacing;
-            if badge {
-                metadata + fonts.row_height(&font(9., true)) + spacing
-            } else {
-                metadata
-            }
-        });
-        ui.allocate_ui_with_layout(
-            vec2((ui.available_width() - reserve).max(1.), height),
-            Layout::top_down(Align::Min),
-            |ui| {
-                ui.spacing_mut().item_spacing.y = spacing;
-                ui.spacing_mut().interact_size.y = 0.;
-                self.links(ui, track, 13., 12.);
-                if badge {
-                    label(ui, "без цензуры", 9., true, accent);
-                }
-            },
-        );
-        if reactions {
-            let liked = self.liked.contains(&track.id);
-            if icon(
-                ui,
-                if liked { HEART_FILL } else { HEART },
-                "Мне нравится",
-                if liked { accent } else { ink_dim() },
-            ) {
-                self.rate(track.id.clone(), false);
-            }
-            let disliked = self.is_disliked(&track.id);
-            if icon(
-                ui,
-                THUMBS_DOWN,
-                if disliked { "Убрать из «Не нравится»" } else { "Не нравится" },
-                if disliked { accent } else { ink_dim() },
-            ) {
-                self.dislike_current();
-            }
-        }
-    }
-
-    fn player_transport(&mut self, ui: &mut Ui, accent: Color32) {
-        ui.spacing_mut().item_spacing.x = 9.;
-        if icon(
-            ui,
-            SHUFFLE,
-            "Перемешать",
-            if self.player.shuffle {
-                accent
-            } else {
-                ink_muted()
-            },
-        ) {
-            self.player.shuffle ^= true;
-        }
-        if icon(ui, SKIP_BACK_FILL, "Предыдущий трек", ink_dim()) {
-            self.play(self.player.index.saturating_sub(1));
-        }
-        self.transport_play(ui, accent, 32.);
-        if icon(ui, SKIP_FORWARD_FILL, "Следующий трек", ink_dim()) {
-            self.next(false);
-        }
-        if icon(
-            ui,
-            if self.player.repeat == 2 {
-                REPEAT_ONCE
-            } else {
-                REPEAT
-            },
-            "Повтор",
-            if self.player.repeat > 0 {
-                accent
-            } else {
-                ink_muted()
-            },
-        ) {
-            self.player.repeat = (self.player.repeat + 1) % 3;
-        }
-    }
-
     pub(super) fn transport_play(&mut self, ui: &mut Ui, accent: Color32, size: f32) {
         let loading = self.track_loading();
         let symbol = if loading {
@@ -238,7 +66,31 @@ impl App {
             "Воспроизвести"
         };
         let glyph = accent_text(accent);
-        let play = btn(ui, symbol, size, size, accent, glyph, 16.).on_hover_text(title);
+        let play = if self.studio.design(&self.prefs).is_some() {
+            let (rect, response) = ui.allocate_exact_size(Vec2::splat(size), Sense::click());
+            let radius = studio::corners().play;
+            if let Some(texture) = self.studio.button(ui.ctx(), &self.prefs) {
+                Image::new((texture, rect.size()))
+                    .corner_radius(radius)
+                    .paint_at(ui, rect);
+                if self.prefs.local_style.design.show_play_icon {
+                    studio::paint_glyph(ui, rect, symbol);
+                }
+            } else {
+                ui.painter().rect_filled(rect, radius, accent);
+                ui.painter().text(
+                    rect.center(),
+                    Align2::CENTER_CENTER,
+                    symbol,
+                    font(16., false),
+                    glyph,
+                );
+            }
+            response.on_hover_cursor(CursorIcon::PointingHand)
+        } else {
+            btn(ui, symbol, size, size, accent, glyph, 16.)
+        }
+        .on_hover_text(title);
         play.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, title));
         if loading {
             self.paint_loading_arc(ui, play.rect.center(), size * 0.235, glyph);
@@ -293,80 +145,34 @@ impl App {
             if progress.is_positive() {
                 ui.painter().rect_filled(progress, 2., accent);
             }
-        } else if let Some(value) =
-            seek_bar(ui, width, position as f32 / duration.max(1) as f32, accent)
-        {
-            if duration > 0 {
-                self.seek_to((value * duration as f32) as i64);
+        } else {
+            let mut bands = [0.; 32];
+            if self.prefs.motion
+                && self.playing()
+                && self
+                    .studio
+                    .design(&self.prefs)
+                    .is_some_and(|d| d.shape == studio::Shape::Spectrum)
+            {
+                for (value, band) in bands.iter_mut().zip(&self.meter.spectrum) {
+                    *value = f32::from_bits(band.load(std::sync::atomic::Ordering::Relaxed));
+                }
+                ui.ctx().request_repaint_after(Duration::from_millis(32));
+            }
+            let rail = self.studio.rail(ui.ctx(), &self.prefs, &bands);
+            let fraction = position as f32 / duration.max(1) as f32;
+            if let Some(value) = bar_impl(ui, width, fraction, accent, true, rail) {
+                if duration > 0 {
+                    self.seek_to((value * duration as f32) as i64);
+                }
             }
         }
     }
 
-    fn player_tools(
-        &mut self,
-        ui: &mut Ui,
-        ctx: &Context,
-        track: Option<&TrackDto>,
-        accent: Color32,
-    ) {
-        let width = ui.available_width();
-        ui.spacing_mut().item_spacing.x = 4.;
-        if let Some(value) = bar(
-            ui,
-            (width - 118.).clamp(34., 74.),
-            if self.player.muted {
-                0.
-            } else {
-                self.prefs.volume
-            },
-            accent,
-        ) {
-            self.player.muted = false;
-            self.prefs.volume = value;
-            self.volume();
-        }
-        if icon(
-            ui,
-            if self.player.muted {
-                SPEAKER_SLASH
-            } else {
-                SPEAKER_HIGH
-            },
-            "Звук",
-            ink_muted(),
-        ) {
-            self.player.muted ^= true;
-            self.volume();
-        }
-        if self.uid != 0
-            && icon(
-                ui,
-                QUEUE,
-                "Очередь",
-                if self.view.drawer {
-                    accent
-                } else {
-                    ink_muted()
-                },
-            )
-        {
-            self.view.drawer ^= true;
-        }
-        if width >= 176. && mini_button(ui) {
-            self.switch_mini(ctx);
-        }
-        if width >= 232. && self.uid != 0 {
-            self.quality_menu(ui);
-        }
-        if width >= 142.
-            && track.is_some_and(|track| !track.id.starts_with("local:"))
-            && icon(ui, MICROPHONE_STAGE, "Текст песни", ink_muted())
-        {
-            self.open(Page::Lyrics, "Текст песни");
-        }
-    }
-
     fn player_spectrum(&mut self, ui: &Ui, r: Rect) {
+        if self.prefs.theme == "custom" && !self.prefs.local_style.design.spectrum_backdrop {
+            return;
+        }
         if !self.prefs.motion {
             return;
         }
@@ -406,7 +212,7 @@ impl App {
                         vec2((step - 2.).max(1.), height),
                     ),
                     0.,
-                    Color32::from_gray(19),
+                    self.accent().gamma_multiply(0.09),
                 );
             }
         }

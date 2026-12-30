@@ -19,13 +19,25 @@ impl App {
         if self.uid == 0 || id.is_empty() || id.starts_with("local:") || id.starts_with("neuro:") {
             return;
         }
-        if !self.view.rating_pending.insert(id.clone()) {
+        if !self.view.rating_pending.insert(rating_key(&id).to_owned()) {
             return;
         }
-        let pending_id = id.clone();
+        let pending_id = rating_key(&id).to_owned();
         let uid = self.uid;
         let api = self.api.clone();
-        let remove_like = self.liked.contains(&id);
+        let previous: Vec<_> = self
+            .liked
+            .iter()
+            .filter(|entry| rating_key(entry) == pending_id)
+            .cloned()
+            .collect();
+        let was_disliked = self.is_disliked(&id);
+        let remove = !ensure
+            && if dislike {
+                was_disliked
+            } else {
+                !previous.is_empty()
+            };
         let serial = self.player.serial;
         let wave = if advance {
             self.player.wave.clone().map(|session| {
@@ -39,16 +51,62 @@ impl App {
             None
         };
         let rev = self.auth_rev;
-        self.task(
-            async move {
-                let remove = if dislike {
-                    let ids = api.disliked_ids(uid).await?;
-                    let already = ids.iter().any(|entry| rating_key(entry) == rating_key(&id));
-                    if ensure && already { return Ok((id, false)); }
-                    already
+        self.rating_rev += 1;
+        apply_rating(&mut self.liked, &mut self.disliked, &id, dislike, remove);
+        if self.page == Page::Library {
+            self.content
+                .library
+                .set_track_liked(&id, !remove && !dislike);
+        }
+        let page = self.page.clone();
+        let removed = if (page == Page::Liked && (remove || dislike))
+            || (page == Page::Disliked && (remove || !dislike))
+        {
+            self.content
+                .tracks
+                .iter()
+                .position(|t| rating_key(&t.id) == pending_id)
+                .map(|index| (index, self.content.tracks.remove(index)))
+        } else {
+            None
+        };
+        let undo_id = id.clone();
+        let message = match (dislike, remove) {
+            (false, false) => "Лайк поставлен",
+            (false, true) => "Лайк снят",
+            (true, false) => "Дизлайк поставлен",
+            (true, true) => "Дизлайк снят",
+        };
+        self.mutation(
+            message,
+            move |app| {
+                let key = rating_key(&undo_id);
+                app.view.rating_pending.remove(key);
+                app.rating_rev += 1;
+                app.liked.retain(|entry| rating_key(entry) != key);
+                app.content
+                    .library
+                    .set_track_liked(&undo_id, !previous.is_empty());
+                app.liked.extend(previous);
+                if was_disliked {
+                    app.disliked.insert(key.to_owned());
                 } else {
-                    remove_like
-                };
+                    app.disliked.remove(key);
+                }
+                if app.page == page {
+                    if let Some((index, track)) = removed {
+                        if !app.content.tracks.iter().any(|t| rating_key(&t.id) == key) {
+                            app.content
+                                .tracks
+                                .insert(index.min(app.content.tracks.len()), track);
+                        }
+                    }
+                }
+            },
+            async move {
+                if ensure && was_disliked {
+                    return Ok((id, false));
+                }
                 api.set_like(uid, &id, dislike, remove).await?;
                 if !remove {
                     if let Some((station, session, batch)) = wave {
@@ -80,7 +138,9 @@ impl App {
                             if (a.page == Page::Liked && (remove || dislike))
                                 || (a.page == Page::Disliked && dislike && remove)
                             {
-                                a.content.tracks.retain(|t| rating_key(&t.id) != rating_key(&id));
+                                a.content
+                                    .tracks
+                                    .retain(|t| rating_key(&t.id) != rating_key(&id));
                             } else if a.page == Page::Disliked && dislike && !remove {
                                 let title = a.content.title.clone();
                                 a.load(Page::Disliked, &title);
@@ -91,7 +151,9 @@ impl App {
                         }
                         Err(e) => {
                             a.error = e;
-                            if ensure && advance && a.player.serial == serial { a.next(false); }
+                            if ensure && advance && a.player.serial == serial {
+                                a.next(false);
+                            }
                         }
                     }
                 }

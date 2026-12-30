@@ -263,13 +263,13 @@ impl App {
         let play = Rect::from_center_size(art.right_bottom() - vec2(25., 25.), Vec2::splat(34.));
         if ui.is_rect_visible(rect) {
             if response.hovered() || response.has_focus() {
-                ui.painter().rect_filled(rect, ART_RADIUS, surface());
+                ui.painter().rect_filled(rect, studio::corners().cards, surface());
             }
             self.paint_home_art(
                 ui,
                 art,
                 cover,
-                ART_RADIUS as f32,
+                studio::corners().cards as f32,
                 surface_hover(),
                 MUSIC_NOTES_SIMPLE,
             );
@@ -307,12 +307,12 @@ impl App {
         let radius = if item.round {
             item.art_size / 2.
         } else {
-            ART_RADIUS as f32
+            studio::corners().cards as f32
         };
         if ui.is_rect_visible(rect) {
             let highlighted = response.hovered() || response.has_focus();
             if highlighted {
-                ui.painter().rect_filled(rect, ART_RADIUS, surface());
+                ui.painter().rect_filled(rect, studio::corners().cards, surface());
             }
             self.paint_home_art(ui, art, item.cover, radius, item.tint, item.fallback);
             if highlighted {
