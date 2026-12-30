@@ -145,11 +145,25 @@ options!(Volume {
     progress: Option<[u8;3]> = None,
     rail: Option<[u8;3]> = None
 });
+#[derive(Clone, Copy, PartialEq, Eq, Deserialize, Serialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum TimelineSpan {
+    #[default]
+    Full,
+    Center,
+}
+
 options!(Player {
     panel: Panel = Panel::default(),
     cover: u8 = 48,
     cover_width: u8 = 48,
     top: bool = false,
+    timeline_span: TimelineSpan = TimelineSpan::Full,
+    timeline_width: u8 = 100,
+    timeline_align: u8 = 50,
+    timeline_times: bool = true,
+    title_width: u8 = 98,
+    control_gap: u8 = 6,
     timeline: Motion = Motion{effect:Effect::None,..Default::default()},
     track: Motion = Motion::default(),
     like: Motion = Motion{effect:Effect::Bounce,..Default::default()},
@@ -227,6 +241,10 @@ impl LayoutSpec {
             && h.placeholder.chars().count() <= 96
             && (28..=88).contains(&p.cover)
             && (28..=128).contains(&p.cover_width)
+            && (20..=100).contains(&p.timeline_width)
+            && p.timeline_align <= 100
+            && (80..=220).contains(&p.title_width)
+            && (2..=12).contains(&p.control_gap)
             && (48..=200).contains(&v.width)
             && (1..=8).contains(&v.thickness)
             && v.amplitude <= 7

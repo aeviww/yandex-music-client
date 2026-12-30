@@ -43,11 +43,9 @@ fn range(ui: &mut Ui, title: &str, value: &mut f32, lo: f32, hi: f32, step: f64,
         ui.visuals_mut().widgets.inactive.bg_fill = Color32::from_gray(54);
         ui.visuals_mut().widgets.inactive.bg_stroke = Stroke::NONE;
         ui.visuals_mut().widgets.noninteractive.bg_fill = Color32::from_gray(54);
-        ui.add(
-            Slider::new(value, lo..=hi)
-                .step_by(step)
-                .show_value(false)
-                .trailing_fill(true),
+        filled_slider(
+            ui,
+            Slider::new(value, lo..=hi).step_by(step).show_value(false),
         );
     };
     if ui.available_width() > 480. {

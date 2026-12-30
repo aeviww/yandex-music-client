@@ -68,137 +68,235 @@ pub(super) fn cover(ui: &Ui, r: Rect, a: Color32) {
         paint.add(mesh);
     }
 }
+pub(in crate::ui) struct PlaybackSample {
+    pub title: String,
+    pub artists: String,
+    pub position: i64,
+    pub duration: i64,
+    pub cover: Option<TextureId>,
+    muted: bool,
+    playing: bool,
+}
+
+impl PlaybackSample {
+    pub fn progress(&self) -> f32 {
+        if self.duration > 0 {
+            (self.position as f32 / self.duration as f32).clamp(0., 1.)
+        } else {
+            0.
+        }
+    }
+}
+
+impl App {
+    pub(in crate::ui) fn theme_playback_sample(&mut self) -> PlaybackSample {
+        let saved = self.prefs.sessions.get(&self.uid);
+        let playback = self.current().map(|track| (track, self.pos())).or_else(|| {
+            let session = saved?;
+            session.queue.get(session.index).map(|track| (track, session.progress))
+        });
+
+        let (title, artists, position, duration, url) = if let Some((track, position)) = playback {
+            let duration = track.duration_ms.unwrap_or_default().max(0);
+            let position = position.clamp(0, track.duration_ms.unwrap_or(i64::MAX).max(0));
+            (track.title.clone(), artist(track), position, duration, track.cover_url.clone())
+        } else {
+            ("За горизонтом".into(), "Север".into(), 84_000, 200_000, None)
+        };
+
+        PlaybackSample {
+            title,
+            artists,
+            position,
+            duration,
+            cover: url.as_deref().and_then(|url| self.art(url)),
+            muted: self.player.muted,
+            playing: self.playing(),
+        }
+    }
+}
+
 pub(super) fn show(
     ui: &mut Ui,
     p: &Prefs,
     state: &mut Studio,
     spectrum: &[f32; 32],
-    muted: bool,
-    height: f32,
+    sample: &PlaybackSample,
 ) {
+    use layout::VolumeDisplay;
+
     let a = rgb(p.accent);
     let button = state.button(ui.ctx(), p);
     let volume_marker = state.asset(ui.ctx(), p, "volume");
     let marker = state.asset(ui.ctx(), p, "progress");
-    let fallback;
-    let d = if p.theme == "custom" {
-        &p.local_style.design
-    } else if let Some(d) = state.preset.as_ref() {
-        d
-    } else {
-        fallback = Design::default();
-        &fallback
-    };
-    let player = &d.layout.player;
-    let visible = |key: &str| player.items.iter().any(|i| !i.hidden && i.key == key);
-    let fg = player.panel.text.map(rgb).unwrap_or_else(ink);
-    let dim = player.panel.ink();
-    let w = ui.available_width();
-    let h = (height - 20.).clamp(300., 644.);
-    let (r, _) = ui.allocate_exact_size(vec2(w, h), Sense::hover());
-    let painter = ui.painter().clone();
-    let bg = d.player.map(rgb).unwrap_or_else(surface);
-    painter.rect_filled(r, 22., bg);
-    for i in 0..90 {
-        let t = i as f32 / 90.;
-        let y = r.top() + 20. + t * (h - 200.);
-        painter.rect_filled(
-            Rect::from_min_size(pos2(r.left(), y), vec2(w, (h - 200.) / 90. + 1.)),
-            0.,
-            blend(bg, a, 0.15 * (1. - t)),
-        );
-    }
-    painter.rect_filled(
-        Rect::from_min_size(r.min, vec2(w, 42.)),
-        egui::CornerRadius {
-            nw: 22,
-            ne: 22,
-            sw: 0,
-            se: 0,
-        },
-        blend(bg, a, 0.15),
-    );
-    if p.theme == "custom" {
-        if let Some(c) = &mut state.clips.background {
-            c.background(ui, r, d.wallpaper_opacity, p.motion);
-        }
-    }
-    let text = |pt: Pos2, s: &str, size, heavy, color| {
-        painter.text(pt, Align2::CENTER_CENTER, s, font(size, heavy), color);
-    };
-    let x = r.center().x;
-    let y = r.bottom();
-    let size = (h - 282.).min(w - 68.).max(60.);
-    let art = Rect::from_center_size(pos2(x, r.top() + 50. + size / 2.), Vec2::splat(size));
-    if visible("cover") {
-        cover(ui, art, a);
-        let radius = (d.corners.covers as f32).min(size * 0.5);
-        // Mask the four corners without requiring an extra texture.
-        for (corner, sx, sy) in [
-            (art.left_top(), 1., 1.),
-            (art.right_top(), -1., 1.),
-            (art.left_bottom(), 1., -1.),
-            (art.right_bottom(), -1., -1.),
-        ] {
-            if radius > 0. {
-                let mut mask = egui::Mesh::default();
-                let color = blend(
-                    bg,
-                    a,
-                    0.15 * (1. - ((corner.y - r.top() - 20.) / (h - 200.)).clamp(0., 1.)),
-                );
-                mask.colored_vertex(corner, color);
-                for i in 0..=16 {
-                    let t = std::f32::consts::FRAC_PI_2 * i as f32 / 16.;
-                    mask.colored_vertex(
-                        corner + vec2(sx * (1. - t.sin()), sy * (1. - t.cos())) * radius,
-                        color,
-                    );
-                    if i > 0 {
-                        mask.add_triangle(0, i, i + 1);
-                    }
-                }
-                painter.add(mask);
-            }
-        }
-    }
-    let center = if player.top { y - 98. } else { y - 123. };
-    let timeline = if player.top { y - 143. } else { y - 81. };
-    if visible("title") {
-        text(pos2(x, y - 194.), "За горизонтом", 20., true, fg);
-        text(pos2(x, y - 170.), "Север", 14., false, dim);
-    }
-    let bar = Rect::from_center_size(pos2(x, timeline), vec2(w - 140., 18.));
-    let rail = Rail {
-        style: d.into(),
+    let fallback = Design::default();
+    let design = state.design(p).unwrap_or(&fallback);
+    let mut player = design.layout.player.clone();
+    player.volume.set_mode(p.volume_display(&player.volume));
+    let bg = design.player;
+    let show_play_icon = design.show_play_icon;
+    let cover_radius = design.corners.covers;
+    let seek = Rail {
+        style: design.into(),
         spectrum,
         marker,
     };
-    rail.paint(ui, bar, 0.42, a);
-    text(
-        pos2(r.left() + 37., timeline),
-        "1:24",
-        12.,
-        false,
-        ink_dim(),
-    );
-    text(
-        pos2(r.right() - 37., timeline),
-        "3:20",
-        12.,
-        false,
-        ink_dim(),
-    );
-    let controls = || {
-        player
-            .items
-            .iter()
-            .filter(|item| !item.hidden)
-            .filter_map(|item| {
-                Some(match item.key.as_str() {
+    let rows: Vec<_> = player.items.iter().filter(|item| !item.hidden).collect();
+    let title_size = rows
+        .iter()
+        .find(|item| item.key == "title")
+        .map_or(0., |item| player.panel.face(item).size);
+    let mut row_height = (title_size * 2.7).max(40.);
+    if rows.iter().any(|item| item.key == "cover") {
+        row_height = row_height.max(f32::from(player.cover));
+    }
+
+    let w = ui.available_width();
+    let height = (row_height + 36.).max(p.player_height) + 2. * f32::from(player.panel.inset);
+    let (bounds, _) = ui.allocate_exact_size(vec2(w, height), Sense::hover());
+    let mut strip = ui.new_child(UiBuilder::new().id_salt("sample-strip").max_rect(bounds));
+    strip.set_clip_rect(bounds.intersect(ui.clip_rect()));
+    let bounds = state.backdrop(&strip, p, &player.panel, bg);
+    let r = bounds.shrink2(vec2(20., 6.));
+    let layout = super::super::player_bar::strip_layout(&player, rows, r, row_height);
+    let paint = strip.painter().clone();
+    let dim = player.panel.ink();
+    let rail = layout.rail;
+    let mut timeline = strip.new_child(UiBuilder::new().id_salt("sample-timeline").max_rect(rail));
+    let rail = player.timeline.hover(&mut timeline, rail, p.motion);
+    seek.paint(&timeline, rail, sample.progress(), a);
+    if let Some(times) = layout.times {
+        for (at, time) in times.into_iter().zip([sample.position, sample.duration]) {
+            paint.text(at, Align2::CENTER_CENTER, clock(time), font(11., false), dim);
+        }
+    }
+
+    let volume = &player.volume;
+    let level = layout::Volume::level(sample.muted, p.volume);
+    let volume_id = strip.id().with("level");
+    let mut demo = strip.data(|data| data.get_temp::<f32>(volume_id));
+    for (item, rect) in layout.items {
+        let mut slot = strip.new_child(UiBuilder::new().id_salt(&item.key).max_rect(rect));
+        let rect = item.motion.hover(&mut slot, rect, p.motion);
+        let centered = |glyph, size| {
+            paint.text(
+                rect.center(),
+                Align2::CENTER_CENTER,
+                glyph,
+                font(size, false),
+                dim,
+            );
+        };
+        match item.key.as_str() {
+            "cover" => {
+                let art = Rect::from_center_size(
+                    rect.center(),
+                    vec2(f32::from(player.cover_width), f32::from(player.cover)),
+                );
+                if let Some(texture) = sample.cover {
+                    let uv = Rect::from_center_size(
+                        pos2(0.5, 0.5),
+                        vec2(
+                            art.aspect_ratio().min(1.),
+                            (1. / art.aspect_ratio()).min(1.),
+                        ),
+                    );
+                    Image::new((texture, art.size()))
+                        .uv(uv)
+                        .corner_radius(cover_radius)
+                        .paint_at(&slot, art);
+                } else {
+                    cover(&slot, art, a);
+                }
+            }
+            "title" => {
+                let face = player.panel.face(item);
+                let mut top = rect.center().y - face.size;
+                let paint = paint.with_clip_rect(rect.intersect(strip.clip_rect()));
+                for (line, size, color) in [
+                    (
+                        sample.title.as_str(),
+                        face.size,
+                        player.panel.text.map(rgb).unwrap_or_else(ink),
+                    ),
+                    (sample.artists.as_str(), (face.size - 1.).max(10.), dim),
+                ] {
+                    let mut job = egui::text::LayoutJob::simple_singleline(
+                        line.to_owned(),
+                        FontId::new(size, face.family.clone()),
+                        color,
+                    );
+                    job.wrap.max_width = rect.width();
+                    job.wrap.max_rows = 1;
+                    paint.galley(pos2(rect.left(), top), paint.layout_job(job), color);
+                    top += face.size + 1.;
+                }
+            }
+            "play" => {
+                let button_rect = Rect::from_center_size(rect.center(), Vec2::splat(38.));
+                let glyph = if sample.playing {
+                    PAUSE_FILL
+                } else {
+                    PLAY_FILL
+                };
+                if let Some(texture) = button {
+                    Image::new((texture, button_rect.size()))
+                        .corner_radius(corners().play)
+                        .paint_at(&slot, button_rect);
+                    if show_play_icon {
+                        paint_glyph(&slot, button_rect, glyph);
+                    }
+                } else {
+                    paint.rect_filled(button_rect, corners().play, a);
+                    paint.text(
+                        button_rect.center(),
+                        Align2::CENTER_CENTER,
+                        glyph,
+                        font(17., false),
+                        accent_text(a),
+                    );
+                }
+            }
+            "volume" => {
+                let mut value = demo.unwrap_or(level);
+                let mut left = rect.left();
+                if volume.mode() != VolumeDisplay::Percent {
+                    let width = f32::from(volume.width);
+                    let bar = Rect::from_min_size(
+                        pos2(left + 10., rect.center().y - 8.),
+                        vec2(width, 16.),
+                    );
+                    let response = slot
+                        .interact(bar, volume_id, Sense::click_and_drag())
+                        .on_hover_cursor(CursorIcon::PointingHand);
+                    if let Some(pt) = response.interact_pointer_pos() {
+                        value = ((pt.x - bar.left()) / width).clamp(0., 1.);
+                        demo = Some(value);
+                        slot.data_mut(|data| data.insert_temp(volume_id, value));
+                    }
+                    volume
+                        .rail(spectrum, volume_marker)
+                        .paint(&slot, bar, value, a);
+                    left += width + 10.;
+                }
+                if volume.mode() != VolumeDisplay::Slider {
+                    let badge =
+                        Rect::from_center_size(pos2(left + 26., rect.center().y), vec2(50., 26.));
+                    paint.rect_filled(badge, 8., surface());
+                    paint.rect_stroke(badge, 8., Stroke::new(1_f32, divider()), StrokeKind::Inside);
+                    paint.text(
+                        badge.center(),
+                        Align2::CENTER_CENTER,
+                        format!("{:.0}%", demo.unwrap_or(p.volume) * 100.),
+                        font(13., true),
+                        ink(),
+                    );
+                }
+            }
+            key => {
+                let glyph = match key {
                     "prev" => SKIP_BACK_FILL,
                     "next" => SKIP_FORWARD_FILL,
-                    "play" => PLAY_FILL,
                     "shuffle" => SHUFFLE,
                     "repeat" => REPEAT,
                     "like" => HEART,
@@ -207,137 +305,17 @@ pub(super) fn show(
                     "queue" => QUEUE,
                     "lyrics" => MICROPHONE_STAGE,
                     "quality" => WAVEFORM,
-                    _ => return None,
-                })
-            })
-    };
-    let count = controls().count().max(1) as f32;
-    let step = ((w - 54.) / count).min(46.);
-    let mut cursor = x - (step * count + if visible("play") { 20. } else { 0. }) / 2.;
-    for icon in controls() {
-        if icon == PLAY_FILL {
-            let b =
-                Rect::from_center_size(pos2(cursor + step / 2. + 10., center), Vec2::splat(38.));
-            if let Some(id) = button {
-                Image::new((id, b.size()))
-                    .corner_radius(corners().play)
-                    .paint_at(ui, b);
-                if d.show_play_icon {
-                    paint_glyph(ui, b, PLAY_FILL);
-                }
-            } else {
-                painter.rect_filled(b, corners().play, a);
-                text(b.center(), PLAY_FILL, 17., false, accent_text(a));
+                    "mute" if demo.unwrap_or(level) == 0. => SPEAKER_SLASH,
+                    "mute" => SPEAKER_HIGH,
+                    _ => continue,
+                };
+                centered(glyph, 17.);
             }
-            cursor += 20.;
-        } else {
-            text(
-                pos2(cursor + step / 2., center),
-                icon,
-                step.min(18.),
-                false,
-                dim,
-            );
-        }
-        cursor += step;
-    }
-    let v = &player.volume;
-    let mode = p.volume_display(v);
-    let focus = p.theme == "custom"
-        && ((state.tab == 3 && state.panel == Some(arrange::Target::Volume))
-            || (state.tab == 1 && state.asset_focus == Some(actions::Slot::Volume)));
-    let mut value = layout::Volume::level(muted, p.volume);
-    if focus {
-        value = state.sample_level.unwrap_or(value);
-        let tray = Rect::from_center_size(pos2(x, y - 36.), vec2((w - 24.).min(320.), 48.));
-        painter.rect_filled(tray, 15., blend(bg, a, 0.12));
-        painter.rect_stroke(
-            tray,
-            15.,
-            Stroke::new(1_f32, blend(bg, a, 0.5)),
-            StrokeKind::Inside,
-        );
-    }
-    let width = if visible("volume") && mode != VolumeDisplay::Percent {
-        (v.width as f32).min((w - 118.).max(40.))
-    } else {
-        0.
-    };
-    let percent = visible("volume") && mode != VolumeDisplay::Slider;
-    let mut left =
-        x - (width + if visible("mute") { 30. } else { 0. } + if percent { 52. } else { 0. }) / 2.;
-    for item in player.items.iter().filter(|i| !i.hidden) {
-        match item.key.as_str() {
-            "mute" => {
-                text(
-                    pos2(left + 13., y - 36.),
-                    if value == 0. {
-                        SPEAKER_SLASH
-                    } else {
-                        SPEAKER_HIGH
-                    },
-                    17.,
-                    false,
-                    dim,
-                );
-                left += 30.;
-            }
-            "volume" => {
-                if width > 0. {
-                    let rail =
-                        Rect::from_center_size(pos2(left + width / 2., y - 36.), vec2(width, 20.));
-                    if focus {
-                        let response = ui
-                            .interact(rail, ui.id().with("sample-level"), Sense::click_and_drag())
-                            .on_hover_cursor(CursorIcon::PointingHand);
-                        if let Some(pt) = response.interact_pointer_pos() {
-                            value = ((pt.x - rail.left()) / width).clamp(0., 1.);
-                            state.sample_level = Some(value);
-                        }
-                    }
-                    v.rail(spectrum, volume_marker).paint(ui, rail, value, a);
-                    left += width;
-                }
-                if percent {
-                    text(
-                        pos2(left + 26., y - 36.),
-                        &format!("{:.0}%", value * 100.),
-                        14.,
-                        true,
-                        fg,
-                    );
-                    left += 52.;
-                }
-            }
-            _ => {}
         }
     }
-    if state.busy || !state.message.is_empty() {
-        let status = Rect::from_min_size(r.min + vec2(12., 10.), vec2(w - 68., 34.));
-        ui.scope_builder(
-            UiBuilder::new()
-                .max_rect(status)
-                .layout(Layout::left_to_right(Align::Center)),
-            |ui| {
-                if state.busy {
-                    ui.spinner();
-                } else {
-                    let msg = &state.message;
-                    let width = (ui.available_width() - 42.).max(40.);
-                    ui.add_sized(
-                        vec2(width, 30.),
-                        Label::new(RichText::new(msg).font(font(13., true)).color(ink()))
-                            .truncate(),
-                    )
-                    .on_hover_text(msg);
-                    if icon(ui, X, "Закрыть сообщение", ink_dim()) {
-                        state.message.clear();
-                    }
-                }
-            },
-        );
-    }
-    expand(ui, r);
+
+    let (tools, _) = ui.allocate_exact_size(vec2(w, 46.), Sense::hover());
+    expand(ui, tools);
 }
 pub(super) fn expand(ui: &mut Ui, r: Rect) {
     let painter = ui.painter();

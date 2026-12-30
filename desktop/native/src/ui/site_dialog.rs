@@ -25,6 +25,17 @@ pub(crate) fn show(
     action: Option<&str>,
     body: impl FnOnce(&mut Ui),
 ) -> Choice {
+    show_for_site(app, ctx, id, "themashiro.cv", action, body)
+}
+
+fn show_for_site(
+    app: &App,
+    ctx: &Context,
+    id: &str,
+    site: &str,
+    action: Option<&str>,
+    body: impl FnOnce(&mut Ui),
+) -> Choice {
     let a = app.accent();
     let mut choice = Choice::Wait;
     let modal = Modal::new(Id::new(id))
@@ -41,7 +52,7 @@ pub(crate) fn show(
             ui.spacing_mut().item_spacing = vec2(8., 0.);
             ui.horizontal(|ui| {
                 ui.add(Image::new((app.logo.id(), Vec2::splat(22.))).tint(ink()));
-                label(ui, "themashiro.cv", 14., true, ink_dim());
+                label(ui, site, 14., true, ink_dim());
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     if icon(ui, X, "Закрыть", ink_dim()) {
                         choice = Choice::Dismiss;
@@ -72,11 +83,13 @@ pub(crate) fn show(
     }
 }
 
-pub(crate) fn login(app: &App, ctx: &Context, code: &str) -> Choice {
-    show(
+pub(crate) fn login(app: &App, ctx: &Context, origin: &str, code: &str) -> Choice {
+    let site = origin.split_once("://").map_or(origin, |(_, site)| site);
+    show_for_site(
         app,
         ctx,
         "web-login",
+        site,
         Some("Подтвердить вход"),
         |ui| {
             label(ui, "Вход на сайт", 27., true, ink());
@@ -118,7 +131,7 @@ pub(crate) fn login(app: &App, ctx: &Context, code: &str) -> Choice {
             ui.add_space(16.);
             line(ui);
             ui.add_space(13.);
-            paragraph(ui,"Для проверки аккаунта mashiro передаст токен Яндекса на themashiro.cv. Сервер не сохраняет токен.",13.);
+            paragraph(ui, &format!("Для проверки аккаунта mashiro передаст токен Яндекса на {origin}. Сервер не сохраняет токен."), 13.);
         },
     )
 }

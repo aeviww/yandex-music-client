@@ -1,12 +1,13 @@
 use super::{
-    actions::{Action, Replacement, Slot},
+    actions::{Action, Replacement},
     tabs::{action_button, options},
     *,
 };
 impl App {
     pub(crate) fn studio_editor(&mut self, ui: &mut Ui) {
         let mut action = None;
-        let muted = self.player.muted;
+        let mut apply = false;
+        let sample = self.theme_playback_sample();
         let mut changed = false;
         let p = &mut self.prefs;
         let state = &mut self.studio;
@@ -21,28 +22,42 @@ impl App {
                 state.editing = false;
             }
             ui.add_space(6.);
-            label(ui, "Конструктор темы", 22., true, ink());
+            let title = ui.add(
+                Label::new(RichText::new("Конструктор темы").font(font(22., true)).color(ink()))
+                    .sense(Sense::click_and_drag()),
+            );
+            drag_response(&title);
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.add_enabled_ui(!state.busy, |ui| {
-                    if p.theme == "custom"
-                        && btn(ui, "Экспорт JSON", 132., 36., a, accent_text(a), 14.).clicked()
-                    {
-                        action = Some(Action::Export)
-                    }
-                    if p.theme == "custom" && action_button(ui, "Импорт JSON", 128.).clicked()
-                    {
-                        action = Some(Action::Import)
-                    }
-                    if action_button(ui, BOOK_OPEN, 38.)
-                        .on_hover_text("Документация")
-                        .clicked()
-                    {
-                        ui.ctx()
-                            .data_mut(|d| d.insert_temp(Id::new("theme-help"), true));
-                    }
-                });
+                if p.theme == "custom" {
+                    ui.add_enabled_ui(!state.busy, |ui| {
+                        apply = btn(ui, "Сохранить и применить", 194., 36., a, accent_text(a), 14.)
+                            .clicked();
+                        if action_button(ui, "Экспорт JSON", 132.).clicked() {
+                            action = Some(Action::Export);
+                        }
+                        if action_button(ui, "Импорт JSON", 128.).clicked() {
+                            action = Some(Action::Import);
+                        }
+                    });
+                }
+                let free = ui.available_width();
+                if free > 1. {
+                    drag(ui, free);
+                }
             });
         });
+        if state.busy || !state.message.is_empty() {
+            ui.horizontal(|ui| {
+                if state.busy {
+                    ui.spinner();
+                } else {
+                    if icon(ui, X, "Закрыть сообщение", ink_dim()) {
+                        state.message.clear();
+                    }
+                    ui.label(&state.message);
+                }
+            });
+        }
         ui.add_space(14.);
         line(ui);
         ui.add_space(16.);
@@ -53,34 +68,36 @@ impl App {
                 0.
             }
         });
+        use arrange::Target;
+        let panel = state.panel.filter(|target| {
+            state.tab == 3 && p.theme == "custom" && matches!(target, Target::Sidebar | Target::Header)
+        });
         let wide = width >= 824.;
-        let h = ui.available_height();
         let left = (width * 0.43).min(480.).min(width - 520.);
         let mut pane = |ui: &mut Ui| {
-            if wide {
-                ui.add_space(pad);
+            if let Some(panel) = panel {
+                ui.vertical(|ui| {
+                    ui.set_width(if wide { left } else { width });
+                    let height = if wide { ui.available_height() } else { 340. };
+                    super::panel_sample::show(ui, p, state, panel, self.logo.id(), height);
+                });
+                ui.add_space(if wide { 36. } else { 16. });
+            } else {
+                super::sample::show(ui, p, state, &spectrum, &sample);
+                ui.add_space(16.);
             }
             ui.vertical(|ui| {
-                ui.set_width(if wide { left } else { width });
-                let height = if wide { h } else { 340. };
-                use arrange::Target;
-                let target = match (state.tab, state.asset_focus) {
-                    (1, Some(Slot::Logo)) => Some(Target::Sidebar),
-                    (1, Some(Slot::Search)) => Some(Target::Header),
-                    (3, _) => state.panel,
-                    _ => None,
-                };
-                if let Some(panel @ (Target::Sidebar | Target::Header)) =
-                    target.filter(|_| p.theme == "custom")
-                {
-                    super::panel_sample::show(ui, p, state, panel, self.logo.id(), height);
+                let options_width = if wide && panel.is_some() {
+                    width - left - 48.
                 } else {
-                    super::sample::show(ui, p, state, &spectrum, muted, height);
-                }
-            });
-            ui.add_space(if wide { 36. } else { 16. });
-            ui.vertical(|ui| {
-                ui.set_width(if wide { width - left - 48. } else { width });
+                    width
+                }.min(ui.available_width());
+                ui.set_width(options_width);
+                let clip = ui.clip_rect();
+                ui.set_clip_rect(clip.intersect(Rect::from_min_max(
+                    pos2(ui.max_rect().left(), clip.top()),
+                    pos2(ui.max_rect().left() + options_width, clip.bottom()),
+                )));
                 if p.theme != "custom" {
                     ui.add_space(18.);
                     label(ui, "С чего начать?", 23., true, ink());
@@ -196,6 +213,7 @@ impl App {
                 ui.add_enabled_ui(!state.busy, |ui| {
                     if wide {
                         ScrollArea::vertical()
+                            .auto_shrink([false, true])
                             .id_salt((
                                 "studio-options",
                                 state.tab,
@@ -211,33 +229,23 @@ impl App {
                 });
             });
         };
-        if wide {
-            ui.horizontal_top(&mut pane);
+        if wide && panel.is_some() {
+            ui.horizontal_top(|ui| {
+                ui.add_space(pad);
+                pane(ui);
+            });
+        } else if wide {
+            ui.horizontal_top(|ui| {
+                ui.add_space(pad);
+                ui.vertical(|ui| {
+                    ui.set_width(width);
+                    pane(ui);
+                });
+            });
         } else {
             ScrollArea::vertical()
                 .id_salt("studio-narrow")
                 .show(ui, &mut pane);
-        }
-        let help = Id::new("theme-help");
-        let mut open = ui
-            .ctx()
-            .data(|d| d.get_temp::<bool>(help))
-            .unwrap_or_default();
-        if open {
-            Window::new("Темы mashiro")
-                .open(&mut open)
-                .default_width(560.)
-                .vscroll(true)
-                .show(ui.ctx(), |ui| {
-                    for line in include_str!("../../../../../docs/themes.md").lines() {
-                        if line.starts_with('#') {
-                            ui.heading(line.trim_start_matches('#').trim());
-                        } else {
-                            ui.label(line);
-                        }
-                    }
-                });
-            ui.ctx().data_mut(|d| d.insert_temp(help, open));
         }
         if let Some(proposal) = &state.pending {
             let mut accept = false;
@@ -278,12 +286,22 @@ impl App {
         if changed {
             ui.ctx().request_repaint();
         }
-        if state
+        let dirty = state
             .edits
-            .flush(changed, ui.input(|i| i.pointer.any_down()) && state.editing)
-        {
-            if let Err(error) = self.try_save_prefs() {
-                self.studio.message = error;
+            .flush(changed, ui.input(|i| i.pointer.any_down()) && state.editing && !apply);
+        if apply || dirty {
+            match self.try_save_prefs() {
+                Ok(()) if apply => {
+                    self.studio.message.clear();
+                    self.studio.editing = false;
+                    ui.ctx().request_repaint();
+                    return;
+                }
+                Ok(()) => {}
+                Err(error) => {
+                    self.studio.message = format!("Не удалось сохранить: {error}");
+                    ui.ctx().request_repaint();
+                }
             }
         }
         if let Some(action) = action {

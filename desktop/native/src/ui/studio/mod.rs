@@ -14,6 +14,7 @@ mod presets;
 mod preview;
 mod rail;
 mod sample;
+pub(super) use sample::PlaybackSample;
 use design::Corners;
 pub(crate) use design::LocalStyle;
 pub(super) use design::{Design, Shape};
@@ -40,8 +41,6 @@ pub(crate) struct Studio {
     pub(crate) editing: bool,
     pub(crate) tab: usize,
     panel: Option<arrange::Target>,
-    asset_focus: Option<actions::Slot>,
-    sample_level: Option<f32>,
     clips: Clips,
     pending: Option<actions::Replacement>,
     edits: editor::Edits,

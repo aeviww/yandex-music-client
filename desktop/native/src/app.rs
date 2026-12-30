@@ -27,6 +27,7 @@ impl App {
         } else {
             a.offline()
         }
+        a.web_login = web_login::link::argument();
         a
     }
     pub(crate) fn from_prefs(

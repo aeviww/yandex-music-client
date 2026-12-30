@@ -274,7 +274,9 @@ fn pixels(img: image::DynamicImage) -> ColorImage {
 }
 #[tokio::main(worker_threads = 3)]
 async fn main() -> eframe::Result {
-    if theme_link::forward().await { return Ok(()); }
+    if theme_link::forward().await || web_login::link::forward().await {
+        return Ok(());
+    }
     #[cfg(any(windows, target_os = "linux"))]
     std::thread::spawn(|| {
         if let Err(error) = theme_link::register() {

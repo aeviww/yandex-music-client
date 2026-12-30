@@ -1,4 +1,6 @@
-use super::{Request, ORIGIN};
+#[cfg(debug_assertions)]
+use super::LOCAL_ORIGIN;
+use super::{local_login_enabled, valid_ticket, Request, ORIGIN};
 use crate::Update;
 use eframe::egui::Context;
 use http_body_util::{BodyExt, Empty, Limited};
@@ -15,6 +17,7 @@ use tokio::{net::TcpListener, sync::oneshot, time::timeout};
 const ADDRESS: &str = "127.0.0.1:39761";
 
 pub(crate) fn listen(ctx: Context, tx: Sender<Update>) {
+    let local_login = local_login_enabled();
     tokio::spawn(async move {
         let Ok(listener) = TcpListener::bind(ADDRESS).await else {
             return;
@@ -27,7 +30,9 @@ pub(crate) fn listen(ctx: Context, tx: Sender<Update>) {
             let (ctx, tx) = (ctx.clone(), tx.clone());
             tokio::spawn(async move {
                 let _permit = permit;
-                let service = service_fn(move |request| handle(request, ctx.clone(), tx.clone()));
+                let service = service_fn(move |request| {
+                    handle(request, ctx.clone(), tx.clone(), local_login)
+                });
                 let connection = http1::Builder::new()
                     .keep_alive(false)
                     .max_headers(40)
@@ -45,11 +50,19 @@ async fn handle(
     req: hyper::Request<Incoming>,
     ctx: Context,
     tx: Sender<Update>,
+    local_login: bool,
 ) -> Result<Response<Empty<Bytes>>, Infallible> {
+    let Some(origin) = trusted_origin(&req, local_login) else {
+        return Ok(Response::builder()
+            .status(403)
+            .header("Cache-Control", "no-store")
+            .body(Empty::new())
+            .unwrap());
+    };
     let respond = |status: u16| {
         Ok(Response::builder()
             .status(status)
-            .header("Access-Control-Allow-Origin", ORIGIN)
+            .header("Access-Control-Allow-Origin", origin)
             .header("Access-Control-Allow-Methods", "POST")
             .header("Access-Control-Allow-Headers", "Content-Type")
             .header("Vary", "Origin")
@@ -59,9 +72,7 @@ async fn handle(
             .unwrap())
     };
     let theme = req.uri().path() == "/theme";
-    if !trusted(&req) {
-        return respond(403);
-    }
+    let login_link = req.uri().path() == "/login-link";
     if req.method() == Method::OPTIONS {
         return respond(204);
     }
@@ -91,14 +102,23 @@ async fn handle(
         ctx.request_repaint();
         return respond(202);
     }
-    if bytes.len() != 43
-        || !bytes
-            .iter()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
-    {
+    if !valid_ticket(&bytes) {
         return respond(400);
     }
     let ticket = String::from_utf8(bytes.to_vec()).unwrap();
+    if login_link {
+        let request = Request::new(origin, ticket, None);
+        let queued = tx
+            .send(Box::new(move |app| {
+                if app.web_login.is_none() {
+                    app.web_login = Some(request);
+                }
+                app.tray_action("show");
+            }))
+            .is_ok();
+        ctx.request_repaint();
+        return respond(if queued { 202 } else { 503 });
+    }
     let (result, answer) = oneshot::channel();
     let _ = tx.send(Box::new(move |app| {
         if app.login || app.uid <= 0 {
@@ -106,7 +126,7 @@ async fn handle(
         } else if app.web_login.is_some() {
             let _ = result.send(409);
         } else {
-            app.web_login = Some(Request { ticket, result });
+            app.web_login = Some(Request::new(origin, ticket, Some(result)));
             app.tray_action("show");
         }
     }));
@@ -114,16 +134,29 @@ async fn handle(
     respond(answer.await.unwrap_or(403))
 }
 
-fn trusted<T>(req: &hyper::Request<T>) -> bool {
+fn trusted_origin<T>(req: &hyper::Request<T>, local_login: bool) -> Option<&'static str> {
     let single = |key: &str, expected: &str| {
         let mut values = req.headers().get_all(key).iter();
         values.next().is_some_and(|v| v == expected) && values.next().is_none()
     };
-    req.uri().authority().is_none()
-        && req.uri().query().is_none()
-        && matches!(req.uri().path(), "/theme" | "/login")
-        && single("host", ADDRESS)
-        && single("origin", ORIGIN)
+    if req.uri().authority().is_some()
+        || req.uri().query().is_some()
+        || !matches!(req.uri().path(), "/theme" | "/login" | "/login-link")
+        || !single("host", ADDRESS)
+    {
+        return None;
+    }
+    if single("origin", ORIGIN) {
+        return Some(ORIGIN);
+    }
+    #[cfg(debug_assertions)]
+    if (req.uri().path() == "/login-link" || (local_login && req.uri().path() == "/login"))
+        && single("origin", LOCAL_ORIGIN)
+    {
+        return Some(LOCAL_ORIGIN);
+    }
+    let _ = local_login;
+    None
 }
 
 #[test]
@@ -134,16 +167,69 @@ fn desktop_bridge_accepts_only_site_requests() {
             .header("host", ADDRESS)
             .header("origin", ORIGIN)
     };
-    for path in ["/theme", "/login"] {
-        assert!(trusted(&request(path).body(()).unwrap()));
-        assert!(!trusted(
-            &request(path).header("origin", "null").body(()).unwrap()
-        ));
-        assert!(!trusted(
-            &request(path).header("host", ADDRESS).body(()).unwrap()
-        ));
+    for path in ["/theme", "/login", "/login-link"] {
+        assert_eq!(
+            trusted_origin(&request(path).body(()).unwrap(), false),
+            Some(ORIGIN)
+        );
+        assert_eq!(
+            trusted_origin(
+                &request(path).header("origin", "null").body(()).unwrap(),
+                false
+            ),
+            None
+        );
+        assert_eq!(
+            trusted_origin(
+                &request(path).header("host", ADDRESS).body(()).unwrap(),
+                false
+            ),
+            None
+        );
     }
     for path in ["/", "/login?test", "https://example.org/theme"] {
-        assert!(!trusted(&request(path).body(()).unwrap()));
+        assert_eq!(
+            trusted_origin(&request(path).body(()).unwrap(), false),
+            None
+        );
     }
+}
+
+#[test]
+fn desktop_bridge_requires_opt_in_and_exact_loopback_origin_for_local_login() {
+    let request = |path, origin| {
+        hyper::Request::builder()
+            .uri(path)
+            .header("host", ADDRESS)
+            .header("origin", origin)
+            .body(())
+            .unwrap()
+    };
+    let local = "http://127.0.0.1:3000";
+    assert_eq!(trusted_origin(&request("/login", local), false), None);
+    assert_eq!(
+        trusted_origin(&request("/login-link", local), false),
+        if cfg!(debug_assertions) {
+            Some(local)
+        } else {
+            None
+        },
+    );
+    assert_eq!(
+        trusted_origin(&request("/login", local), true),
+        if cfg!(debug_assertions) {
+            Some(local)
+        } else {
+            None
+        },
+    );
+    assert_eq!(trusted_origin(&request("/theme", local), true), None);
+    assert_eq!(
+        trusted_origin(&request("/login", "http://127.0.0.1:3001"), true),
+        None
+    );
+    assert_eq!(
+        trusted_origin(&request("/login", "https://example.com"), true),
+        None
+    );
 }

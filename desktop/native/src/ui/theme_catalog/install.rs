@@ -33,6 +33,8 @@ impl App {
     }
 
     pub(crate) fn theme_install_ui(&mut self, ctx: &Context) {
+        let sample = matches!(self.theme_catalog.install, Some(Install::Ready(_)))
+            .then(|| self.theme_playback_sample());
         let Some(state) = &self.theme_catalog.install else {
             return;
         };
@@ -68,7 +70,9 @@ impl App {
                     } else {
                         studio::VolumeDisplay::Slider
                     });
-                preview(ui, entry.palette, mode, self.accent());
+                if let Some(sample) = &sample {
+                    preview(ui, entry.palette, mode, self.accent(), sample);
+                }
             }
         });
         if choice == Choice::Dismiss {
@@ -98,7 +102,13 @@ impl App {
     }
 }
 
-fn preview(ui: &mut Ui, p: ThemePalette, mode: studio::VolumeDisplay, accent: Color32) {
+fn preview(
+    ui: &mut Ui,
+    p: ThemePalette,
+    mode: studio::VolumeDisplay,
+    accent: Color32,
+    sample: &studio::PlaybackSample,
+) {
     use studio::VolumeDisplay;
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 165.), Sense::hover());
     let paint = ui.painter();
@@ -114,46 +124,50 @@ fn preview(ui: &mut Ui, p: ThemePalette, mode: studio::VolumeDisplay, accent: Co
     );
     let bar = r.shrink(12.);
     let art = Rect::from_min_size(bar.min, Vec2::splat(76.));
-    paint.rect_filled(art, 10., rgb(p.raised));
-    // Draw the same landscape at different depths using only the incoming palette.
-    let c = art.center();
-    paint.circle_filled(c + vec2(9., -10.), 13., fg);
-    for layer in 0..3 {
-        let color = [blend(rgb(p.hover), fg, 0.3), rgb(p.hover), rgb(p.surface)][layer];
-        let mut mesh = Mesh::default();
-        for i in 0..=76 {
-            let x = i as f32;
-            let y = 36.
-                + 8. * layer as f32
-                + 8. * (x / 14. + layer as f32 * 2.).sin()
-                + 2. * (x / 6.).cos();
-            let edge = (10. - x.min(76. - x)).max(0.);
-            mesh.colored_vertex(art.min + vec2(x, y), color);
-            mesh.colored_vertex(art.min + vec2(x, 66. + (100. - edge * edge).sqrt()), color);
-            if i > 0 {
-                let k = i * 2;
-                mesh.add_triangle(k - 2, k - 1, k);
-                mesh.add_triangle(k - 1, k, k + 1);
+    if let Some(texture) = sample.cover {
+        Image::new((texture, art.size()))
+            .corner_radius(10)
+            .paint_at(ui, art);
+    } else {
+        paint.rect_filled(art, 10., rgb(p.raised));
+        let c = art.center();
+        paint.circle_filled(c + vec2(9., -10.), 13., fg);
+        for layer in 0..3 {
+            let color = [blend(rgb(p.hover), fg, 0.3), rgb(p.hover), rgb(p.surface)][layer];
+            let mut mesh = Mesh::default();
+            for i in 0..=76 {
+                let x = i as f32;
+                let y = 36.
+                    + 8. * layer as f32
+                    + 8. * (x / 14. + layer as f32 * 2.).sin()
+                    + 2. * (x / 6.).cos();
+                let edge = (10. - x.min(76. - x)).max(0.);
+                mesh.colored_vertex(art.min + vec2(x, y), color);
+                mesh.colored_vertex(art.min + vec2(x, 66. + (100. - edge * edge).sqrt()), color);
+                if i > 0 {
+                    let k = i * 2;
+                    mesh.add_triangle(k - 2, k - 1, k);
+                    mesh.add_triangle(k - 1, k, k + 1);
+                }
             }
+            paint.add(mesh);
         }
-        paint.add(mesh);
     }
     let text = art.right_center() + vec2(14., 0.);
-    paint.text(
-        text - vec2(0., 11.),
-        Align2::LEFT_CENTER,
-        "За горизонтом",
-        font(16., true),
-        fg,
-    );
-    paint.text(
-        text + vec2(0., 12.),
-        Align2::LEFT_CENTER,
-        "Север",
-        font(14., false),
-        dim,
-    );
     let play = bar.right_top() + vec2(-24., 38.);
+    let text_width = (play.x - 30. - text.x).max(1.);
+    for (line, dy, size, bold, color) in [
+        (sample.title.as_str(), -11., 16., true, fg),
+        (sample.artists.as_str(), 12., 14., false, dim),
+    ] {
+        let mut job =
+            egui::text::LayoutJob::simple_singleline(line.to_owned(), font(size, bold), color);
+        job.wrap.max_width = text_width;
+        job.wrap.max_rows = 1;
+        let galley = paint.layout_job(job);
+        let y = text.y + dy - galley.size().y / 2.;
+        paint.galley(pos2(text.x, y), galley, color);
+    }
     paint.circle_filled(play, 22., accent);
     paint.text(
         play + vec2(1., 0.),
@@ -172,12 +186,12 @@ fn preview(ui: &mut Ui, p: ThemePalette, mode: studio::VolumeDisplay, accent: Co
         );
         paint.circle_filled(left + vec2(w * value, 0.), 4., accent);
     };
-    rail(bar.left_top() + vec2(5., 95.), bar.width() - 10., 0.42);
+    rail(bar.left_top() + vec2(5., 95.), bar.width() - 10., sample.progress());
     let bottom = bar.left_bottom() + vec2(4., -15.);
     paint.text(
         bottom,
         Align2::LEFT_CENTER,
-        "1:24   /   3:20",
+        format!("{}   /   {}", clock(sample.position), clock(sample.duration)),
         font(13., false),
         dim,
     );

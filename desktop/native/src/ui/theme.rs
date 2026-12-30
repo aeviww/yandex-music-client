@@ -613,6 +613,51 @@ pub(super) fn search_and_refresh(
     refreshed
 }
 
+pub(super) fn filled_slider(ui: &mut Ui, slider: Slider<'_>) -> Response {
+    ui.scope(|ui| {
+        // egui extends the fill past the handle by the inactive widget radius.
+        let radius = (ui.spacing().slider_rail_height / 2.) as u8;
+        ui.visuals_mut().widgets.inactive.corner_radius = egui::CornerRadius::same(radius);
+        ui.add(slider.trailing_fill(true))
+    })
+    .inner
+}
+
+#[test]
+fn slider_fill_stays_on_the_rail_with_rounded_buttons() {
+    let render_slider = |button_radius, mut value| {
+        let ctx = Context::default();
+        let rail_color = Color32::from_rgb(27, 38, 49);
+        let fill_color = Color32::from_rgb(199, 31, 123);
+        let output = ctx.run(egui::RawInput::default(), |ctx| {
+            CentralPanel::default().show(ctx, |ui| {
+                ui.visuals_mut().widgets.inactive.corner_radius =
+                    egui::CornerRadius::same(button_radius);
+                ui.visuals_mut().widgets.inactive.bg_fill = rail_color;
+                ui.visuals_mut().selection.bg_fill = fill_color;
+                filled_slider(ui, Slider::new(&mut value, 0..=100).show_value(false));
+                assert_eq!(
+                    ui.visuals().widgets.inactive.corner_radius,
+                    egui::CornerRadius::same(button_radius)
+                );
+            });
+        });
+        let rect = |fill| {
+            output.shapes.iter().find_map(|clipped| match &clipped.shape {
+                egui::Shape::Rect(rect) if rect.fill == fill => Some(rect.rect),
+                _ => None,
+            }).unwrap()
+        };
+        (rect(rail_color), rect(fill_color))
+    };
+
+    for value in [50, 100] {
+        let (rail, fill) = render_slider(40, value);
+        assert!(rail.contains_rect(fill));
+        assert_eq!((rail, fill), render_slider(0, value));
+    }
+}
+
 pub(super) fn controls(ui: &mut Ui) {
     let ctx = ui.ctx().clone();
     if btn(ui, X, 44., 42., Color32::TRANSPARENT, ink_dim(), 15.).clicked() {
@@ -631,13 +676,18 @@ pub(super) fn controls(ui: &mut Ui) {
     }
 }
 pub(super) fn drag(ui: &mut Ui, w: f32) {
-    let (_, r) = ui.allocate_exact_size(vec2(w.max(1.), 42.), Sense::click_and_drag());
-    if r.drag_started() {
-        ui.ctx().send_viewport_cmd(ViewportCommand::StartDrag)
+    let (_, response) = ui.allocate_exact_size(vec2(w.max(1.), 42.), Sense::click_and_drag());
+    drag_response(&response);
+}
+
+pub(super) fn drag_response(response: &Response) {
+    let ctx = &response.ctx;
+    if response.drag_started_by(PointerButton::Primary) {
+        ctx.send_viewport_cmd(ViewportCommand::StartDrag);
     }
-    if r.double_clicked() {
-        ui.ctx().send_viewport_cmd(ViewportCommand::Maximized(
-            !ui.input(|i| i.viewport().maximized.unwrap_or_default()),
-        ))
+    if response.double_clicked() {
+        ctx.send_viewport_cmd(ViewportCommand::Maximized(
+            !ctx.input(|i| i.viewport().maximized.unwrap_or_default()),
+        ));
     }
 }

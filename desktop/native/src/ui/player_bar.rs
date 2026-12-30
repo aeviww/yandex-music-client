@@ -1,4 +1,5 @@
 mod strip;
+pub(super) use strip::strip_layout;
 use super::*;
 fn bar_impl(
     ui: &mut Ui,

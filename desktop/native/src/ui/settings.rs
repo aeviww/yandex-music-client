@@ -179,8 +179,15 @@ impl App {
             .frame(panel().inner_margin(Margin::symmetric(20, 0)))
             .show(ctx, |ui| {
                 ui.horizontal_centered(|ui| {
-                    icon(ui, GEAR, "Настройки", ink_dim());
-                    label(ui, "Настройки", 15., true, ink());
+                    let title = ui.add(
+                        Label::new(
+                            RichText::new(format!("{GEAR}  Настройки"))
+                                .font(font(15., true))
+                                .color(ink()),
+                        )
+                        .sense(Sense::click_and_drag()),
+                    );
+                    drag_response(&title);
                     let width = ui.available_width();
                     let w = (width - 280.).clamp(230., 440.);
                     drag(ui, ((width - w) / 2. - 65.).max(8.));
@@ -192,6 +199,10 @@ impl App {
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if icon(ui, X, "Закрыть настройки (Esc)", ink_dim()) {
                             self.close_settings()
+                        }
+                        let free = ui.available_width();
+                        if free > 1. {
+                            drag(ui, free);
                         }
                     });
                 });
