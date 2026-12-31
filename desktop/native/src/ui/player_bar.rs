@@ -121,40 +121,33 @@ impl App {
 
     pub(super) fn transport_seek(&mut self, ui: &mut Ui, width: f32, position: i64, duration: i64) {
         let accent = self.accent();
+        let mut bands = [0.; 32];
+        if self.prefs.motion
+            && self.playing()
+            && self.prefs.design().shape == studio::Shape::Spectrum
+        {
+            for (value, band) in bands.iter_mut().zip(&self.meter.spectrum) {
+                *value = f32::from_bits(band.load(std::sync::atomic::Ordering::Relaxed));
+            }
+            ui.ctx().request_repaint_after(Duration::from_millis(32));
+        }
+        let rail = self.studio.rail(ui.ctx(), &self.prefs, &bands);
         if self.player.loading {
             let (rect, _) = ui.allocate_exact_size(vec2(width.max(1.), 16.), Sense::hover());
-            let rail = Rect::from_center_size(rect.center(), vec2(rect.width(), 4.));
-            ui.painter().rect_filled(rail, 2., divider());
             let phase = if self.prefs.motion {
+                ui.ctx().request_repaint_after(Duration::from_millis(16));
                 ui.input(|input| input.time).rem_euclid(1.15) as f32 / 1.15
             } else {
                 0.5
             };
-            let segment = rail.width() * 0.24;
-            let left = rail.left() + phase * (rail.width() + segment) - segment;
-            let progress =
-                Rect::from_min_size(pos2(left, rail.top()), vec2(segment, rail.height()))
-                    .intersect(rail);
-            if progress.is_positive() {
-                ui.painter().rect_filled(progress, 2., accent);
-            }
-        } else {
-            let mut bands = [0.; 32];
-            if self.prefs.motion
-                && self.playing()
-                && self.prefs.design().shape == studio::Shape::Spectrum
-            {
-                for (value, band) in bands.iter_mut().zip(&self.meter.spectrum) {
-                    *value = f32::from_bits(band.load(std::sync::atomic::Ordering::Relaxed));
-                }
-                ui.ctx().request_repaint_after(Duration::from_millis(32));
-            }
-            let rail = self.studio.rail(ui.ctx(), &self.prefs, &bands);
-            let fraction = position as f32 / duration.max(1) as f32;
-            if let Some(value) = bar_impl(ui, width, fraction, accent, true, rail).0 {
-                if duration > 0 {
-                    self.seek_to((value * duration as f32) as i64);
-                }
+            rail.paint_loading(ui, rect, phase, accent);
+            return;
+        }
+
+        let fraction = position as f32 / duration.max(1) as f32;
+        if let Some(value) = bar_impl(ui, width, fraction, accent, true, rail).0 {
+            if duration > 0 {
+                self.seek_to((value * duration as f32) as i64);
             }
         }
     }

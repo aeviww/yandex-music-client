@@ -4,7 +4,7 @@ impl App {
     pub(in crate::ui) fn player_bar(&mut self, ctx: &Context) {
         let design = self.prefs.design();
         let color = design.player;
-        let p = design.layout.player.clone();
+        let p = design.layout.player.fitted();
         let track = self.current().cloned();
         let local = track.as_ref().is_none_or(|t| t.id.starts_with("local:"));
         let rows: Vec<_> = p
@@ -24,11 +24,11 @@ impl App {
             .find(|a| a.key == "title")
             .map_or(0., |a| p.panel.face(a).size);
         let badge = self.prefs.censor_badge && self.player.stream_label == "FckCensorData";
-        let mut height = (title_size * 2.7 + if badge { 12. } else { 0. }).max(40.);
+        let mut height = (title_size * 2.7 + if badge { 12. } else { 0. }).max(p.play_size() + 2.);
         if rows.iter().any(|a| a.key == "cover") {
             height = height.max(p.cover as f32);
         }
-        let area_height = (height + 36.).max(self.prefs.player_height) + 2. * p.panel.inset as f32;
+        let area_height = p.strip_height(height, self.prefs.player_height);
         TopBottomPanel::bottom("player")
             .exact_height(area_height)
             .frame(panel())
@@ -37,7 +37,7 @@ impl App {
                 let bounds = self.studio.backdrop(ui, &self.prefs, &p.panel, color);
                 ui.set_clip_rect(ui.clip_rect().intersect(bounds));
                 self.player_spectrum(ui, bounds.shrink2(vec2(p.panel.radius as f32, 2.)));
-                let r = bounds.shrink2(vec2(20., 6.));
+                let r = bounds.shrink2(vec2(20., if p.height.is_some() { 2. } else { 6. }));
                 let layout = strip_layout(&p, rows, r, height);
                 let position = self.pos();
                 let duration = track
@@ -148,16 +148,18 @@ impl App {
                     b.set_clip_rect(ui.max_rect().intersect(ui.clip_rect()));
                     let badge =
                         self.prefs.censor_badge && self.player.stream_label == "FckCensorData";
-                    b.add_space(
-                        ((b.available_height() - face.size * 2.6 - if badge { 12. } else { 0. })
-                            / 2.)
-                            .max(0.),
-                    );
+                    let artist_size = (face.size - 1.).max(10.);
+                    let lines = b.fonts(|fonts| {
+                        fonts.row_height(&face)
+                            + fonts.row_height(&FontId::new(artist_size, face.family.clone()))
+                            + if badge { fonts.row_height(&font(9., true)) + 1. } else { 0. }
+                    });
+                    b.add_space(((b.available_height() - lines - 1.) / 2.).max(0.));
                     self.styled_links(
                         &mut b,
                         t,
                         face.size,
-                        (face.size - 1.).max(10.),
+                        artist_size,
                         Some((face.family, p.panel.text.map(rgb))),
                     );
                     if badge {
@@ -212,7 +214,7 @@ impl App {
                     }
                 }
             }
-            "play" => self.transport_play(ui, accent, 38.),
+            "play" => self.transport_play(ui, accent, p.play_size()),
             "prev" => {
                 if icon(ui, SKIP_BACK_FILL, "Предыдущий трек", c) {
                     self.play(self.player.index.saturating_sub(1));
@@ -417,7 +419,8 @@ pub(in crate::ui) fn strip_layout<'a>(
         0.
     };
     let mut x = r.left();
-    let y = r.center().y + if p.top { 12. } else { -12. };
+    let shift = if p.height.is_some() { 10. } else { 12. };
+    let y = r.center().y + if p.top { shift } else { -shift };
     let mut items: Vec<_> = rows
         .into_iter()
         .enumerate()
@@ -459,12 +462,15 @@ pub(in crate::ui) fn strip_layout<'a>(
     let play_center = play.map_or(r.center().x, |index| items[index].1.center().x);
     let centered_width = 2. * (play_center - left_edge).min(right_edge - play_center);
     let centered = compact && centered_width >= min_width;
-    let (left_bound, right_bound, center, max_width) = if centered {
-        for (index, (_, rect)) in items.iter_mut().enumerate() {
-            if index < left_gap || index >= right_gap {
-                *rect = rect.translate(vec2(0., r.center().y - y));
-            }
+    if centered {
+        // Nothing is drawn above or below the side groups, so they take the full height.
+        for (_, rect) in items.iter_mut().enumerate().filter_map(|(i, item)| {
+            (i < left_gap || i >= right_gap).then_some(item)
+        }) {
+            *rect = rect.translate(vec2(0., r.center().y - y));
         }
+    }
+    let (left_bound, right_bound, center, max_width) = if centered {
         (left_edge, right_edge, play_center, centered_width)
     } else {
         (r.left(), r.right(), r.center().x, r.width().max(0.))
@@ -514,7 +520,12 @@ fn compact_timeline_fits_between_side_groups() {
     assert!(start.x > item("dislike").right());
     assert!(end.x < item("lyrics").left());
     assert!(compact.rail.width() < full.rail.width());
-    assert_eq!(item("cover").center().y, bounds.center().y);
+    for key in ["cover", "title", "like", "dislike", "lyrics", "queue", "volume"] {
+        assert_eq!(item(key).center().y, bounds.center().y, "{key}");
+    }
+    for key in ["prev", "next"] {
+        assert_eq!(item(key).center().y, item("play").center().y);
+    }
     assert!(item("play").center().y < bounds.center().y);
     assert_eq!(compact.rail.center().x, item("play").center().x);
     assert_eq!(item("title").width(), f32::from(player.title_width));
@@ -530,4 +541,32 @@ fn compact_timeline_fits_between_side_groups() {
     assert!(aligned.times.is_none());
     assert!(aligned.rail.left() > compact.rail.left());
     assert!(aligned.rail.right() < item("lyrics").left());
+}
+
+#[test]
+fn player_controls_share_a_baseline_at_all_widths() {
+    for top in [true, false] {
+        for span in [TimelineSpan::Full, TimelineSpan::Center] {
+            for width in [340., 820., 1200., 1600.] {
+                let p = Player {
+                    top,
+                    timeline_span: span,
+                    height: Some(60),
+                    ..Player::default()
+                }.fitted();
+                let bounds = Rect::from_min_size(Pos2::ZERO, vec2(width, 56.));
+                let layout = strip_layout(&p, p.items.iter().collect(), bounds, 36.);
+                let y = layout.items.iter().find(|(i, _)| i.key == "play").unwrap().1.center().y;
+                for (item, rect) in layout.items {
+                    let transport = matches!(item.key.as_str(), "prev" | "play" | "next");
+                    if transport || span == TimelineSpan::Full {
+                        assert_eq!(rect.center().y, y);
+                    } else {
+                        assert!([y, bounds.center().y].contains(&rect.center().y));
+                    }
+                    assert!(!rect.intersects(layout.rail));
+                }
+            }
+        }
+    }
 }
