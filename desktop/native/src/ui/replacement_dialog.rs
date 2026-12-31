@@ -52,7 +52,7 @@ impl App {
                     Ok(v) => {
                         d.preview = v;
                         if d.preview.rows.is_empty() {
-                            d.message = "Нет треков для замены".into()
+                            d.message = "В этих списках нет треков из каталога FckCensor".into()
                         }
                     }
                     Err(e) => d.preview.errors.push(e),
@@ -81,7 +81,7 @@ impl App {
             .filter(|r| r.selected && r.ready())
             .cloned()
             .collect();
-        if !restore && (rows.is_empty() || (!d.allowed && rows.iter().any(|r| r.file.is_some()))) {
+        if !restore && (rows.is_empty() || !d.allowed) {
             return;
         }
         let p = Progress::default();
@@ -202,7 +202,7 @@ impl App {
                                 error_text(ui, error);
                             }
                             for (i, r) in d.preview.rows.iter_mut().enumerate() {
-                                ui.push_id(i, |ui| row(ui, r, a, &mut d.allowed));
+                                ui.push_id(i, |ui| row(ui, r, &mut d.allowed));
                             }
                         }
                     });
@@ -229,11 +229,12 @@ impl App {
                 }
                 let rows = &mut d.preview.rows;
                 let count = rows.iter().filter(|r| r.selected && r.ready()).count();
-                let files = rows.iter().any(|r| r.selected && r.file.is_some());
-                if files {
+                if count > 0 {
+                    note(ui, "mashiro скачает версии из FckCensor, загрузит их в твою Яндекс Музыку личными файлами и поставит на место исходных треков. Замены можно отменить.");
+                    ui.add_space(8.);
                     ui.checkbox(
                         &mut d.allowed,
-                        "У меня есть право загрузить выбранные файлы в Яндекс Музыку",
+                        "У меня есть право загрузить эти записи в Яндекс Музыку",
                     );
                 }
                 if rows.iter().any(|r| r.kind.is_none()) {
@@ -248,7 +249,7 @@ impl App {
                 ui.add_space(6.);
                 ui.horizontal_wrapped(|ui| {
                     if !rows.is_empty() {
-                        ui.add_enabled_ui(count > 0 && (!files || d.allowed), |ui| {
+                        ui.add_enabled_ui(count > 0 && d.allowed, |ui| {
                             if btn(
                                 ui,
                                 &format!("Заменить · {count}"),
@@ -300,58 +301,36 @@ impl App {
         }
     }
 }
-fn row(ui: &mut Ui, r: &mut Row, a: Color32, allowed: &mut bool) {
-    egui::Frame::new()
-        .fill(surface_hover())
-        .inner_margin(12)
-        .corner_radius(10.)
-        .show(ui, |ui| {
-            ui.set_min_width(ui.available_width());
-            ui.add(
-                Label::new(
-                    RichText::new(r.caption())
-                        .font(font(14., true))
-                        .color(ink()),
-                )
-                .wrap(),
+fn row(ui: &mut Ui, r: &mut Row, allowed: &mut bool) {
+    ui.horizontal(|ui| {
+        ui.set_min_height(44.);
+        ui.add_enabled_ui(r.ready(), |ui| ui.checkbox(&mut r.selected, ""));
+        let width = (ui.available_width() - 40.).max(80.);
+        ui.allocate_ui_with_layout(vec2(width, 38.), Layout::top_down(Align::Min), |ui| {
+            ui.set_width(width);
+            ui.spacing_mut().item_spacing.y = 2.;
+            label(ui, &r.title, 13.5, true, if r.ready() { ink() } else { ink_dim() });
+            let source = r.file.as_ref().map_or("версия из FckCensor".into(), |path| {
+                path.file_name().unwrap_or_default().to_string_lossy().into_owned()
+            });
+            label(
+                ui,
+                if r.blocked.is_empty() { format!("{} · {source}", r.list) } else { r.blocked.clone() },
+                12.,
+                false,
+                ink_dim(),
             );
-            ui.add_space(5.);
-            if let Some(t) = &r.candidate {
-                let name = format!(
-                    "{} — {} · {} · ID {}",
-                    artist(t),
-                    t.title,
-                    t.album_title.as_deref().unwrap_or_default(),
-                    t.id
-                );
-                ui.add_enabled_ui(r.ready(), |ui| {
-                    ui.checkbox(&mut r.selected, RichText::new(name).color(a));
-                });
-            } else if r.blocked.is_empty() {
-                ui.horizontal(|ui| {
-                    if pill(ui, "Выбрать файл", false) {
-                        if let Some(file) = rfd::FileDialog::new()
-                            .add_filter("Аудио", &["mp3", "flac", "m4a", "ogg", "wav", "aac"])
-                            .pick_file()
-                        {
-                            *allowed = false;
-                            r.file = Some(file);
-                            r.selected = true;
-                        }
-                    }
-                    if let Some(path) = &r.file {
-                        ui.checkbox(
-                            &mut r.selected,
-                            path.file_name().unwrap_or_default().to_string_lossy(),
-                        );
-                    } else {
-                        label(ui, "Нет точного совпадения", 13., false, ink_dim());
-                    }
-                });
-            }
-            if !r.blocked.is_empty() {
-                ui.colored_label(ink_dim(), &r.blocked);
-            }
         });
-    ui.add_space(7.);
+        if r.ready() && icon(ui, FOLDER_OPEN, "Взять свой файл вместо FckCensor", ink_dim()) {
+            if let Some(file) = rfd::FileDialog::new()
+                .add_filter("Аудио", &["mp3", "flac", "m4a", "ogg", "wav", "aac"])
+                .pick_file()
+            {
+                *allowed = false;
+                r.file = Some(file);
+                r.selected = true;
+            }
+        }
+    });
+    line(ui);
 }

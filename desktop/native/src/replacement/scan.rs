@@ -1,5 +1,4 @@
 use super::*;
-use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 
 #[derive(Clone)]
@@ -8,105 +7,20 @@ pub struct Row {
     pub list: String,
     pub(super) old: Item,
     pub title: String,
-    pub candidate: Option<TrackDto>,
+    pub(super) name: String,
+    pub(super) artist: String,
+    /// Chosen by hand instead of the FckCensor recording.
     pub file: Option<PathBuf>,
     pub selected: bool,
     pub blocked: String,
 }
 impl Row {
     pub fn caption(&self) -> String {
-        format!("{} · {} · {}", self.list, self.title, self.old.id)
+        format!("{} · {}", self.list, self.title)
     }
     pub fn ready(&self) -> bool {
-        self.blocked.is_empty() && (self.candidate.is_some() || self.file.is_some())
+        self.blocked.is_empty()
     }
-}
-fn normalized(title: &str) -> String {
-    let mut name = title.trim().to_lowercase();
-    for suffix in [
-        " (clean)",
-        " (clean version)",
-        " (explicit)",
-        " (explicit version)",
-        " (без цензуры)",
-        " (цензура)",
-    ] {
-        if let Some(short) = name.strip_suffix(suffix) {
-            name = short.to_owned();
-            break;
-        }
-    }
-    name
-}
-fn candidate(old: &TrackDto, v: &Value) -> Option<TrackDto> {
-    let title = v["title"].as_str()?.trim().to_lowercase();
-    if title.ends_with("(clean)") || title.ends_with("(clean version)") {
-        return None;
-    }
-    let ver = v["version"].as_str().unwrap_or("").trim().to_lowercase();
-    if !(v["explicit"] == true
-        || v["contentWarning"] == "explicit"
-        || title.ends_with("(без цензуры)")
-        || title.ends_with("(explicit)")
-        || title.ends_with("(explicit version)")
-        || ver == "explicit version"
-        || ver == "без цензуры"
-        || ver == "explicit")
-        || !matches!(
-            ver.as_str(),
-            "" | "explicit" | "explicit version" | "без цензуры" | "original" | "original version"
-        )
-        || v["available"] != true
-        || v["substituted"] == true
-    {
-        return None;
-    }
-    let track = map_track(&serde_json::from_value(v.clone()).ok()?);
-    if track.id == old.id
-        || track.id.is_empty()
-        || media::censor_available(&track.id)
-        || track.album_id.as_deref().unwrap_or("").is_empty()
-        || normalized(&old.title) != normalized(&track.title)
-        || old.artists.is_empty()
-        || old.artists.iter().any(|a| a.id.is_empty())
-        || old
-            .artists
-            .iter()
-            .map(|a| &a.id)
-            .ne(track.artists.iter().map(|a| &a.id))
-        || old.duration_ms?.abs_diff(track.duration_ms?) > 4000
-    {
-        return None;
-    }
-    Some(track)
-}
-async fn find(api: &Yandex, old: &TrackDto) -> Result<Option<TrackDto>, String> {
-    let text = urlencode(&format!("{} {}", artist(old), normalized(&old.title)));
-    let mut found = Vec::new();
-    for page in 0..3 {
-        let result = api
-            .get_result(&format!(
-                "/search?type=track&nocorrect=true&page={page}&text={text}"
-            ))
-            .await?;
-        let section = &result["tracks"];
-        if section.is_null() && result.get("text").is_some() {
-            break;
-        }
-        let results = section["results"]
-            .as_array()
-            .ok_or("Нет результатов поиска в ответе")?;
-        found.extend(results.iter().filter_map(|v| candidate(old, v)));
-        let total = section["total"].as_u64().unwrap_or(0);
-        if !found.is_empty() || results.is_empty() || total <= (page + 1) * results.len() as u64 {
-            break;
-        }
-    }
-    Ok(found.into_iter().min_by_key(|t| {
-        t.duration_ms
-            .unwrap_or_default()
-            .abs_diff(old.duration_ms.unwrap_or_default())
-    }))
 }
 async fn details(api: &Yandex, ids: &[String]) -> Result<HashMap<String, TrackDto>, String> {
     let mut tracks = HashMap::new();
@@ -154,7 +68,6 @@ pub async fn scan(
             Err(e) => out.errors.push(e),
         }
     }
-    let mut cache = HashMap::new();
     for (n, (kind, name)) in lists.iter().enumerate() {
         if p.stopped() {
             return Err("Поиск остановлен".into());
@@ -191,8 +104,7 @@ pub async fn scan(
                 continue;
             }
         };
-        let mut targets = HashSet::new();
-        for (i, id) in ids.iter().enumerate() {
+        for id in &ids {
             if p.stopped() {
                 return Err("Поиск остановлен".into());
             }
@@ -201,26 +113,11 @@ pub async fn scan(
                 continue;
             };
             let title = format!("{} — {}", artist(t), t.title);
-            p.report(format!("{name} · {} из {} · {title}", i + 1, ids.len()));
-            if !cache.contains_key(id) {
-                cache.insert(id.clone(), find(api, t).await);
-            }
-            let mut blocked = String::new();
-            let candidate = match &cache[id] {
-                Ok(v) => v.clone(),
-                Err(e) => {
-                    blocked = e.clone();
-                    None
-                }
+            let blocked = if s.position(id).is_err() {
+                "Трек встречается в списке несколько раз. Убери повтор".into()
+            } else {
+                String::new()
             };
-            if s.position(id).is_err() {
-                blocked = "Исходный трек повторяется".into()
-            }
-            if let Some(new) = &candidate {
-                if s.items.iter().any(|item| item.id == new.id) || !targets.insert(new.id.clone()) {
-                    blocked = "Замена уже есть в списке".into();
-                }
-            }
             out.rows.push(Row {
                 kind: *kind,
                 list: name.clone(),
@@ -229,9 +126,10 @@ pub async fn scan(
                     album: t.album_id.clone().unwrap_or_default(),
                 },
                 title,
-                candidate,
+                name: t.title.clone(),
+                artist: artist(t),
                 file: None,
-                selected: false,
+                selected: blocked.is_empty(),
                 blocked,
             });
         }
@@ -239,26 +137,19 @@ pub async fn scan(
     Ok(out)
 }
 
-#[test]
-fn explicit_match_requires_artist_title_duration_and_distinct_id() {
-    use serde_json::json;
-    let mut raw = json!({"id":13,"title":"Свет","artists":[{"id":18}],"albums":[{"id":95}],"available":true,"durationMs":94000,"contentWarning":"explicit"});
-    let mut old = map_track(&serde_json::from_value(raw.clone()).unwrap());
-    assert!(candidate(&old, &raw).is_none());
-    old.id = "12".into();
-    old.title = "Свет (Clean)".into();
-    assert_eq!(candidate(&old, &raw).unwrap().id, "13");
-    for (field, val) in [
-        ("available", json!(false)),
-        ("artists", json!([{"id":19}])),
-        ("durationMs", json!(151000)),
-        ("contentWarning", json!(null)),
-        ("version", json!("Remix")),
-        ("title", json!("Тень")),
-    ] {
-        let saved = raw[field].take();
-        raw[field] = val;
-        assert!(candidate(&old, &raw).is_none(), "{field}");
-        raw[field] = saved;
+#[cfg(test)]
+impl Row {
+    pub(super) fn sample(id: &str) -> Self {
+        Self {
+            kind: None,
+            list: "Мне нравится".into(),
+            old: Item { id: id.into(), album: String::new() },
+            title: "Исполнитель — Трек".into(),
+            name: "Трек".into(),
+            artist: "Исполнитель".into(),
+            file: None,
+            selected: true,
+            blocked: String::new(),
+        }
     }
 }

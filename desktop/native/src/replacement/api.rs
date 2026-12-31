@@ -63,15 +63,12 @@ impl Remote<'_> {
         if let Some(k) = self.kind {
             return Ok(k);
         }
-        let uuid = s
-            .uuid
-            .as_deref()
-            .filter(|v| !v.is_empty())
-            .ok_or("Яндекс не вернул UUID коллекции")?;
-        let p = self
-            .api
-            .get_result(&format!("/playlist/{}", urlencode(uuid)))
-            .await?;
+        // «Мне нравится» is playlist 3 for every account; ask by UUID when the server gives one.
+        let path = match s.uuid.as_deref().filter(|v| !v.is_empty()) {
+            Some(uuid) => format!("/playlist/{}", urlencode(uuid)),
+            None => format!("/users/{}/playlists/3", self.uid),
+        };
+        let p = self.api.get_result(&path).await?;
         owner(&p, self.uid)?;
         p["kind"]
             .as_i64()

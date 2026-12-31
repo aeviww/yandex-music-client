@@ -1,8 +1,9 @@
-//! Server-side replacements. FckCensorData is an index only, never an audio source.
-use crate::{media, music::artist, prefs_path, yandex::*};
+//! Swaps censored tracks for their FckCensorData versions: the recording is downloaded
+//! from there and uploaded to the user's own lists as a private file.
+use crate::{media, music::artist, network::CheckedRequest, prefs_path, yandex::*};
 use serde::{Deserialize, Serialize};
 use std::{
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
         Arc, Mutex,
@@ -10,6 +11,7 @@ use std::{
     time::Duration,
 };
 mod api;
+mod fetch;
 mod scan;
 use api::Remote;
 pub use scan::{scan, Preview, Row};
@@ -261,50 +263,38 @@ async fn replace(
     if s.position(&row.old.id)?.is_none() {
         return Err(CONFLICT.into());
     }
-    let mut upload = None;
-    let new = if let Some(t) = &row.candidate {
-        Item {
-            id: t.id.clone(),
-            album: t.album_id.clone().ok_or("Нет альбома")?,
-        }
+    let downloaded;
+    let path: &Path = if let Some(file) = &row.file {
+        file
     } else {
-        let file = row.file.as_ref().ok_or("Выбери файл")?;
-        let u = store.prepare(&s, file).await?;
-        let id = u.id.clone();
-        upload = Some(u);
-        Item {
-            id,
-            album: String::new(),
-        }
+        p.report(format!("Скачиваем из FckCensor · {}", row.title));
+        downloaded = fetch::track(store.api, row).await?;
+        downloaded.path()
     };
-    let change = Change::plan(row.kind, row.caption(), &s, &row.old, &new.id)?;
-    if upload.is_none() && !store.ready(&new.id).await? {
-        return Err("Замена недоступна для воспроизведения".into());
+    if p.stopped() {
+        return Err("Остановлено".into());
     }
+    let upload = store.prepare(&s, path).await?;
+    let change = Change::plan(row.kind, row.caption(), &s, &row.old, &upload.id)?;
     if p.stopped() {
         return Err("Остановлено".into());
     }
     history.0.last_mut().unwrap().push(change.clone());
     history.save(store.uid)?;
-    let added = if let Some(file) = upload {
-        p.report(format!("Загрузка · {}", row.caption()));
-        file.send().await?;
-        let mut tries = 0;
-        p.report(format!("Обработка файла · {}", row.caption()));
-        loop {
-            tokio::time::sleep(Duration::from_secs(2)).await;
-            let state = store.read().await?;
-            if change.check(&state)?.1.is_some() && store.ready(&change.new).await? {
-                break state;
-            }
-            tries += 1;
-            if tries >= 30 {
-                return Err("Яндекс ещё не подтвердил файл. Исходный трек сохранён".into());
-            }
+    p.report(format!("Загружаем в Яндекс Музыку · {}", row.title));
+    upload.send().await?;
+    p.report(format!("Ждём обработки · {}", row.title));
+    let mut tries = 0;
+    let added = loop {
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        let state = store.read().await?;
+        if change.check(&state)?.1.is_some() && store.ready(&change.new).await? {
+            break state;
         }
-    } else {
-        store.write(s.revision, Edit::Add(change.at, new)).await?;
-        store.read().await?
+        tries += 1;
+        if tries >= 75 {
+            return Err("Яндекс ещё не подтвердил файл. Исходный трек сохранён".into());
+        }
     };
     change.finish(store, added).await
 }
@@ -320,21 +310,48 @@ pub async fn apply(api: &Yandex, uid: i64, rows: Vec<Row>, p: &Progress) -> Resu
     }
     history.0.push(Vec::new());
     let total = rows.len();
+    let mut done = 0;
+    let mut failed: Vec<String> = Vec::new();
+    let mut in_a_row = 0;
     for (i, row) in rows.iter().enumerate() {
         if p.stopped() {
-            return Ok(format!("Остановлено · заменено {i} из {total}"));
+            break;
         }
-        p.report(format!("Замена · {} из {total} · {}", i + 1, row.caption()));
+        p.report(format!("Замена · {} из {total} · {}", i + 1, row.title));
         let store = Remote {
             api,
             uid,
             kind: row.kind,
         };
-        if let Err(e) = replace(&store, row, &mut history, p).await {
-            return Err(format!("Заменено {i} из {total} · {} · {e}", row.caption()));
+        match replace(&store, row, &mut history, p).await {
+            Ok(()) => {
+                done += 1;
+                in_a_row = 0;
+            }
+            Err(_) if p.stopped() => break,
+            Err(e) => {
+                failed.push(format!("{} · {e}", row.title));
+                in_a_row += 1;
+                // The network or the session is gone, the rest would fail the same way.
+                if in_a_row == 3 {
+                    break;
+                }
+            }
         }
     }
-    Ok(format!("Заменено · {total}"))
+    if history.0.last().is_some_and(Vec::is_empty) {
+        history.0.pop();
+    }
+    let message = if p.stopped() {
+        format!("Остановлено · заменено {done} из {total}")
+    } else {
+        format!("Заменено {done} из {total}")
+    };
+    if failed.is_empty() {
+        Ok(message)
+    } else {
+        Err(format!("{message}\n{}", failed.join("\n")))
+    }
 }
 #[cfg(test)]
 mod tests;

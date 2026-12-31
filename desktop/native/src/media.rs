@@ -191,7 +191,7 @@ async fn fetch_catalog(api: &Yandex) -> Result<HashMap<String, String>, String> 
     }
     parse_censor_catalog(serde_json::from_slice(&bytes).map_err(|e| e.to_string())?)
 }
-fn replacement_url(id: &str) -> Option<String> {
+pub(crate) fn replacement_url(id: &str) -> Option<String> {
     censor_catalog()
         .lock()
         .ok()?
