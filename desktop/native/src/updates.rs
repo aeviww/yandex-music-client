@@ -1,5 +1,6 @@
 use crate::{
     network::{self, CheckedRequest},
+    ui::Tone,
     App,
 };
 use semver::Version;
@@ -7,6 +8,10 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
     io::{Cursor, Read},
+    sync::{
+        atomic::{AtomicU64, Ordering::Relaxed},
+        Arc,
+    },
     time::{Duration, Instant},
 };
 
@@ -54,7 +59,7 @@ pub fn installed() -> (Branch, Version) {
         )
     })
 }
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Preferences {
     pub notify: bool,
@@ -140,7 +145,19 @@ fn latest(list: Vec<Release>, branch: Branch, current: &Version) -> Option<Updat
         })
         .max_by(|a, b| a.version.cmp_precedence(&b.version))
 }
-async fn fetch(url: &str, limit: usize) -> Result<Vec<u8>, String> {
+/// Bytes received and expected, for the progress bar.
+#[derive(Default)]
+pub struct Progress {
+    done: AtomicU64,
+    total: AtomicU64,
+}
+impl Progress {
+    pub fn share(&self) -> Option<f32> {
+        let total = self.total.load(Relaxed);
+        (total > 0).then(|| (self.done.load(Relaxed) as f32 / total as f32).min(1.))
+    }
+}
+async fn fetch(url: &str, limit: usize, progress: &Progress) -> Result<Vec<u8>, String> {
     let client = network::builder()
         .user_agent("mashiro-native")
         .timeout(Duration::from_secs(180))
@@ -154,6 +171,7 @@ async fn fetch(url: &str, limit: usize) -> Result<Vec<u8>, String> {
     if !response.status().is_success() {
         return Err(format!("GitHub вернул ошибку {}", response.status()));
     }
+    progress.total.store(response.content_length().unwrap_or(0), Relaxed);
     let mut bytes = Vec::new();
     while let Some(chunk) = response.chunk().await.map_err(|_| "Загрузка прервана")?
     {
@@ -161,6 +179,7 @@ async fn fetch(url: &str, limit: usize) -> Result<Vec<u8>, String> {
             return Err("Файл слишком большой".into());
         }
         bytes.extend_from_slice(&chunk);
+        progress.done.store(bytes.len() as u64, Relaxed);
     }
     Ok(bytes)
 }
@@ -233,10 +252,10 @@ fn extract(
     }
     Err("В архиве нет приложения mashiro".into())
 }
-async fn install(update: Update) -> Result<(), String> {
+async fn install(update: Update, progress: Arc<Progress>) -> Result<(), String> {
     let asset = update.asset.ok_or("Нет подходящей сборки")?;
     let url = format!("{REPO}/download/{}/{}", update.tag, asset.name);
-    let data = fetch(&url, MAX as usize).await?;
+    let data = fetch(&url, MAX as usize, &progress).await?;
     tokio::task::spawn_blocking(move || replace_binary(&data, &asset))
         .await
         .map_err(|e| e.to_string())?
@@ -270,6 +289,9 @@ pub struct State {
     pub show: bool,
     pub busy: bool,
     pub ready: bool,
+    pub failed: bool,
+    pub installing: bool,
+    pub progress: Arc<Progress>,
     pub message: String,
     pub checked: Option<Instant>,
 }
@@ -288,10 +310,11 @@ impl App {
         self.updates.busy = true;
         self.updates.checked = Some(Instant::now());
         self.ctx.request_repaint_after(INTERVAL);
+        self.updates.failed = false;
         self.updates.message = "Проверяем обновления…".into();
         self.task(
             async move {
-                let data = fetch(API, 8 * 1024 * 1024).await?;
+                let data = fetch(API, 8 * 1024 * 1024, &Progress::default()).await?;
                 let list = serde_json::from_slice(&data)
                     .map_err(|_| "Не удалось прочитать список релизов")?;
                 Ok(latest(list, branch, &installed().1))
@@ -303,16 +326,27 @@ impl App {
                     return;
                 }
                 match result {
-                    Err(e) => app.updates.message = e,
+                    Err(e) => {
+                        app.updates.failed = true;
+                        app.updates.message = e;
+                    }
                     Ok(None) => {
-                        app.updates.message = "Новых версий нет".into();
+                        app.updates.message = "Установлена последняя версия".into();
                         app.updates.release = None;
                         app.updates.show = false;
                     }
                     Ok(Some(release)) => {
                         let auto =
                             app.prefs.updates.automatic == Some(true) && release.compatible();
-                        app.updates.show = manual || (app.prefs.updates.notify && app.prefs.updates.dismissed != release.tag);
+                        let news = !manual && !auto && app.prefs.updates.notify && app.prefs.updates.dismissed != release.tag;
+                        if news {
+                            app.notify_with(
+                                Tone::Info,
+                                format!("Вышла версия {}", release.version),
+                                "Посмотри, что изменилось.",
+                                Some(("Что нового", Box::new(|app| app.updates.show = true))),
+                            );
+                        }
                         app.updates.message = format!("Доступна версия {}", release.version);
                         app.updates.release = Some(release);
                         if auto {
@@ -323,6 +357,19 @@ impl App {
             },
         );
     }
+    /// Starts the installed version and closes this one.
+    pub(crate) fn restart(&mut self) {
+        self.capture_playback_session();
+        // The new copy reads the settings at once.
+        if let Err(error) = self.try_save_prefs() {
+            eprintln!("Не удалось сохранить настройки: {error}");
+        }
+        let started = std::env::current_exe().and_then(|exe| std::process::Command::new(exe).spawn());
+        match started {
+            Ok(_) => self.ctx.send_viewport_cmd(eframe::egui::ViewportCommand::Close),
+            Err(e) => self.notify(Tone::Bad, "Не удалось перезапустить", e.to_string()),
+        }
+    }
     pub(crate) fn install_update(&mut self) {
         if self.updates.busy || self.updates.ready {
             return;
@@ -331,16 +378,31 @@ impl App {
             return;
         };
         self.updates.busy = true;
+        self.updates.installing = true;
+        self.updates.failed = false;
+        self.updates.progress = Default::default();
+        let progress = self.updates.progress.clone();
         self.updates.message = "Скачиваем и проверяем обновление…".into();
-        self.task(install(release), |app, result| {
+        self.task(install(release, progress), |app, result| {
             app.updates.busy = false;
-            app.updates.show |= app.prefs.updates.notify;
+            app.updates.installing = false;
             match result {
                 Ok(()) => {
                     app.updates.ready = true;
-                    app.updates.message = "Обновление установлено. Перезапусти mashiro.".into();
+                    app.updates.message = "Новая версия включится после перезапуска".into();
+                    if app.prefs.updates.notify && !app.updates.show {
+                        app.notify_with(
+                            Tone::Good,
+                            "Обновление установлено",
+                            "Новая версия включится после перезапуска.",
+                            Some(("Перезапустить", Box::new(|app| app.restart()))),
+                        );
+                    }
                 }
-                Err(e) => app.updates.message = e,
+                Err(e) => {
+                    app.updates.failed = true;
+                    app.updates.message = e;
+                }
             }
         });
     }

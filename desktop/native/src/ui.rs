@@ -32,6 +32,8 @@ mod shell;
 mod shelves;
 mod stats;
 mod theme;
+mod toasts;
+pub(crate) use toasts::{Notices, Tone};
 mod track_list;
 mod wave_home;
 
@@ -49,45 +51,6 @@ use panels::mini_button;
 use theme::*;
 
 impl App {
-    fn undo_alerts(&mut self, ctx: &Context) {
-        let now = std::time::Instant::now();
-        self.send_due_actions(now);
-        let Some(first) = self.view.pending_actions.first() else {
-            return;
-        };
-        ctx.request_repaint_after(first.deadline.saturating_duration_since(now));
-        let mut cancel = None;
-        Area::new(Id::new("undo-actions"))
-            .anchor(Align2::CENTER_TOP, [0., 12.])
-            .order(Order::Foreground)
-            .show(ctx, |ui| {
-                egui::Frame::popup(ui.style())
-                    .fill(surface())
-                    .show(ui, |ui| {
-                        for (i, action) in self.view.pending_actions.iter().enumerate() {
-                            ui.horizontal(|ui| {
-                                let width = (ctx.screen_rect().width() - 130.).clamp(100., 320.);
-                                ui.add_sized(
-                                    [width, 26.],
-                                    Label::new(
-                                        RichText::new(&action.label)
-                                            .font(font(13., true))
-                                            .color(ink()),
-                                    )
-                                    .truncate(),
-                                );
-                                if pill(ui, "Отменить", false) {
-                                    cancel = Some(i);
-                                }
-                            });
-                        }
-                    });
-            });
-        if let Some(i) = cancel {
-            self.finish_action(i, false);
-        }
-    }
-
     fn draw(&mut self, ctx: &Context) {
         while let Ok(f) = self.rx.try_recv() {
             f(self)
@@ -340,7 +303,7 @@ impl eframe::App for App {
         }
         self.web_login_ui(ctx);
         if self.web_login.is_none() { self.theme_install_ui(ctx); }
-        self.undo_alerts(ctx);
+        self.toasts(ctx);
     }
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
         self.capture_playback_session();

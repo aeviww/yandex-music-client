@@ -1,7 +1,11 @@
 use super::*;
 use std::time::Instant;
 
+/// How long an action can be taken back.
+pub(crate) const DELAY: Duration = Duration::from_secs(3);
+
 pub(crate) struct Pending {
+    pub key: u64,
     pub label: String,
     pub wave_rev: Option<u64>,
     pub deadline: Instant,
@@ -36,8 +40,11 @@ impl App {
             finish(self, true);
             return;
         }
-        let delay = Duration::from_secs(3);
+        let delay = DELAY;
+        static KEYS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let key = KEYS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         self.view.pending_actions.push(Pending {
+            key,
             label: label.into(),
             wave_rev: None,
             deadline: Instant::now() + delay,

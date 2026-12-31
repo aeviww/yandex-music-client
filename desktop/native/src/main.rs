@@ -172,6 +172,7 @@ struct View {
     export_status: String,
     queue_filter: String,
     pending_actions: Vec<undo::Pending>,
+    notices: ui::Notices,
     playlist_offsets: HashMap<(i64, i64, i64), f32>,
     playlist_scroll_rev: Option<u64>,
     catalog_actions: ui::CatalogActions,
