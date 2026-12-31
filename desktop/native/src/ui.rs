@@ -1,5 +1,6 @@
 pub(crate) mod studio;
 mod theme_catalog;
+pub(crate) use theme_catalog::take_draft;
 pub(crate) mod site_dialog;
 pub(crate) use theme_catalog::ThemeCatalog;
 mod playlist_upload;

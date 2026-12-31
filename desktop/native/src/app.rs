@@ -12,6 +12,7 @@ impl App {
             .unwrap_or_default();
         prefs.restore_classic_defaults();
         prefs.migrate_themes();
+        prefs.upgrade_catalog_layouts();
         let logo = ctx.load_texture(
             "logo",
             pixels(image::load_from_memory(include_bytes!("../icon.png")).unwrap()),

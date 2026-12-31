@@ -7,9 +7,53 @@ pub(super) enum Install {
     Error(String),
 }
 
+#[derive(serde::Deserialize)]
+struct Bundle {
+    design: Option<studio::Design>,
+    #[serde(default)]
+    images: studio::files::Images,
+}
+
+async fn download_bundle(mut entry: Entry) -> Result<Entry, String> {
+    let bad = || "Не удалось загрузить оформление темы".to_string();
+    let mut response = crate::network::builder()
+        .timeout(Duration::from_secs(40)).build().map_err(|_| bad())?
+        .get(format!("{}/api/v1/themes/{}/bundle", site_origin(), entry.id))
+        .send().await.and_then(|r| r.error_for_status()).map_err(|_| bad())?;
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(|_| bad())? {
+        if bytes.len() + chunk.len() > 12 * 1024 * 1024 { return Err(bad()); }
+        bytes.extend_from_slice(&chunk);
+    }
+    tokio::task::spawn_blocking(move || {
+        let bundle: Bundle = serde_json::from_slice(&bytes).map_err(|_| bad())?;
+        if let Some(design) = bundle.design {
+            design.validate()?;
+            entry.design = Some(design);
+        }
+        let mut style = bundle.images.unpack()?;
+        style.design = LocalStyle::standard().design;
+        entry.assets = Some(style);
+        Ok(entry)
+    }).await.map_err(|e| e.to_string())?
+}
+
 impl App {
+    fn finish_theme_install(&mut self, entry: Entry) {
+        entry.apply(&mut self.prefs);
+        if let Err(error) = self.try_save_prefs() {
+            self.theme_catalog.install = Some(Install::Error(format!("Тема включена, но не сохранена: {error}")));
+        }
+        self.ctx.request_repaint();
+    }
+
     pub(crate) fn request_theme(&mut self, id: String) {
         if self.theme_catalog.install.is_some() {
+            return;
+        }
+        // Built-in screenshots and layouts ship together, even with an older website.
+        if let Some(entry) = collection().into_iter().find(|entry| entry.id == id) {
+            self.theme_catalog.install = Some(Install::Ready(entry));
             return;
         }
         let pending = Arc::new(());
@@ -35,7 +79,7 @@ impl App {
             return;
         };
         let action = match state {
-            Install::Ready(entry) if self.prefs.installed(&entry.id).is_some() => {
+            Install::Ready(entry) if entry.installed(&self.prefs).is_some() => {
                 Some("Включить тему")
             }
             Install::Ready(_) => Some("Установить тему"),
@@ -65,12 +109,15 @@ impl App {
                 ui.add_space(7.);
                 site_dialog::paragraph(ui, &entry.description, 14.);
                 ui.add_space(4.);
-                let author = entry.author.as_deref().unwrap_or("mashiro");
+                let author = entry.author();
                 label(ui, format!("Автор: {author}"), 13., false, ink_muted());
                 ui.add_space(18.);
                 let mode = entry.volume_display.unwrap_or(studio::VolumeDisplay::Both);
                 let tint = entry.accent.map_or(self.accent(), rgb);
-                if let Some(sample) = &sample {
+                if let Some(texture) = preview_texture(ui.ctx(), &entry.id) {
+                    let width = ui.available_width();
+                    ui.add(Image::new((texture, vec2(width, width * 2. / 3.))).corner_radius(10));
+                } else if let Some(sample) = &sample {
                     preview(ui, entry.palette, mode, tint, sample);
                 }
             }
@@ -79,13 +126,20 @@ impl App {
             self.theme_catalog.install = None;
         } else if choice == Choice::Accept {
             if let Some(Install::Ready(entry)) = self.theme_catalog.install.take() {
-                entry.apply(&mut self.prefs);
-                if let Err(error) = self.try_save_prefs() {
-                    self.theme_catalog.install = Some(Install::Error(format!(
-                        "Тема включена, но не сохранена: {error}"
-                    )));
+                if entry.bundle_hash.is_some() && entry.installed(&self.prefs).is_none() {
+                    let token = Arc::new(());
+                    self.theme_catalog.install = Some(Install::Loading(token.clone()));
+                    self.task(download_bundle(entry), move |app, result| {
+                        if !matches!(&app.theme_catalog.install, Some(Install::Loading(id)) if Arc::ptr_eq(id,&token)) { return; }
+                        app.theme_catalog.install = None;
+                        match result {
+                            Ok(entry) => app.finish_theme_install(entry),
+                            Err(e) => app.theme_catalog.install = Some(Install::Error(e)),
+                        }
+                    });
+                } else {
+                    self.finish_theme_install(entry);
                 }
-                ctx.request_repaint();
             }
         }
     }
