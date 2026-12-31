@@ -152,8 +152,14 @@ impl CheckedRequest for RequestBuilder {
 // An API response can point to a separate media server. It must not receive the account token.
 fn protect_oauth(request: &mut reqwest::Request) {
     let url = request.url();
+    let official_endpoint = match url.host_str() {
+        Some("api.music.yandex.net") => true,
+        Some("login.yandex.ru") => request.method() == reqwest::Method::GET
+            && url.path() == "/info" && url.query() == Some("format=json"),
+        _ => false,
+    };
     let official = url.scheme() == "https"
-        && url.host_str() == Some("api.music.yandex.net")
+        && official_endpoint
         && url.port_or_known_default() == Some(443)
         && url.username().is_empty()
         && url.password().is_none();
@@ -165,15 +171,18 @@ fn protect_oauth(request: &mut reqwest::Request) {
 
 #[test]
 fn yandex_oauth_never_follows_a_media_url() {
-    for url in [
-        "https://api.music.yandex.net/account/status",
-        "https://example.yandex.net/",
-        "https://api.music.yandex.net:444/",
-        "https://api.music.yandex.net.example.org/",
+    for (url, trusted) in [
+        ("https://api.music.yandex.net/account/status", true),
+        ("https://login.yandex.ru/info?format=json", true),
+        ("https://login.yandex.ru/anything?format=json", false),
+        ("https://login.yandex.ru/info?format=json&extra=1", false),
+        ("https://example.yandex.net/", false),
+        ("https://api.music.yandex.net:444/", false),
+        ("https://api.music.yandex.net.example.org/", false),
     ] {
         let mut req = Client::new().get(url).header("Authorization","OAuth fixture").build().unwrap();
         protect_oauth(&mut req);
-        assert_eq!(req.headers().contains_key("authorization"),url.ends_with("/account/status"));
+        assert_eq!(req.headers().contains_key("authorization"), trusted);
     }
 }
 

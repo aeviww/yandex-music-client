@@ -62,8 +62,14 @@ pub struct YAccount {
     pub login: Option<String>,
     pub display_name: Option<String>,
     pub full_name: Option<String>,
+    #[serde(alias = "avatar_url", alias = "avatarUri")]
     pub avatar_url: Option<String>,
-    pub avatar_id: Option<String>,
+    #[serde(alias = "avatar_id")]
+    pub avatar_id: Option<serde_json::Value>,
+    #[serde(alias = "default_avatar_id")]
+    pub default_avatar_id: Option<serde_json::Value>,
+    #[serde(alias = "is_avatar_empty")]
+    pub is_avatar_empty: bool,
 }
 
 #[derive(Deserialize, Default)]
