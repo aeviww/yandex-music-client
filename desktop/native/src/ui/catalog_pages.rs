@@ -4,6 +4,33 @@ mod mixes;
 
 use super::*;
 
+fn header_actions(ui: &mut Ui, buttons: impl FnOnce(&mut Ui)) {
+    ui.allocate_ui_with_layout(
+        vec2(ui.available_width(), 33.),
+        Layout::left_to_right(Align::Center).with_main_wrap(true),
+        |ui| {
+            ui.spacing_mut().item_spacing = vec2(6., 6.);
+            ui.spacing_mut().interact_size.y = 33.;
+            buttons(ui);
+        },
+    );
+}
+
+#[test]
+fn artist_play_and_secondary_controls_share_a_row() {
+    egui::__run_test_ui(|ui| {
+        header_actions(ui, |ui| {
+            let play = ui.add_enabled_ui(true, |ui| {
+                ui.allocate_exact_size(vec2(112., 33.), Sense::click()).0
+            }).inner;
+            let wave = ui.allocate_exact_size(vec2(119., 33.), Sense::click()).0;
+            let more = ui.allocate_exact_size(vec2(33., 33.), Sense::click()).0;
+            assert_eq!(play.top(), wave.top());
+            assert_eq!(wave.top(), more.top());
+        });
+    });
+}
+
 impl App {
     pub(super) fn content(&mut self, ui: &mut Ui) {
         if self.page == Page::Stats {
@@ -20,13 +47,9 @@ impl App {
             self.page_skeleton(ui);
             return;
         }
-        if !self.error.is_empty() {
-            ui.horizontal_wrapped(|ui| {
-                error_text(ui, &self.error);
-                if icon(ui, X, "Скрыть", ink_dim()) {
-                    self.error.clear()
-                }
-            });
+        if self.page_failed() {
+            self.failed_page(ui);
+            return;
         }
         if matches!(
             page,
@@ -133,7 +156,7 @@ impl App {
                         });
                     }
                     ui.add_space(14.);
-                    ui.horizontal_wrapped(|ui| {
+                    header_actions(ui, |ui| {
                         let pending = matches!(&page, Page::Artist(id)
                             if self.view.artist_play_pending.as_ref().is_some_and(|(loading, _)| id == loading));
                         let play_label = if pending { "Загружаем…".to_owned() } else { format!("{PLAY_FILL}  Слушать") };
@@ -142,10 +165,10 @@ impl App {
                             btn(ui, &play_label,
                                 112., 33., a, accent_text(a), 13.).clicked()
                         }).inner;
-                        let shuffle = ui.add_enabled_ui(playable, |ui| {
-                            (!self.content.tracks.is_empty() || matches!(page, Page::Artist(_)))
-                                && outline_button(ui, &format!("{SHUFFLE}  Перемешать"), 126.)
-                        }).inner;
+                        let shuffle = !matches!(page, Page::Artist(_)) && !self.content.tracks.is_empty()
+                            && ui.add_enabled_ui(playable, |ui| {
+                                outline_button(ui, &format!("{SHUFFLE}  Перемешать"), 126.)
+                            }).inner;
                         if play || shuffle {
                             if let Page::Artist(id) = &page {
                                 self.play_artist(id, shuffle);
@@ -176,26 +199,34 @@ impl App {
                             }
                         }
                         if let Page::Artist(id) = &page {
-                            self.artist_heart(ui, id);
                             if artist_wave_button(ui, id) {
                                 self.open_station(format!("artist:{id}"), &self.content.title.clone());
                             }
                         }
                         if self.page == page && !self.loading {
                             self.catalog_action_buttons(ui, &page);
-                            if self.page == page { self.catalog_pin_button(ui); }
+                            if let Page::Artist(id) = &page {
+                                self.artist_heart(ui, id);
+                            }
+                            if self.page == page && !matches!(page, Page::Artist(_)) {
+                                self.catalog_pin_button(ui);
+                            }
+                            self.catalog_menu_button(ui, &page);
                         }
                         if matches!(page, Page::Liked | Page::Disliked) {
-                            if icon(ui, if page == Page::Liked { HEART_FILL } else { HEART }, "Мне нравится", if page == Page::Liked { a } else { ink_dim() }) && page != Page::Liked {
+                            if tool_button(ui, if page == Page::Liked { HEART_FILL } else { HEART }, "Мне нравится", if page == Page::Liked { a } else { ink_dim() }) && page != Page::Liked {
                                 self.open(Page::Liked, "Мне нравится");
                             }
-                            if icon(ui, THUMBS_DOWN, "Не нравится", if page == Page::Disliked { a } else { ink_dim() }) && page != Page::Disliked {
+                            if tool_button(ui, THUMBS_DOWN, "Не нравится", if page == Page::Disliked { a } else { ink_dim() }) && page != Page::Disliked {
                                 self.open(Page::Disliked, "Не нравится");
                             }
                         }
                     });
                     if matches!(page, Page::Artist(_)) && self.page == page && !self.loading {
-                        self.artist_actions(ui);
+                        ui.add_space(8.);
+                        if ui.link(RichText::new("Подробнее").font(font(13., false))).clicked() {
+                            self.view.artist_details_open = true;
+                        }
                     }
                 });
             });

@@ -229,7 +229,7 @@ impl App {
             return;
         };
         let pinned = self.has_sidebar_pin(&pin);
-        if icon(
+        if tool_button(
             ui,
             if pinned { PUSH_PIN_SLASH } else { PUSH_PIN },
             if pinned {

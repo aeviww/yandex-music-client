@@ -58,7 +58,7 @@ impl App {
                 self.open_station(playlist_station(owner, kind), &title);
             }
         }
-        if matches!(page, Page::Playlist(..) | Page::Artist(_) | Page::Album(_)) {
+        if matches!(page, Page::Playlist(..) | Page::Album(_)) {
             if ui
                 .add_enabled_ui(
                     !self.view.catalog_actions.trailer_pending && !self.together.active(),
@@ -68,19 +68,20 @@ impl App {
             {
                 self.request_catalog_trailer(page.clone(), title.clone());
             }
-        } else {
+        }
+    }
+
+    pub(super) fn catalog_menu_button(&mut self, ui: &mut Ui, page: &Page) {
+        if !matches!(page, Page::Playlist(..) | Page::Artist(_) | Page::Album(_)) {
             return;
         }
+        let title = self.content.title.clone();
+        let playlist = match page {
+            Page::Playlist(owner, kind) => Some((*owner, *kind)),
+            _ => None,
+        };
         let page = page.clone();
-        ui.menu_button(
-            RichText::new(DOTS_THREE)
-                .font(font(20., false))
-                .color(ink_dim()),
-            |ui| {
-                ui.set_width(236.);
-                ui.spacing_mut().item_spacing.y = 1.;
-                ui.spacing_mut().button_padding = vec2(9., 5.);
-                ui.spacing_mut().interact_size.y = 27.;
+        tool_menu(ui, DOTS_THREE, "Ещё", 236., |ui| {
                 if let Some((owner, kind)) = playlist {
                     if owner == self.uid
                         && owner > 0
@@ -145,6 +146,17 @@ impl App {
                         }
                     }
                 } else if let Page::Artist(id) = &page {
+                    if menu_item(ui, SHUFFLE, "Перемешать") {
+                        self.play_artist(id, true);
+                        ui.close_menu();
+                    }
+                    if ui.add_enabled_ui(
+                        !self.view.catalog_actions.trailer_pending && !self.together.active(),
+                        |ui| menu_item(ui, PLAY_CIRCLE, "Трейлер"),
+                    ).inner {
+                        self.request_catalog_trailer(page.clone(), title.clone());
+                        ui.close_menu();
+                    }
                     if !self.content.tracks.is_empty()
                         && menu_item(ui, LIST_PLUS, "Популярное в очередь")
                     {
@@ -183,8 +195,7 @@ impl App {
                         ui.close_menu();
                     }
                 }
-            },
-        );
+        });
         if !self.view.catalog_actions.trailer_error.is_empty() {
             ui.label(RichText::new(&self.view.catalog_actions.trailer_error).color(ink_dim()));
         }
