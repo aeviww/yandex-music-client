@@ -445,67 +445,212 @@ note(ui, "На analytics.aevi.lol отправляются только собы
 impl App {
     fn ducking_settings(&mut self, ui: &mut Ui, a: Color32) {
         let s = &mut self.prefs.ducking;
-        row(ui, "Приглушать музыку", "", |ui| {
+        row(ui, "Приглушать музыку", "Когда кто-то говорит в звонке, музыка сама становится тише.", |ui| {
             switch(ui, &mut s.enabled, a)
         });
         if !s.enabled {
             return;
         }
         let status = self.ducking.status();
-        ui.ctx().request_repaint_after(Duration::from_millis(100));
-        row(ui, "Звук приложения", "", |ui| {
-            switch(ui, &mut s.listen_app, a)
-        });
-        if s.listen_app {
+        ui.ctx().request_repaint_after(Duration::from_millis(50));
+        let mut preview = false;
+        ui.add_space(4.);
+        settings_card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 6.;
             ui.horizontal(|ui| {
-                field(
+                let (dot, _) = ui.allocate_exact_size(vec2(12., 20.), Sense::hover());
+                ui.painter().circle_filled(dot.center(), 4., if status.active { a } else { track() });
+                label(
                     ui,
-                    &mut s.application,
-                    "Приложение",
-                    ui.available_width() - 142.,
-                    false,
+                    if status.active { "Музыка приглушена" } else { "Жду голос" },
+                    14.,
+                    true,
+                    ink(),
                 );
-                ComboBox::from_id_salt("audio-app")
-                    .selected_text("Выбрать")
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    preview = pill(ui, "Проверить", false);
+                });
+            });
+            threshold_meter(ui, &mut s.threshold_db, status.peak, status.active, a);
+            note(ui, "Полоса показывает звук выбранных источников. Передвинь метку: музыка станет тише, когда полоса её перейдёт.");
+        });
+        if let Some(error) = &status.error {
+            ui.add_space(4.);
+            error_text(ui, error);
+        }
+        heading(ui, "На что реагировать");
+        row(ui, "Мой микрофон", "Когда говоришь ты сам. Windows покажет, что микрофон используется.", |ui| {
+            switch(ui, &mut s.microphone, a)
+        });
+        if s.microphone && status.microphones.len() > 1 {
+            row(ui, "Какой микрофон", "", |ui| {
+                let shown = if s.microphone_name.is_empty() { "По умолчанию" } else { &s.microphone_name };
+                ComboBox::from_id_salt("ducking-microphone")
+                    .selected_text(shown.to_owned())
+                    .width(200.)
+                    .truncate()
                     .show_ui(ui, |ui| {
-                        for name in &status.applications {
-                            ui.selectable_value(&mut s.application, name.clone(), name);
-                        }
-                        if status.applications.is_empty() {
-                            note(ui, "Сейчас ничего не звучит");
+                        ui.selectable_value(&mut s.microphone_name, String::new(), "По умолчанию");
+                        for name in &status.microphones {
+                            ui.selectable_value(&mut s.microphone_name, name.clone(), name);
                         }
                     });
             });
-            ui.add_space(10.);
         }
-        row(ui, "Мой микрофон", "", |ui| {
-            switch(ui, &mut s.microphone, a)
+        row(ui, "Звук программ", "Голоса собеседников в звонке, видео или игра.", |ui| {
+            switch(ui, &mut s.listen_app, a)
         });
-        row(ui, "Порог срабатывания", "", |ui| {
-            ui.add(Slider::new(&mut s.threshold_db, -65..=0).suffix(" дБ"));
+        if s.listen_app {
+            row(ui, "Любая программа", "Приглушать от каждого звука на компьютере, кроме mashiro.", |ui| {
+                switch(ui, &mut s.any_app, a)
+            });
+        }
+        if s.listen_app && !s.any_app {
+            settings_card(ui, |ui| {
+                let mut toggled = None;
+                // Chosen programs stay in the list while they are closed.
+                let mut names: Vec<(String, Option<f32>)> = s
+                    .applications
+                    .iter()
+                    .filter(|chosen| !status.applications.iter().any(|(name, _)| crate::ducking::matches_app(name, chosen)))
+                    .map(|name| (name.clone(), None))
+                    .collect();
+                names.extend(status.applications.iter().map(|(name, peak)| (name.clone(), Some(*peak))));
+                for (name, peak) in &names {
+                    if app_row(ui, name, *peak, s.chosen(name), a) {
+                        toggled = Some(name.clone());
+                    }
+                }
+                if status.applications.is_empty() {
+                    note(ui, "Сейчас ни одна программа не выводит звук. Зайди в звонок, и она появится здесь.");
+                }
+                if let Some(name) = toggled {
+                    s.toggle(&name);
+                }
+                ui.add_space(6.);
+                let id = Id::new("ducking-app-name");
+                let mut name = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_default();
+                ui.horizontal(|ui| {
+                    let width = (ui.available_width() - 104.).max(80.);
+                    let response = field(ui, &mut name, "Название программы, например Telegram", width, false);
+                    let enter = response.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
+                    if (outline_button(ui, "Добавить", 94.) || enter) && !name.trim().is_empty() {
+                        if !s.chosen(name.trim()) {
+                            s.applications.push(name.trim().into());
+                        }
+                        name.clear();
+                    }
+                });
+                ui.data_mut(|d| d.insert_temp(id, name));
+            });
+        }
+        heading(ui, "Как приглушать");
+        row(ui, "Громкость во время разговора", "Доля от обычной громкости. 0 % выключает музыку совсем.", |ui| {
+            filled_slider(ui, Slider::new(&mut s.volume, 0..=100).suffix(" %"));
         });
-        row(ui, "Оставить от громкости", "", |ui| {
-            ui.add(Slider::new(&mut s.volume, 0..=100).suffix(" %"));
+        row(ui, "Плавность", "Как быстро музыка стихает и возвращается.", |ui| {
+            let mut speed = match s.attack_ms {
+                0..=50 => 0,
+                51..=150 => 1,
+                _ => 2,
+            };
+            if segments(ui, &mut speed, &[(0, "Резко"), (1, "Обычно"), (2, "Плавно")]) {
+                (s.attack_ms, s.release_ms) = [(30, 200), (80, 500), (300, 1400)][speed];
+            }
         });
-        row(ui, "Задержка возврата", "", |ui| {
-            ui.add(
-                Slider::new(&mut s.hold_ms, 50..=5000)
-                    .step_by(50.)
-                    .suffix(" мс"),
-            );
+        row(ui, "Пауза перед возвратом", "Сколько ждать тишины, чтобы музыка не прыгала между словами.", |ui| {
+            let mut seconds = s.hold_ms as f32 / 1000.;
+            if filled_slider(
+                ui,
+                Slider::new(&mut seconds, 0.1..=5.).step_by(0.1).fixed_decimals(1).suffix(" с"),
+            )
+            .changed()
+            {
+                s.hold_ms = (seconds * 1000.).round() as u32;
+            }
         });
-        ui.add_space(6.);
-        if let Some(error) = status.error {
-            error_text(ui, &error);
-        } else {
-            let db = 20. * status.peak.max(0.0001).log10();
-            ui.add(
-                ProgressBar::new(((db + 65.) / 65.).clamp(0., 1.))
-                    .fill(a)
-                    .desired_height(5.),
-            );
+        if preview {
+            self.ducking.preview();
         }
     }
+}
+
+/// Current loudness with the trigger level on the same scale.
+fn threshold_meter(ui: &mut Ui, threshold: &mut i32, peak: f32, active: bool, a: Color32) {
+    const LOW: f32 = -65.;
+    let (r, response) = ui.allocate_exact_size(vec2(ui.available_width(), 34.), Sense::click_and_drag());
+    let bar = Rect::from_center_size(r.center(), vec2(r.width() - 16., 10.));
+    let at = |db: f32| egui::remap_clamp(db, LOW..=0., bar.x_range());
+    if let Some(p) = response.interact_pointer_pos() {
+        *threshold = egui::remap_clamp(p.x, bar.x_range(), LOW..=0.).round() as i32;
+    }
+    if response.has_focus() {
+        let step = ui.input(|i| i.num_presses(Key::ArrowRight) as i32 - i.num_presses(Key::ArrowLeft) as i32);
+        *threshold = (*threshold + step).clamp(LOW as i32, 0);
+    }
+    let level = ui.ctx().animate_value_with_time(
+        response.id.with("level"),
+        crate::ducking::decibels(peak).max(LOW),
+        0.08,
+    );
+    let p = ui.painter();
+    p.rect_filled(bar, 5., track());
+    let mut fill = bar;
+    fill.max.x = at(level);
+    p.rect_filled(fill, 5., if active { a } else { blend(track(), a, 0.55) });
+    let x = at(*threshold as f32);
+    let handle = Rect::from_center_size(pos2(x, bar.center().y), vec2(6., 24.));
+    p.rect_filled(handle, 3., ink());
+    p.rect_stroke(
+        handle,
+        3.,
+        Stroke::new(2_f32, if response.has_focus() { a } else { surface() }),
+        StrokeKind::Outside,
+    );
+    response.widget_info(|| WidgetInfo::slider(true, f64::from(*threshold), "Порог срабатывания"));
+    response
+        .on_hover_cursor(CursorIcon::ResizeHorizontal)
+        .on_hover_text(format!("Порог: {threshold} дБ"));
+}
+
+/// One program: a tick, its name and how loud it is right now.
+fn app_row(ui: &mut Ui, name: &str, peak: Option<f32>, chosen: bool, a: Color32) -> bool {
+    let (r, response) = ui.allocate_exact_size(vec2(ui.available_width(), 38.), Sense::click());
+    if response.hovered() || response.has_focus() {
+        ui.painter().rect_filled(r, studio::corners().rows, surface_hover());
+    }
+    let tick = Rect::from_center_size(r.left_center() + vec2(19., 0.), Vec2::splat(18.));
+    if chosen {
+        ui.painter().rect_filled(tick, 5., a);
+        ui.painter().text(tick.center(), Align2::CENTER_CENTER, CHECK, font(12., false), accent_text(a));
+    } else {
+        ui.painter().rect_stroke(tick, 5., Stroke::new(1.5_f32, ink_muted()), StrokeKind::Inside);
+    }
+    ui.painter().text(
+        r.left_center() + vec2(40., 0.),
+        Align2::LEFT_CENTER,
+        name,
+        font(13., true),
+        if peak.is_some() { ink() } else { ink_dim() },
+    );
+    if let Some(peak) = peak {
+        let bar = Rect::from_center_size(r.right_center() - vec2(52., 0.), vec2(84., 4.));
+        let level = egui::remap_clamp(crate::ducking::decibels(peak), -65.0..=0., 0.0..=1.);
+        ui.painter().rect_filled(bar, 2., track());
+        let mut fill = bar;
+        fill.max.x = bar.left() + bar.width() * level;
+        ui.painter().rect_filled(fill, 2., if chosen { a } else { ink_dim() });
+    } else {
+        ui.painter().text(
+            r.right_center() - vec2(10., 0.),
+            Align2::RIGHT_CENTER,
+            "не запущена",
+            font(12., false),
+            ink_dim(),
+        );
+    }
+    response.widget_info(|| WidgetInfo::selected(WidgetType::Checkbox, true, chosen, name));
+    response.on_hover_cursor(CursorIcon::PointingHand).clicked()
 }
 
 fn settings_quality(ui: &mut Ui, quality: &mut String) -> Option<&'static str> {

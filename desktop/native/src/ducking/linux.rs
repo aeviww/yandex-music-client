@@ -113,15 +113,13 @@ impl Backend {
             wanted.insert(None, None);
         }
         for (&index, (name, sink)) in self.inputs.borrow().iter() {
-            out.applications.push(name.clone());
-            if cfg.listen_app && matches_app(name, &cfg.application) {
+            out.applications.push((name.clone(), 0.));
+            if cfg.listens_to(name) {
                 if let Some(source) = self.sinks.borrow().get(sink) {
                     wanted.insert(Some(index), Some(source.clone()));
                 }
             }
         }
-        out.applications.sort();
-        out.applications.dedup();
         self.streams
             .retain(|key, s| wanted.contains_key(key) && s.get_state().is_good());
         for (key, source) in wanted {
@@ -137,13 +135,12 @@ impl Backend {
             if stream.get_state() != stream::State::Ready {
                 continue;
             }
+            let mut peak = 0f32;
             while stream.readable_size().unwrap_or(0) > 0 {
                 match stream.peek() {
                     Ok(PeekResult::Data(bytes)) => {
                         for sample in bytes.chunks_exact(4) {
-                            out.peak = out
-                                .peak
-                                .max(f32::from_le_bytes(sample.try_into().unwrap()).abs());
+                            peak = peak.max(f32::from_le_bytes(sample.try_into().unwrap()).abs());
                         }
                     }
                     Ok(PeekResult::Hole(_)) => {}
@@ -151,6 +148,14 @@ impl Backend {
                 }
                 if stream.discard().is_err() {
                     break;
+                }
+            }
+            match key {
+                None => out.microphone = peak,
+                Some(index) => {
+                    if let Some((name, _)) = self.inputs.borrow().get(&index) {
+                        out.applications.push((name.clone(), peak));
+                    }
                 }
             }
         }

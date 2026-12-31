@@ -4,6 +4,9 @@ pub const HZ: [u32; 10] = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
 #[derive(Default)]
 pub struct Meter {
     pub attenuation: AtomicU32,
+    /// Fade times of the ducking, 0 stands for the defaults.
+    pub attack_ms: AtomicU32,
+    pub release_ms: AtomicU32,
     pub bands: [AtomicU32; 4],
     pub quiet_ms: AtomicU32,
     pub spectrum: [AtomicU32; 32],
@@ -251,8 +254,16 @@ impl<S: Source<Item = i16>> Iterator for Audio<S> {
         if c == 0 {
             let target = f32::from_bits(self.meter.attenuation.load(Relaxed));
             if self.attenuation != target {
-                let step = if target > self.attenuation { 0.045 } else { 0.25 };
-                let delta = 1. / (self.inner.sample_rate() as f32 * step);
+                let (time, default) = if target > self.attenuation {
+                    (&self.meter.attack_ms, 45)
+                } else {
+                    (&self.meter.release_ms, 250)
+                };
+                let ms = match time.load(Relaxed) {
+                    0 => default,
+                    ms => ms,
+                };
+                let delta = 1000. / (self.inner.sample_rate() as f32 * ms as f32);
                 self.attenuation += (target - self.attenuation).clamp(-delta, delta);
             }
         }
