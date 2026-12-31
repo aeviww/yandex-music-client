@@ -48,7 +48,6 @@ impl App {
             return;
         }
         self.content.topics_loading = true;
-        self.content.topics_error = None;
         let ids = self.content.tracks.iter().map(|t| t.id.clone()).collect();
         let api = self.api.clone();
         let rev = self.rev;
@@ -57,9 +56,8 @@ impl App {
                 return;
             }
             a.content.topics_loading = false;
-            match r {
-                Ok(topics) => a.content.topics = topics,
-                Err(e) => a.content.topics_error = Some(e),
+            if let Ok(topics) = r {
+                a.content.topics = topics;
             }
         });
     }
@@ -87,22 +85,8 @@ impl App {
             }
         });
         ui.add_space(6.);
-        if self.content.topics_loading {
-            label(ui, "Загружаем темы…", 12., false, ink_dim());
-        } else if let Some(error) = self.content.topics_error.clone() {
-            ui.horizontal_wrapped(|ui| {
-                label(
-                    ui,
-                    format!("Темы недоступны · {error}"),
-                    12.,
-                    false,
-                    ink_dim(),
-                );
-                if pill(ui, "Повторить", false) {
-                    self.request_topics()
-                }
-            });
-        } else if !self.content.topics.is_empty() {
+        // The topic filters are optional. Without them the search still works, so stay quiet.
+        if !self.content.topics.is_empty() {
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing = vec2(6., 6.);
                 for topic in &self.content.topics {

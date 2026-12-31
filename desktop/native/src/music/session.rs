@@ -38,7 +38,7 @@ impl App {
 
     pub(crate) fn tick_playback_session(&mut self, ctx: &Context) {
         let now = ctx.input(|i| i.time);
-        if now - self.player.session_saved_at < 5. { return; }
+        if now - self.player.session_saved_at < 10. { return; }
         self.player.session_saved_at = now;
         if self.capture_playback_session() {
             self.save_prefs();

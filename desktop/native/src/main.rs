@@ -20,6 +20,7 @@ mod ducking;
 mod analytics;
 mod catalog_cache;
 mod discord;
+mod disk;
 #[cfg(windows)]
 mod hotkeys;
 #[allow(dead_code)]
@@ -77,7 +78,6 @@ struct Content {
     topics: Vec<TrackTopic>,
     topic_selection: HashSet<String>,
     topics_loading: bool,
-    topics_error: Option<String>,
     genres: String,
     related_artists: Vec<ArtistDto>,
     bio: String,
@@ -151,6 +151,10 @@ struct Play {
 }
 #[derive(Default)]
 struct View {
+    /// Pages of this session: they open at once and refresh behind.
+    visited: HashMap<Page, Content>,
+    /// When every cover was last drawn.
+    image_use: HashMap<String, u64>,
     mixes: Vec<Mix>,
     mix_rows: HashMap<(i64, MixTarget), Result<Arc<Vec<MixPlaylist>>, String>>,
     mix_loading: HashSet<(i64, MixTarget)>,

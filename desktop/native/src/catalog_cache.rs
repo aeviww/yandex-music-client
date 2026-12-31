@@ -73,6 +73,7 @@ impl CatalogCache {
     pub(super) fn clear(&mut self) {
         self.playlists.clear();
         self.artists.clear();
+        crate::disk::flush();
         if let Some(dir) = &self.dir {
             for entry in cache_files(dir) {
                 let _ = fs::remove_file(entry.path());
@@ -90,22 +91,24 @@ impl CatalogCache {
 
     fn write(&self, name: &str, data: &(impl Serialize + ?Sized)) {
         let Some(dir) = &self.dir else { return };
-        let result = (|| -> io::Result<()> {
-            let bytes = serde_json::to_vec(data)?;
-            if bytes.len() as u64 > ENTRY_LIMIT {
-                return Err(io::Error::other("Запись кеша слишком большая"));
+        let bytes = match serde_json::to_vec(data) {
+            Ok(bytes) if bytes.len() as u64 <= ENTRY_LIMIT => bytes,
+            _ => return eprintln!("Не удалось сохранить кеш каталога: {name}"),
+        };
+        let (dir, name) = (dir.clone(), name.to_owned());
+        crate::disk::later(move || {
+            let result = (|| -> io::Result<()> {
+                fs::create_dir_all(&dir)?;
+                let mut file = tempfile::NamedTempFile::new_in(&dir)?;
+                file.write_all(&bytes)?;
+                file.persist(dir.join(&name)).map_err(|error| error.error)?;
+                Ok(())
+            })();
+            match result {
+                Ok(()) => prune(&dir, &name),
+                Err(error) => eprintln!("Не удалось сохранить кеш каталога: {error}"),
             }
-            fs::create_dir_all(dir)?;
-            let mut file = tempfile::NamedTempFile::new_in(dir)?;
-            file.write_all(&bytes)?;
-            file.persist(dir.join(name)).map_err(|error| error.error)?;
-            Ok(())
-        })();
-        if let Err(error) = result {
-            eprintln!("Не удалось сохранить кеш каталога: {error}");
-        } else {
-            prune(dir, name);
-        }
+        });
     }
 }
 

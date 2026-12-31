@@ -3,6 +3,11 @@ use super::*;
 mod cache;
 pub(crate) use cache::{ArtistProfile, CachedArtistPage};
 
+/// Pages worth showing again before the server answers.
+fn keeps(page: &Page) -> bool {
+    matches!(page, Page::Home | Page::Liked | Page::Disliked | Page::Collection | Page::Album(_))
+}
+
 impl App {
     pub(super) fn open(&mut self, page: Page, title: &str) {
         if self.uid == 0 && !matches!(page, Page::Local | Page::Lyrics | Page::Settings) {
@@ -49,6 +54,13 @@ impl App {
                 self.view.pending_tracks.insert(key, std::mem::take(&mut self.content.tracks));
             }
         }
+        if !self.loading && self.error.is_empty() && keeps(&self.page) {
+            let content = std::mem::take(&mut self.content);
+            if self.view.visited.len() >= 24 {
+                self.view.visited.retain(|page, _| !matches!(page, Page::Album(_)));
+            }
+            self.view.visited.insert(self.page.clone(), content);
+        }
         self.page = page.clone();
         self.error.clear();
         self.filter.clear();
@@ -69,8 +81,14 @@ impl App {
             Page::Artist(_) | Page::ArtistTracks(_) | Page::ArtistAlbums(_)
         );
         let mut content = std::mem::take(&mut self.content);
-        let has_cached_data = self.restore_catalog_cache(&page, &mut content);
+        let mut has_cached_data = self.restore_catalog_cache(&page, &mut content);
         self.content = content;
+        if let Some(mut seen) = self.view.visited.remove(&page) {
+            seen.topics_loading = false;
+            seen.topic_selection.clear();
+            self.content = seen;
+            has_cached_data = true;
+        }
         if has_cached_data {
             self.view.entered = 0.;
         }
@@ -319,9 +337,14 @@ impl App {
                                     c.title = std::mem::take(&mut a.content.title);
                                 }
                                 c.cover = c.cover.or(a.content.cover.take());
-                                a.content = c;
-                                if a.page == Page::Liked {
-                                    a.request_topics();
+                                // The same tracks keep their topics, so nothing jumps.
+                                let same = a.page == Page::Liked && has_cached_data
+                                    && a.content.tracks == c.tracks && !a.content.topics.is_empty();
+                                if !same {
+                                    a.content = c;
+                                    if a.page == Page::Liked {
+                                        a.request_topics();
+                                    }
                                 }
                             }
                             if a.auto_wave {

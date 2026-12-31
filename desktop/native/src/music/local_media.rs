@@ -103,23 +103,33 @@ impl App {
         );
     }
     pub fn art(&mut self, url: &str) -> Option<TextureId> {
+        let now = self.ctx.cumulative_pass_nr();
         if let Some(v) = self.images.get(url) {
+            match self.view.image_use.get_mut(url) {
+                Some(seen) => *seen = now,
+                None => drop(self.view.image_use.insert(url.into(), now)),
+            }
             return v.as_ref().map(TextureHandle::id);
         }
         if self.images.len() >= self.prefs.cache_size {
-            let expired = self
+            // The covers unseen for the longest time go first, those on the screen always stay.
+            let used = &self.view.image_use;
+            let mut old: Vec<_> = self
                 .images
                 .iter()
                 .filter(|(_, v)| v.is_some())
-                .take(48)
-                .map(|(k, _)| k.clone())
-                .collect::<Vec<_>>();
-            for key in expired {
+                .map(|(k, _)| (used.get(k).copied().unwrap_or(0), k.clone()))
+                .filter(|(seen, _)| seen + 2 < now)
+                .collect();
+            old.sort_unstable();
+            for (_, key) in old.into_iter().take(48) {
                 self.images.remove(&key);
                 self.palettes.remove(&key);
             }
+            let images = &self.images;
+            self.view.image_use.retain(|key, _| images.contains_key(key));
         }
-        if self.images.len() >= self.prefs.cache_size {
+        if self.images.len() >= self.prefs.cache_size * 2 {
             return None;
         }
         self.images.insert(url.into(), None);

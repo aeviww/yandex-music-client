@@ -100,7 +100,7 @@ impl App {
                     e.seconds += dt;
                 }
             }
-            if now - self.view.persisted > 4. {
+            if now - self.view.persisted > 20. {
                 self.view.persisted = now;
                 self.save_prefs()
             }
