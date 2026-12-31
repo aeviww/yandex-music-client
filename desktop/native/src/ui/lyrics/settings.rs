@@ -200,7 +200,7 @@ pub(in crate::ui) fn options(ui: &mut Ui, p: &mut Prefs, a: Color32, track: Opti
             ui,
             "Шрифт",
             &mut s.face,
-            &["Гротеск", "Антиква", "Моно", "Свой"],
+            &["Golos Text", "Антиква", "Моно", "Свой"],
         );
         if s.face == 3 {
             if pill(ui, "Выбрать шрифт", false) {

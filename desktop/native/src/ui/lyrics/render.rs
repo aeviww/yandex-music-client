@@ -54,24 +54,20 @@ pub(super) fn draw_line(
         2 => Align::Max,
         _ => Align::Min,
     };
-    let family = match style.face {
-        1 => FontFamily::Name("serif".into()),
-        2 => FontFamily::Name("jetbrains".into()),
-        3 => FontFamily::Name("custom".into()),
-        _ => font(size, style.weight >= 600.).family,
-    };
     let width = ui.available_width();
     let layout = |scale: f32| {
         let mut job = egui::text::LayoutJob::simple(
             text.to_owned(),
-            FontId::new(size * scale, family.clone()),
+            style.line_font(size * scale, style.weight),
             ink(),
             width * scale,
         );
         job.halign = align;
         let fmt = &mut job.sections[0].format;
         fmt.line_height = Some(size * scale * style.height * if synced { 1. } else { 1.32 });
-        fmt.extra_letter_spacing = -0.03 * size * scale;
+        if style.face != 0 {
+            fmt.extra_letter_spacing = -0.03 * size * scale;
+        }
         ui.painter().layout_job(job)
     };
     let galley = layout(scale);
@@ -176,7 +172,13 @@ pub(super) fn draw_line(
         }
     } else {
         paint(ui.painter(), Vec2::ZERO, color);
-        let base = if style.weight >= 600. { 700. } else { 400. };
+        let base = if style.weight >= 600. {
+            700.
+        } else if style.face == 0 {
+            REGULAR_LYRIC_WEIGHT
+        } else {
+            400.
+        };
         if style.weight > base {
             paint(
                 ui.painter(),
