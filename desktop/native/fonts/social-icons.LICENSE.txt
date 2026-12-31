@@ -1,0 +1,5 @@
+Mashiro Social Icons is a font subset converted from Font Awesome Brands icons
+by Dave Gandy and Fonticons, Inc.
+Source: https://github.com/FortAwesome/Font-Awesome
+Licensed under Creative Commons Attribution 4.0 International:
+https://creativecommons.org/licenses/by/4.0/
