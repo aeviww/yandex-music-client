@@ -68,6 +68,9 @@ pub(super) struct Prefs {
     pub(super) search_history: HashMap<i64, Vec<(bool, String)>>,
     pub(super) undo_actions: bool,
     pub(super) updates: updates::Preferences,
+    pub(super) social: HashMap<String, social::Consent>,
+    /// The last answer of the site about its owner, so the name does not jump at every start.
+    pub(super) site_people: HashMap<String, social::Person>,
     pub(super) copy_separator: String,
     pub(super) export_sections: [bool; 6],
     pub(super) ducking: ducking::Settings,
@@ -76,6 +79,9 @@ pub(super) struct Prefs {
     pub(super) cache_size: usize,
     pub(super) show_playlists: bool,
     pub(super) hide_account: bool,
+    pub(super) hide_avatar: bool,
+    /// Shown instead of the account name, only in this app.
+    pub(super) custom_name: String,
     pub(super) hidden_playlists: HashMap<i64, HashSet<(i64, i64)>>,
     pub(super) analytics: analytics::AnalyticsPrefs,
     pub(super) sync_queue: bool,
@@ -178,6 +184,8 @@ impl Default for Prefs {
             search_history: HashMap::new(),
             undo_actions: true,
             updates: Default::default(),
+            social: HashMap::new(),
+            site_people: HashMap::new(),
             copy_separator: " - ".into(),
             export_sections: [true; 6],
             ducking: Default::default(),
@@ -186,6 +194,8 @@ impl Default for Prefs {
             cache_size: 160,
             show_playlists: true,
             hide_account: false,
+            hide_avatar: false,
+            custom_name: String::new(),
             hidden_playlists: HashMap::new(),
             analytics: Default::default(),
             sync_queue: false,
@@ -289,21 +299,82 @@ pub(super) fn prefs_path() -> Option<std::path::PathBuf> {
         })
 }
 
+pub(super) fn replace_file(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
+    use std::io::Write;
+    let dir = path.parent().ok_or("Не найдена папка настроек mashiro")?;
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let mut file = tempfile::NamedTempFile::new_in(dir).map_err(|e| e.to_string())?;
+    file.write_all(bytes).map_err(|e| e.to_string())?;
+    file.persist(path).map_err(|e| e.error.to_string())?;
+    Ok(())
+}
+
+/// One unreadable field, for example from another version, must not reset all the others.
+fn parse(bytes: &[u8]) -> Option<Prefs> {
+    if let Ok(prefs) = serde_json::from_slice(bytes) {
+        return Some(prefs);
+    }
+    let saved: serde_json::Map<String, serde_json::Value> = serde_json::from_slice(bytes).ok()?;
+    let readable: serde_json::Map<_, _> = saved
+        .into_iter()
+        .filter(|(key, value)| {
+            serde_json::from_value::<Prefs>(serde_json::json!({ key: value })).is_ok()
+        })
+        .collect();
+    serde_json::from_value(readable.into()).ok()
+}
+
+pub(super) fn load() -> Prefs {
+    let Some(path) = prefs_path() else {
+        return Prefs::default();
+    };
+    let Ok(bytes) = std::fs::read(&path) else {
+        return Prefs::default();
+    };
+    if serde_json::from_slice::<Prefs>(&bytes).is_err() {
+        let _ = std::fs::copy(&path, path.with_file_name("native.broken.json"));
+    }
+    let mut prefs = parse(&bytes).unwrap_or_default();
+    prefs.text.migrate_typography();
+    prefs
+}
+
+#[test]
+fn one_unreadable_field_keeps_the_rest() {
+    let prefs = parse(br#"{"updates":{"automatic":true},"queue_end":"from the future","volume":0.25}"#).unwrap();
+    assert_eq!(prefs.updates.automatic, Some(true));
+    assert_eq!(prefs.volume, 0.25);
+    assert_eq!(prefs.queue_end, QueueEnd::Wave);
+    assert!(parse(b"{").is_none());
+}
+
 impl App {
     pub(super) fn save_prefs(&self) {
-        if let Err(error) = self.try_save_prefs() {
+        let result = self.prefs_file().map(|(path, bytes)| {
+            crate::disk::later(move || {
+                if let Err(error) = replace_file(&path, &bytes) {
+                    eprintln!("Не удалось сохранить настройки: {error}");
+                }
+            })
+        });
+        if let Err(error) = result {
             eprintln!("Не удалось сохранить настройки: {error}");
         }
     }
+    /// For the places that must know the settings are really saved.
     pub(super) fn try_save_prefs(&self) -> Result<(), String> {
-        use std::io::Write;
+        let (path, bytes) = self.prefs_file()?;
+        crate::disk::flush();
+        replace_file(&path, &bytes)
+    }
+    fn prefs_file(&self) -> Result<(std::path::PathBuf, Vec<u8>), String> {
         let path = prefs_path().ok_or("Не найдена папка настроек mashiro")?;
-        let dir = path.parent().ok_or("Не найдена папка настроек mashiro")?;
-        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         let bytes = serde_json::to_vec(&self.prefs).map_err(|e| e.to_string())?;
-        let mut file = tempfile::NamedTempFile::new_in(dir).map_err(|e| e.to_string())?;
-        file.write_all(&bytes).map_err(|e| e.to_string())?;
-        file.persist(path).map_err(|e| e.error.to_string())?;
-        Ok(())
+        let choices = choices::Choices::of(&self.prefs);
+        if *self.choices.borrow() != choices {
+            choices.save()?;
+            self.choices.replace(choices);
+        }
+        Ok((path, bytes))
     }
 }

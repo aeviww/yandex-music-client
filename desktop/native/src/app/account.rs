@@ -90,6 +90,17 @@ impl App {
                                 catalog_cache::CatalogCache::for_account(root, id);
                         }
                         a.playlists = a.view.catalog_cache.playlist_index().unwrap_or_default();
+                        a.avatar = p.avatar_url;
+                        if id > 0 && a.avatar.is_none() {
+                            let yandex = api.clone();
+                            a.task(async move { Ok(yandex.account_avatar(id).await) }, move |app, result| {
+                                if app.auth_rev == rev {
+                                    if let Ok(Some(url)) = result {
+                                        app.avatar = Some(url);
+                                    }
+                                }
+                            });
+                        }
                         a.name = p.display_name.or(p.login).unwrap_or_default();
                         a.login = false;
                         a.manual = false;
@@ -178,6 +189,7 @@ impl App {
         self.api = Arc::new(Yandex::new(""));
         self.uid = 0;
         self.name.clear();
+        self.avatar = None;
         self.login = true;
         self.playlists.clear();
         self.view = View {

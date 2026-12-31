@@ -92,6 +92,7 @@ fn accept(app: &Lan, stream: TcpStream, session: u64) {
                 info: PeerInfo {
                     id,
                     nick: format!("гость {id}"),
+                    account: None,
                 },
                 tx,
                 stream,
@@ -198,6 +199,7 @@ pub fn sync_roster(app: &Lan) {
         let mut roster = vec![PeerInfo {
             id: HOST_ID,
             nick: room.nick.clone(),
+            account: None,
         }];
         let mut guests: Vec<PeerInfo> = room
             .peers

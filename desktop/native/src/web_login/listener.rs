@@ -3,7 +3,7 @@ use super::LOCAL_ORIGIN;
 use super::{local_login_enabled, valid_ticket, Request, ORIGIN};
 use crate::Update;
 use eframe::egui::Context;
-use http_body_util::{BodyExt, Empty, Limited};
+use http_body_util::{BodyExt, Full, Limited};
 use hyper::{
     body::{Bytes, Incoming},
     server::conn::http1,
@@ -51,12 +51,12 @@ async fn handle(
     ctx: Context,
     tx: Sender<Update>,
     local_login: bool,
-) -> Result<Response<Empty<Bytes>>, Infallible> {
+) -> Result<Response<Full<Bytes>>, Infallible> {
     let Some(origin) = trusted_origin(&req, local_login) else {
         return Ok(Response::builder()
             .status(403)
             .header("Cache-Control", "no-store")
-            .body(Empty::new())
+            .body(Full::new(Bytes::new()))
             .unwrap());
     };
     let respond = |status: u16| {
@@ -68,11 +68,14 @@ async fn handle(
             .header("Vary", "Origin")
             .header("Access-Control-Allow-Private-Network", "true")
             .header("Cache-Control", "no-store")
-            .body(Empty::new())
+            .body(Full::new(Bytes::new()))
             .unwrap())
     };
+    let draft = req.uri().path() == "/theme-draft";
     let theme = req.uri().path() == "/theme";
+    let activity = req.uri().path() == "/activity";
     let login_link = req.uri().path() == "/login-link";
+    let connect_link = req.uri().path() == "/connect-link";
     if req.method() == Method::OPTIONS {
         return respond(204);
     }
@@ -88,6 +91,21 @@ async fn handle(
         return respond(400);
     };
     let bytes = data.to_bytes();
+    if draft {
+        if origin != super::site_origin() { return respond(403); }
+        let Some(data) = crate::ui::take_draft(&bytes) else { return respond(404); };
+        return Ok(Response::builder()
+            .header("Content-Type", "application/json")
+            .header("Cache-Control", "no-store")
+            .header("Access-Control-Allow-Origin", origin)
+            .body(Full::new(Bytes::from(data))).unwrap());
+    }
+    if activity {
+        // Only shows the question about the profile. The answer is given in the app.
+        let _ = tx.send(crate::social::opened());
+        ctx.request_repaint();
+        return respond(202);
+    }
     if theme {
         let Ok(id) = String::from_utf8(bytes.to_vec()) else {
             return respond(400);
@@ -106,8 +124,9 @@ async fn handle(
         return respond(400);
     }
     let ticket = String::from_utf8(bytes.to_vec()).unwrap();
-    if login_link {
-        let request = Request::new(origin, ticket, None);
+    if login_link || connect_link {
+        let mut request = Request::new(origin, ticket, None);
+        request.link = connect_link;
         let queued = tx
             .send(Box::new(move |app| {
                 if app.web_login.as_ref().is_none_or(Request::finished) {
@@ -141,7 +160,7 @@ fn trusted_origin<T>(req: &hyper::Request<T>, local_login: bool) -> Option<&'sta
     };
     if req.uri().authority().is_some()
         || req.uri().query().is_some()
-        || !matches!(req.uri().path(), "/theme" | "/login" | "/login-link")
+        || !matches!(req.uri().path(), "/theme" | "/theme-draft" | "/login" | "/login-link" | "/connect-link" | "/activity")
         || !single("host", ADDRESS)
     {
         return None;
@@ -150,7 +169,7 @@ fn trusted_origin<T>(req: &hyper::Request<T>, local_login: bool) -> Option<&'sta
         return Some(ORIGIN);
     }
     #[cfg(debug_assertions)]
-    if (req.uri().path() == "/login-link" || (local_login && req.uri().path() == "/login"))
+    if (matches!(req.uri().path(), "/login-link" | "/connect-link" | "/theme-draft") || (local_login && req.uri().path() == "/login"))
         && single("origin", LOCAL_ORIGIN)
     {
         return Some(LOCAL_ORIGIN);
@@ -167,7 +186,7 @@ fn desktop_bridge_accepts_only_site_requests() {
             .header("host", ADDRESS)
             .header("origin", ORIGIN)
     };
-    for path in ["/theme", "/login", "/login-link"] {
+    for path in ["/theme", "/login", "/login-link", "/connect-link", "/activity"] {
         assert_eq!(
             trusted_origin(&request(path).body(()).unwrap(), false),
             Some(ORIGIN)
@@ -224,6 +243,7 @@ fn desktop_bridge_requires_opt_in_and_exact_loopback_origin_for_local_login() {
         },
     );
     assert_eq!(trusted_origin(&request("/theme", local), true), None);
+    assert_eq!(trusted_origin(&request("/activity", local), true), None);
     assert_eq!(
         trusted_origin(&request("/login", "http://127.0.0.1:3001"), true),
         None

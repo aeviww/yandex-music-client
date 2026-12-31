@@ -1,3 +1,4 @@
+pub(crate) mod account;
 mod fallback;
 mod lan;
 pub(crate) mod mp3;
@@ -57,6 +58,8 @@ pub(crate) struct TogetherPrefs {
     pub enabled: bool,
     pub show_dock: bool,
     pub relay: bool,
+    /// Join relay rooms with the mashiro account when it is linked.
+    pub account: bool,
     pub share_local_mp3: bool,
     pub nick: String,
     pub server: String,
@@ -70,6 +73,7 @@ impl Default for TogetherPrefs {
             enabled: false,
             show_dock: true,
             relay: false,
+            account: true,
             share_local_mp3: false,
             nick: String::new(),
             server: "relay.aevi.lol".into(),
@@ -164,6 +168,7 @@ impl Together {
                         .map(|p| PeerInfo {
                             id: p.id,
                             nick: p.nick,
+                            account: p.account,
                         })
                         .collect(),
                     ping: Some(info.ping),
@@ -230,6 +235,24 @@ impl Drop for Together {
 }
 
 impl App {
+    /// The name a room sees by default. A hidden account name stays hidden there too.
+    pub(crate) fn room_nick(&self) -> String {
+        if self.prefs.hide_account && self.prefs.custom_name.trim().is_empty() {
+            String::new()
+        } else {
+            self.account_display_name().to_owned()
+        }
+    }
+
+    fn room_account(&self) -> Option<account::Access> {
+        Some(account::Access {
+            name: self.site_person()?.name.clone(),
+            origin: crate::web_login::site_origin(),
+            token: self.site_token()?,
+            avatar: !self.prefs.hide_avatar,
+        })
+    }
+
     pub(crate) fn leave_together(&mut self) {
         let guest = self.together.guest();
         let shared_mp3 = self.current().is_some_and(|track| {
@@ -257,10 +280,11 @@ impl App {
         self.save_prefs();
         let (events, rx) = Events::channel(self.ctx.clone());
         let p = &self.prefs.together;
-        let nick = if p.nick.trim().is_empty() {
-            self.name.clone()
-        } else {
-            p.nick.clone()
+        let site = if p.relay && p.account { self.room_account() } else { None };
+        let nick = match (&site, p.nick.trim()) {
+            (Some(site), _) => site.name.clone(),
+            (None, "") => self.room_nick(),
+            (None, nick) => nick.to_owned(),
         };
         let (address, port) = (p.address.clone(), p.port);
         self.together.events = Some(rx);
@@ -274,6 +298,7 @@ impl App {
                     p.server.clone(),
                     nick,
                     invite,
+                    site,
                 )
             } else {
                 relay::commands::together_relay_join(
@@ -282,6 +307,7 @@ impl App {
                     p.server.clone(),
                     nick,
                     self.together.invite.clone(),
+                    site,
                 )
             };
             match result {

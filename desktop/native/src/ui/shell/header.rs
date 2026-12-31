@@ -26,7 +26,7 @@ impl App {
                     }
                 } else {
                     let w = if h.login && r.width() > 510. {
-                        124.
+                        136.
                     } else {
                         36.
                     };
@@ -43,21 +43,24 @@ impl App {
                             raised()
                         },
                     );
-                    let name = self.account_display_name();
-                    let text = if !h.login {
-                        USER.into()
-                    } else if w < 40. {
-                        name.chars().take(1).collect::<String>().to_uppercase()
+                    let name = self.account_display_name().to_owned();
+                    let side = 24_f32.min(rect.height() - 6.);
+                    if w < 40. {
+                        let circle = Rect::from_center_size(rect.center(), Vec2::splat(side));
+                        self.paint_account_avatar(&profile, circle, &name);
                     } else {
-                        name.to_string()
-                    };
-                    profile.painter().with_clip_rect(rect.shrink(2.)).text(
-                        rect.center(),
-                        Align2::CENTER_CENTER,
-                        text,
-                        h.panel.face(&h.profile),
-                        h.panel.ink(),
-                    );
+                        let mut left = rect.left() + 12.;
+                        if !self.prefs.hide_avatar {
+                            let circle = Rect::from_center_size(pos2(rect.left() + 5. + side / 2., rect.center().y), Vec2::splat(side));
+                            self.paint_account_avatar(&profile, circle, &name);
+                            left = circle.right() + 8.;
+                        }
+                        let mut job = egui::text::LayoutJob::simple_singleline(name, h.panel.face(&h.profile), h.panel.ink());
+                        job.wrap = egui::text::TextWrapping::truncate_at_width(rect.right() - 11. - left);
+                        let text = profile.fonts(|f| f.layout_job(job));
+                        let x = if self.prefs.hide_avatar { rect.center().x - text.size().x / 2. } else { left };
+                        profile.painter().galley(pos2(x, rect.center().y - text.size().y / 2.), text, h.panel.ink());
+                    }
                     self.account_popup(ctx, &h, res);
                 }
                 let mut left = r.left() + 4.;
@@ -153,6 +156,39 @@ impl App {
                 }
             });
     }
+    /// Who is signed in, with the way to the page on the site.
+    fn account_card(&mut self, ui: &mut Ui, radius: u8) -> bool {
+        let person = self.site_person().cloned();
+        let name = self.account_display_name().to_owned();
+        let (rect, _) = ui.allocate_exact_size(vec2(208., 56.), Sense::hover());
+        let circle = Rect::from_center_size(rect.left_center() + vec2(28., 0.), Vec2::splat(40.));
+        self.paint_account_avatar(ui, circle, &name);
+        let detail = person.as_ref().map_or("Яндекс Музыка".to_owned(), |p| format!("@{}", p.handle));
+        for (text, face, color, y) in [(name, font(14., true), ink(), -9.), (detail, font(12., false), ink_dim(), 10.)] {
+            let mut job = egui::text::LayoutJob::simple_singleline(text, face, color);
+            job.wrap = egui::text::TextWrapping::truncate_at_width(rect.right() - 10. - circle.right() - 10.);
+            let galley = ui.fonts(|f| f.layout_job(job));
+            ui.painter().galley(pos2(circle.right() + 10., rect.center().y + y - galley.size().y / 2.), galley, color);
+        }
+        let rename = profile_action(ui, radius, PENCIL, "Изменить ник");
+        if rename {
+            self.open(Page::Settings, "Настройки");
+            self.open_section(14);
+        }
+        let (glyph, text, path) = if person.is_some() {
+            (USER, "Страница на сайте", "/profile")
+        } else {
+            (LINK_SIMPLE, "Связать с сайтом", "/settings?connect=app#devices")
+        };
+        let website = profile_action(ui, radius, glyph, text);
+        if website {
+            let _ = webbrowser::open(&format!("{}{path}", crate::web_login::site_origin()));
+        }
+        line(ui);
+        ui.add_space(3.);
+        rename || website
+    }
+
     fn account_popup(&mut self, ctx: &Context, h: &Header, res: Response) {
         let id = res.id.with("account");
         let mut open = ctx.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
@@ -179,6 +215,9 @@ impl App {
                             .corner_radius(h.profile_radius)
                             .show(ui, |ui| {
                                 ui.set_width(208.);
+                                if self.account_card(ui, h.profile_radius) {
+                                    open = false;
+                                }
                                 for item in h.items.iter().filter(|a| !a.hidden) {
                                     if self.route_button(
                                         ui,
@@ -187,7 +226,8 @@ impl App {
                                         17,
                                         34,
                                         h.profile_radius,
-                                        true,
+                                        22.,
+                                        1.,
                                     ) {
                                         open = false;
                                     }
@@ -203,4 +243,18 @@ impl App {
         }
         ctx.data_mut(|d| d.insert_temp(id, open));
     }
+}
+
+fn profile_action(ui: &mut Ui, radius: u8, glyph: &str, text: &str) -> bool {
+    let (rect, res) = ui.allocate_exact_size(vec2(208., 34.), Sense::click());
+    let res = res.on_hover_cursor(CursorIcon::PointingHand);
+    let active = res.hovered() || res.has_focus();
+    if active {
+        ui.painter().rect_filled(rect, radius, surface_hover());
+    }
+    let color = if active { ink() } else { ink_dim() };
+    ui.painter().text(rect.left_center() + vec2(22., 0.), Align2::CENTER_CENTER, glyph, font(17., false), color);
+    ui.painter().text(rect.left_center() + vec2(42., 0.), Align2::LEFT_CENTER, text, font(13., false), color);
+    res.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, text));
+    res.clicked()
 }

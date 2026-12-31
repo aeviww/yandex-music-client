@@ -77,12 +77,22 @@ const INDEX: &[(usize, Option<Tab>, &str, &str)] = &[
     (10, None, "Шаг громкости", "проценты"),
     (10, None, "Глобальные горячие клавиши", "медиа клавиши"),
     (12, None, "Discord", "статус rich presence"),
+    (16, None, "Приглушать музыку", "ducking тише голос звонок"),
+    (16, None, "Мой микрофон", "приглушение говорить"),
+    (16, None, "Звук программ", "приглушение discord telegram zoom звонок"),
+    (16, None, "Громкость во время разговора", "приглушение тише"),
+    (16, None, "Плавность", "приглушение резко"),
+    (16, None, "Пауза перед возвратом", "приглушение задержка"),
     (13, None, "Слушать вместе", "комната друзья совместное"),
-    (14, None, "Скрывать никнейм аккаунта", "логин имя приватность"),
+    (14, None, "Отображаемый ник", "моё имя никнейм ник приватность сменить"),
+    (14, None, "Скрывать имя аккаунта", "никнейм логин приватность"),
+    (14, None, "Скрывать аватар", "картинка фото профиль приватность"),
+    (14, None, "Один аккаунт с сайтом", "связать mashiro аватар ник вход"),
     (14, None, "История прослушиваний", "статистика"),
+    (14, None, "Профиль на сайте", "активность друзья онлайн в сети что играет соцсеть"),
+    (14, None, "Невидимка", "скрыть активность профиль"),
     (14, None, "Делиться статистикой", "аналитика"),
     (15, None, "Обновления", "версия beta"),
-    (16, None, "Приглушать музыку", "микрофон голос звонок"),
     (17, None, "Публикация MP3", "ссылка сервер"),
     (11, None, "Аккаунт", "выйти войти яндекс"),
     (11, None, "Сайт mashiro", "themashiro вход профиль"),
@@ -387,6 +397,8 @@ impl App {
                                 delays: std::mem::take(&mut p.delays),
                                 search_history: std::mem::take(&mut p.search_history),
                                 analytics: std::mem::take(&mut p.analytics),
+                                updates: std::mem::take(&mut p.updates),
+                                social: std::mem::take(&mut p.social),
                                 ..Default::default()
                             };
                             self.studio.reset();
@@ -427,17 +439,13 @@ impl App {
                             ui.add_space(2.);
                             label(ui, sub, 13., false, ink_dim());
                             ui.add_space(20.);
-                            if !self.error.is_empty() {
-                                error_text(ui, &self.error);
-                                ui.add_space(8.);
-                            }
                             self.controls_for(ui, i, a, ctx);
                         });
                     });
                 });
         });
     }
-    fn open_section(&mut self, id: usize) {
+    pub(super) fn open_section(&mut self, id: usize) {
         self.view.section = id;
         self.view.entered = self.ctx.input(|i| i.time);
     }

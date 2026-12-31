@@ -139,7 +139,7 @@ impl App {
                 let enabled = p.censor;
                 ui.add_space(8.);
                 if self.uid != 0 {
-                    row(ui, "Заменить в плейлистах", "Найти треки с цензурой и поставить вместо них исходные.", |ui| {
+                    row(ui, "Заменить в плейлистах", "Найти в своих списках треки из каталога FckCensor и заменить их версиями без цензуры.", |ui| {
                         replace = pill(ui, "Найти треки", false);
                     });
                 }
@@ -346,10 +346,19 @@ impl App {
                 }
             }
             14 => {
-                let previous_privacy = p.hide_account;
-                row(ui, "Скрывать никнейм аккаунта", "Не показывать имя и логин Яндекс Музыки в интерфейсе.", |ui| switch(ui, &mut p.hide_account, a));
+                let previous_privacy = (p.hide_account, p.hide_avatar, p.custom_name.clone());
+                heading(ui, "Как я выгляжу в приложении");
+                row(ui, "Отображаемый ник", "Пустое поле вернёт имя аккаунта.", |ui| {
+                    let width = ui.available_width().clamp(125., 220.);
+                    super::super::input(ui, &mut p.custom_name, "Имя аккаунта", vec2(width, 34.), false);
+                    if p.custom_name.chars().count() > 32 {
+                        p.custom_name = p.custom_name.chars().take(32).collect();
+                    }
+                });
+                row(ui, "Скрывать имя аккаунта", if p.custom_name.trim().is_empty() { "Вместо имени будет слово «Аккаунт»." } else { "Сейчас показано имя из поля выше." }, |ui| switch(ui, &mut p.hide_account, a));
+                row(ui, "Скрывать аватар", "Не показывать и не загружать картинку аккаунта.", |ui| switch(ui, &mut p.hide_avatar, a));
                 note(ui, "Чтобы скрыть отдельный плейлист, нажми на него правой кнопкой мыши и выбери «Скрыть». Скрытые плейлисты остаются внизу коллекции; данные в Яндекс Музыке не меняются.");
-                let privacy_changed = previous_privacy != p.hide_account;
+                let privacy_changed = previous_privacy != (p.hide_account, p.hide_avatar, p.custom_name.clone());
                 heading(ui, "Аналитика");
                 let mut analytics_changed = false;
                 if analytics::available() {
@@ -372,6 +381,7 @@ note(ui, "На analytics.aevi.lol отправляются только собы
                 if privacy_changed || analytics_changed || previous_stats != p.track_stats {
                     self.save_prefs();
                 }
+                self.social_settings(ui);
             }
             _ => {
                 ui.horizontal(|ui| {
@@ -392,7 +402,7 @@ note(ui, "На analytics.aevi.lol отправляются только собы
                 ui.add_space(16.);
                 ui.horizontal_wrapped(|ui| {
                     for (title, url) in [
-                        ("aeviww", "https://github.com/aeviww"),
+                        ("aevi", "https://github.com/aeviww"),
                         (
                             "Исходный код",
                             "https://github.com/aeviww/yandex-music-client",
@@ -423,13 +433,21 @@ note(ui, "На analytics.aevi.lol отправляются только собы
                         self.logout()
                     }
                 });
-                row(ui, "Сайт mashiro", "Каталог тем, публикация своих и профиль.", |ui| {
-                    let origin = crate::web_login::site_origin();
-                    if pill(ui, "Войти на сайте", false) {
-                        let _ = webbrowser::open(&format!("{origin}/?login=app"));
-                    }
-                    if pill(ui, "Открыть", false) {
-                        let _ = webbrowser::open(origin);
+                let person = self.site_person();
+                let description = person.map_or_else(
+                    || "Профиль, друзья и каталог тем.".into(),
+                    |person| format!("Привязан профиль @{}", person.handle),
+                );
+                let (action, path) = if person.is_some() {
+                    ("Открыть профиль", "/profile")
+                } else if self.uid > 0 {
+                    ("Связать с сайтом", "/settings?connect=app#devices")
+                } else {
+                    ("Открыть сайт", "/")
+                };
+                row(ui, "Сайт mashiro", &description, |ui| {
+                    if pill(ui, action, false) {
+                        let _ = webbrowser::open(&format!("{}{path}", crate::web_login::site_origin()));
                     }
                 });
                 row(ui, "Сбросить настройки", "Твои темы, закрепления и история останутся.", |ui| {

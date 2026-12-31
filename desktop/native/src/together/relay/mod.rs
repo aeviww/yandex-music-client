@@ -20,6 +20,8 @@ pub const NICK_LIMIT: usize = 32;
 pub struct PeerInfo {
     pub id: u64,
     pub nick: String,
+    #[serde(skip)]
+    pub account: Option<crate::together::account::Person>,
 }
 
 #[derive(Clone, Default, Serialize)]

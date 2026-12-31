@@ -44,7 +44,7 @@ impl App {
         let bottom = if mini || self.page == Page::Lyrics {
             10.
         } else {
-            self.prefs.player_height + 12.
+            self.prefs.design().layout.player.height.map_or(self.prefs.player_height, f32::from) + 12.
         };
         let screen = ctx.screen_rect();
         let title = room_title(room);
@@ -184,24 +184,26 @@ impl App {
             for peer in &room.peers {
                 let filled = self.together.waiting(peer.id);
                 ui.horizontal(|ui| {
-                    let (avatar, _) = ui.allocate_exact_size(Vec2::splat(27.), Sense::hover());
-                    let initial: String = peer
-                        .nick
-                        .chars()
-                        .next()
-                        .into_iter()
-                        .flat_map(char::to_uppercase)
-                        .collect();
-                    ui.painter().circle_filled(avatar.center(), 13.5, surface_hover());
-                    ui.painter().text(
-                        avatar.center(),
-                        Align2::CENTER_CENTER,
-                        initial,
-                        font(12., true),
-                        ink(),
-                    );
+                    let (avatar, _) = ui.allocate_exact_size(Vec2::splat(30.), Sense::hover());
+                    let picture = peer.account.as_ref().and_then(|person| person.avatar.as_deref());
+                    self.paint_avatar(ui, avatar, picture, &peer.nick);
                     ui.vertical(|ui| {
-                        label(ui, &peer.nick, 13., true, ink());
+                        if peer.id != room.host && !filled {
+                            ui.add_space(6.);
+                        }
+                        ui.spacing_mut().item_spacing.y = 2.;
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 5.;
+                            label(ui, &peer.nick, 13., true, ink());
+                            if let Some(person) = &peer.account {
+                                ui.add(Label::new(RichText::new(CHECK).font(font(11., false)).color(accent)))
+                                    .on_hover_text("Аккаунт mashiro. Подпись сайта проверена на этом компьютере.");
+                                let at = format!("@{}", person.handle);
+                                if at != peer.nick {
+                                    label(ui, at, 12., false, ink_dim());
+                                }
+                            }
+                        });
                         if peer.id == room.host {
                             label(ui, "Ведущий", 11., false, accent);
                         } else if filled {
@@ -288,17 +290,53 @@ impl App {
             }
         }
         if !active {
+            let person = self.site_person().cloned();
+            let signed_in = self.uid > 0;
+            let with_account = self.prefs.together.relay && self.prefs.together.account && person.is_some();
+            let mut link = false;
+            if self.prefs.together.relay {
+                match &person {
+                    Some(person) => settings_card(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            let (rect, _) = ui.allocate_exact_size(Vec2::splat(40.), Sense::hover());
+                            self.paint_account_avatar(ui, rect, &person.name);
+                            ui.add_space(4.);
+                            ui.vertical(|ui| {
+                                ui.add_space(2.);
+                                ui.spacing_mut().item_spacing.y = 1.;
+                                label(ui, &person.name, 14., true, ink());
+                                label(ui, if with_account { "Входишь с аккаунтом mashiro" } else { "Входишь без аккаунта, под именем ниже" }, 12.5, false, ink_dim());
+                            });
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                switch(ui, &mut self.prefs.together.account, accent)
+                            });
+                        });
+                    }),
+                    None => row(ui, "Аккаунт mashiro", "Имя и аватар с сайта вместо сид-фразы. Без него всё работает как раньше.", |ui| {
+                        ui.add_enabled_ui(signed_in, |ui| link = pill(ui, "Связать", false));
+                    }),
+                }
+                ui.add_space(8.);
+            }
+            if link {
+                self.ask_social();
+                if let Some(draft) = &mut self.social.draft {
+                    draft.account = true;
+                }
+            }
             let p = &mut self.prefs.together;
             settings_card(ui, |ui| {
-                row(
-                    ui,
-                    "Имя в комнате",
-                    "Так вас увидят остальные участники.",
-                    |ui| {
-                        let width = ui.available_width().clamp(125., 248.);
-                        input(ui, &mut p.nick, "Имя аккаунта", vec2(width, 34.), false);
-                    },
-                );
+                if !with_account {
+                    row(
+                        ui,
+                        "Имя в комнате",
+                        "Так вас увидят остальные участники.",
+                        |ui| {
+                            let width = ui.available_width().clamp(125., 248.);
+                            input(ui, &mut p.nick, "Имя аккаунта", vec2(width, 34.), false);
+                        },
+                    );
+                }
                 row(
                     ui,
                     "Как подключаемся",

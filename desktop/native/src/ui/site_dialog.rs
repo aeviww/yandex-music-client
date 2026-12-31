@@ -82,22 +82,26 @@ pub(crate) fn show_for_site(
     }
 }
 
-pub(crate) fn login(app: &App, ctx: &Context, origin: &str, code: &str, left: u64) -> Choice {
+pub(crate) fn login(app: &App, ctx: &Context, origin: &str, code: &str, left: u64, link: bool) -> Choice {
     let site = host(origin);
     show_for_site(
         app,
         ctx,
         "web-login",
         site,
-        Some("Подтвердить вход"),
+        Some(if link { "Связать" } else { "Подтвердить вход" }),
         |ui| {
-            label(ui, "Войти на сайт?", 20., true, ink());
+            label(ui, if link { "Связать приложение и сайт?" } else { "Войти на сайт?" }, 20., true, ink());
             ui.add_space(8.);
+            let profile = (!link && origin == crate::web_login::site_origin()).then(|| app.site_person()).flatten();
             ui.horizontal(|ui| {
                 label(ui, USER, 16., false, ink_dim());
                 label(
                     ui,
-                    format!("Яндекс · {}", app.account_display_name()),
+                    profile.map_or_else(
+                        || format!("Яндекс · {}", app.account_display_name()),
+                        |person| format!("Профиль на сайте · @{}", person.handle),
+                    ),
                     13.5,
                     false,
                     ink_dim(),
@@ -126,7 +130,11 @@ pub(crate) fn login(app: &App, ctx: &Context, origin: &str, code: &str, left: u6
                 );
             }
             ui.add_space(14.);
-            paragraph(ui, "Сверь код с тем, что показывает браузер. Если ты не запрашивал вход или код отличается, нажми «Отмена».", 14.);
+            paragraph(ui, if link {
+                "Сверь код в браузере. При входе через mashiro будет открываться профиль, который сейчас открыт на сайте."
+            } else {
+                "Сверь код с тем, что показывает браузер. Если ты не запрашивал вход или код отличается, нажми «Отмена»."
+            }, 14.);
             ui.add_space(10.);
             paragraph(ui, &format!("Чтобы проверить аккаунт, mashiro передаст токен Яндекса на {site}. Сервер его не сохраняет."), 12.5);
             ui.add_space(6.);

@@ -31,6 +31,7 @@ mod queues;
 mod settings;
 mod shell;
 mod shelves;
+mod social;
 mod stats;
 mod theme;
 mod toasts;
@@ -302,6 +303,10 @@ impl eframe::App for App {
         if self.native_window && !waiting {
             self.update_dialog(ctx);
         }
+        self.tick_social(ctx);
+        let free = !waiting && self.web_login.is_none() && !self.updates.show
+            && self.prefs.updates.automatic.is_some();
+        self.social_ui(ctx, free);
         self.web_login_ui(ctx);
         if self.web_login.is_none() { self.theme_install_ui(ctx); }
         self.toasts(ctx);
@@ -309,7 +314,10 @@ impl eframe::App for App {
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
         self.capture_playback_session();
         self.leave_together();
-        self.save_prefs()
+        if let Err(error) = self.try_save_prefs() {
+            eprintln!("Не удалось сохранить настройки: {error}");
+        }
+        crate::disk::flush();
     }
 }
 
@@ -351,11 +359,47 @@ fn resize_window(ctx: &Context) {
 
 impl App {
     pub(crate) fn account_display_name(&self) -> &str {
-        if self.prefs.hide_account && self.uid > 0 {
+        let custom = self.prefs.custom_name.trim();
+        if self.uid == 0 {
+            &self.name
+        } else if !custom.is_empty() {
+            custom
+        } else if self.prefs.hide_account {
             "Аккаунт"
         } else {
-            &self.name
+            self.site_person().map_or(&self.name, |person| &person.name)
         }
+    }
+
+    fn paint_account_avatar(&mut self, ui: &Ui, rect: Rect, name: &str) {
+        let picture = if !self.prefs.hide_avatar && self.uid > 0 {
+            let music = self.avatar.clone();
+            let site = self.site_person().and_then(|person| person.avatar_url.clone());
+            music.as_deref().and_then(|url| self.art(url)).or_else(|| {
+                site.as_deref().filter(|url| Some(*url) != music.as_deref()).and_then(|url| self.art(url))
+            })
+        } else {
+            None
+        };
+        self.paint_avatar_texture(ui, rect, picture, name);
+    }
+
+    fn paint_avatar(&mut self, ui: &Ui, rect: Rect, url: Option<&str>, name: &str) {
+        let picture = url.and_then(|url| self.art(url));
+        self.paint_avatar_texture(ui, rect, picture, name);
+    }
+
+    fn paint_avatar_texture(&self, ui: &Ui, rect: Rect, picture: Option<TextureId>, name: &str) {
+        let size = rect.width();
+        if let Some(id) = picture {
+            Image::new((id, rect.size())).corner_radius(size / 2.).paint_at(ui, rect);
+            return;
+        }
+        let a = self.accent();
+        ui.painter().circle_filled(rect.center(), size / 2., blend(surface(), a, 0.22));
+        let letter: String = name.trim_start_matches('@').chars().next().into_iter().flat_map(char::to_uppercase).collect();
+        let (text, face) = if letter.is_empty() { (USER.to_owned(), font(size * 0.55, false)) } else { (letter, font(size * 0.46, true)) };
+        ui.painter().text(rect.center(), Align2::CENTER_CENTER, text, face, blend(ink(), a, 0.55));
     }
 
     fn analytics_ui(&mut self, ctx: &Context) {

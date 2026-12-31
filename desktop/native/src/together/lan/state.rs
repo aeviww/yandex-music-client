@@ -27,6 +27,9 @@ impl Default for Mode {
 pub struct PeerInfo {
     pub id: u64,
     pub nick: String,
+    /// Only a relay room can prove who somebody is.
+    #[serde(skip)]
+    pub account: Option<crate::together::account::Person>,
 }
 
 #[derive(Clone, Serialize)]

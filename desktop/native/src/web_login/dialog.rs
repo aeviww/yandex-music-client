@@ -1,4 +1,4 @@
-use super::{approval::approve, Stage};
+use super::{approval::{approve, connect}, site_origin, Stage};
 use crate::ui::site_dialog::{self, Choice};
 use crate::App;
 use eframe::egui::Context;
@@ -11,6 +11,7 @@ fn outcome(status: Option<u16>) -> Stage {
         Some(401) => {
             Stage::Failed("Яндекс не подтвердил аккаунт. Войди в mashiro заново и повтори.")
         }
+        Some(409) => Stage::Failed("Открой нужный профиль на сайте и заново свяжи его с приложением."),
         Some(429) => Stage::Failed("Слишком много попыток. Подожди минуту и повтори."),
         Some(_) => Stage::Failed("Сайт не смог подтвердить вход. Повтори попытку позже."),
         None => Stage::Failed("Сайт не отвечает. Проверь подключение к интернету и повтори."),
@@ -22,9 +23,13 @@ impl App {
         let Some(request) = &self.web_login else {
             return;
         };
-        let (origin, stage) = (request.origin, request.stage);
+        let (origin, stage, link) = (request.origin, request.stage, request.link);
         let left = request.expires.saturating_duration_since(Instant::now());
         if stage == Stage::Confirm {
+            if link && origin != site_origin() {
+                self.web_login.as_mut().unwrap().stage = Stage::Failed("Открой привязку через кнопку в приложении, чтобы перейти на его сайт.");
+                return;
+            }
             if request
                 .result
                 .as_ref()
@@ -54,19 +59,19 @@ impl App {
                 Some("Войти"),
             ),
             Stage::Confirm => {
-                site_dialog::login(self, ctx, origin, &request.ticket[..6], left.as_secs() + 1)
+                site_dialog::login(self, ctx, origin, &request.ticket[..6], left.as_secs() + 1, link)
             }
-            Stage::Sending => site_dialog::waiting(self, ctx, origin, "Подтверждаем вход…"),
+            Stage::Sending => site_dialog::waiting(self, ctx, origin, if link { "Привязываем приложение…" } else { "Подтверждаем вход…" }),
             Stage::Done => site_dialog::message(
                 self,
                 ctx,
                 origin,
-                "Вход выполнен",
-                "Вернись в браузер, страница уже обновилась.",
+                if link { "Приложение привязано" } else { "Вход выполнен" },
+                if link { "Управлять привязкой можно в настройках сайта или приложения." } else { "Вернись в браузер, страница уже обновилась." },
                 None,
             ),
             Stage::Failed(text) => {
-                site_dialog::message(self, ctx, origin, "Не удалось войти на сайт", text, None)
+                site_dialog::message(self, ctx, origin, if link { "Не удалось привязать приложение" } else { "Не удалось войти на сайт" }, text, None)
             }
         };
         match choice {
@@ -79,17 +84,28 @@ impl App {
     }
 
     fn approve_web_login(&mut self) {
-        let Some(request) = &mut self.web_login else {
+        if self.web_login.as_ref().is_some_and(|request| request.link) {
+            self.approve_site_link();
+            return;
+        }
+        let Some(request) = &self.web_login else {
             return;
         };
-        request.stage = Stage::Sending;
         let (origin, ticket) = (request.origin, request.ticket.clone());
+        let app_token = if origin == site_origin() { self.site_token() } else { None };
+        let missing_link = origin == site_origin() && self.site_person().is_some() && app_token.is_none();
+        let request = self.web_login.as_mut().unwrap();
+        if missing_link {
+            request.stage = outcome(Some(409));
+            return;
+        }
+        request.stage = Stage::Sending;
         let result = request.result.take();
         let api = self.api.clone();
         let sent = ticket.clone();
         self.task(
             async move {
-                let status = approve(api.auth(), origin, sent).await;
+                let status = approve(api.auth(), origin, sent, app_token).await;
                 if let Some(result) = result {
                     let answer = match status {
                         Ok(204) => 204,
@@ -108,12 +124,35 @@ impl App {
             },
         );
     }
+
+    fn approve_site_link(&mut self) {
+        let Some((account, previous)) = self.begin_site_link() else { return };
+        let request = self.web_login.as_mut().unwrap();
+        request.stage = Stage::Sending;
+        let (origin, ticket) = (request.origin, request.ticket.clone());
+        let sent = ticket.clone();
+        let api = self.api.clone();
+        self.task(
+            async move { connect(api.auth(), origin, sent, previous).await.map_err(|_| String::new()) },
+            move |app, result| {
+                let (status, reply) = result.map_or((None, None), |(status, reply)| (Some(status), reply));
+                app.end_site_link(account, reply);
+                if let Some(request) = app.web_login.as_mut().filter(|r| r.ticket == ticket) {
+                    request.stage = if status == Some(410) {
+                        Stage::Failed("Код больше не действует. Начни привязку на сайте заново.")
+                    } else {
+                        outcome(status)
+                    };
+                }
+            },
+        );
+    }
 }
 
 #[test]
 fn every_answer_tells_what_to_do_next() {
     assert_eq!(outcome(Some(204)), Stage::Done);
-    let texts = [Some(410), Some(401), Some(429), Some(500), None].map(|s| match outcome(s) {
+    let texts = [Some(410), Some(401), Some(409), Some(429), Some(500), None].map(|s| match outcome(s) {
         Stage::Failed(text) => text,
         other => panic!("{other:?}"),
     });

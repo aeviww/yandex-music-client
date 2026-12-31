@@ -19,6 +19,7 @@ mod audio;
 mod ducking;
 mod analytics;
 mod catalog_cache;
+mod choices;
 mod discord;
 mod disk;
 #[cfg(windows)]
@@ -30,6 +31,7 @@ mod lyrics;
 mod media;
 mod music;
 mod slopless;
+mod social;
 mod navigation;
 mod network;
 mod oauth;
@@ -242,6 +244,7 @@ struct App {
     api: Arc<Yandex>,
     uid: i64,
     name: String,
+    avatar: Option<String>,
     login: bool,
     manual: bool,
     token: String,
@@ -267,6 +270,8 @@ struct App {
     player: Player,
     studio: ui::studio::Studio,
     prefs: Prefs,
+    choices: std::cell::RefCell<choices::Choices>,
+    social: social::Social,
     images: HashMap<String, Option<TextureHandle>>,
     limit: Arc<tokio::sync::Semaphore>,
     logo: TextureHandle,
@@ -280,7 +285,7 @@ fn pixels(img: image::DynamicImage) -> ColorImage {
 }
 #[tokio::main(worker_threads = 3)]
 async fn main() -> eframe::Result {
-    if theme_link::forward().await || web_login::link::forward().await {
+    if theme_link::forward().await || web_login::link::forward().await || social::forward().await {
         return Ok(());
     }
     #[cfg(any(windows, target_os = "linux"))]
