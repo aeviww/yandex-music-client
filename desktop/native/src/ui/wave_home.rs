@@ -136,7 +136,9 @@ impl App {
 
     fn wave_panel(&mut self, ui: &mut Ui, height: f32, home: bool, artwork: Option<&str>) {
         let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
+        let fx = self.prefs.design().effects.active(self.prefs.motion);
         self.backdrop_with_artwork(ui, r, artwork);
+        fx.hero(ui, r);
         let name = if home {
             "Моя волна"
         } else {

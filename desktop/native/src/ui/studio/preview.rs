@@ -52,7 +52,7 @@ impl App {
                             let mut cards = super::look::builtin_cards(light);
                             cards.extend(super::look::builtin_cards(!light));
                             if let Some(key) =
-                                super::look::theme_grid(ui, &cards, &self.prefs.theme)
+                                super::look::theme_grid(ui, &cards, &self.prefs.theme, false)
                             {
                                 self.prefs.select_theme(key);
                                 self.save_prefs();

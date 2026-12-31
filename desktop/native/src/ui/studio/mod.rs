@@ -2,13 +2,14 @@ use super::*;
 mod actions;
 mod arrange;
 mod design;
-mod files;
+pub(super) mod effects;
+pub(super) mod files;
 pub(super) mod library;
 mod look;
 pub(super) mod layout;
 mod widgets;
 pub(crate) use layout::VolumeDisplay;
-mod media;
+pub(super) mod media;
 mod paint;
 mod preview;
 mod rail;
@@ -73,6 +74,7 @@ impl Studio {
                 p.motion,
             );
         }
+        p.design().effects.active(p.motion).paint(ui, ui.max_rect(), false);
     }
     pub(super) fn button(&mut self, ctx: &Context, p: &Prefs) -> Option<TextureId> {
         self.clips
@@ -87,6 +89,7 @@ impl Studio {
         spectrum: &'a [f32; 32],
     ) -> Rail<'a> {
         Rail {
+            effects: p.design().effects.active(p.motion),
             style: rail::RailStyle::from(p.design()),
             spectrum,
             marker: self

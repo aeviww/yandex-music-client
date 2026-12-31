@@ -14,6 +14,8 @@ pub(crate) struct OwnTheme {
     pub description: String,
     /// Catalog id for themes installed from the website.
     pub source: String,
+    /// Colours and pictures at the moment of installation: unchanged, the theme is not the user's.
+    pub published: String,
     pub palette: ThemePalette,
     /// Panel shades follow the background and text.
     pub auto_shades: bool,
@@ -45,7 +47,25 @@ impl LocalStyle {
     }
 }
 
+/// What makes a theme recognizable: the server compares the same things.
+fn looks(palette: &ThemePalette, accent: [u8; 3], style: &LocalStyle) -> String {
+    use sha2::{Digest, Sha256};
+    let pictures = [&style.wallpaper, &style.play, &style.knob, &style.logo, &style.search, &style.volume];
+    let data = serde_json::to_vec(&(palette, accent, pictures)).unwrap_or_default();
+    hex::encode(Sha256::digest(data))
+}
+
 impl Prefs {
+    /// Name of the published theme that the current look repeats.
+    pub(crate) fn repeats(&self) -> Option<&str> {
+        let palette = self.palette();
+        if let Some(theme) = theme::THEMES.iter().find(|t| t.palette == palette && t.accent == self.accent) {
+            return Some(theme.title);
+        }
+        let own = self.own_theme()?;
+        (!own.published.is_empty() && own.published == looks(&palette, self.accent, &self.local_style)).then_some(own.name.as_str())
+    }
+
     pub(crate) fn own_theme(&self) -> Option<&OwnTheme> {
         let id = self.theme.strip_prefix(OWN)?.parse::<u32>().ok()?;
         self.my_themes.iter().find(|theme| theme.id == id)
@@ -114,6 +134,9 @@ impl Prefs {
             })
             .find(|name| !taken(name))
             .unwrap_or(name.clone());
+        if !theme.source.is_empty() {
+            theme.published = looks(&theme.palette, theme.accent, &theme.style);
+        }
         let key = theme.key();
         self.my_themes.push(theme);
         self.select_theme(&key);

@@ -154,6 +154,7 @@ pub enum TimelineSpan {
 }
 
 options!(Player {
+    height: Option<u8> = None,
     panel: Panel = Panel::default(),
     cover: u8 = 48,
     cover_width: u8 = 48,
@@ -239,6 +240,7 @@ impl LayoutSpec {
             && (120..=900).contains(&h.width)
             && (28..=60).contains(&h.height)
             && h.placeholder.chars().count() <= 96
+            && p.height.is_none_or(|h| (60..=140).contains(&h))
             && (28..=88).contains(&p.cover)
             && (28..=128).contains(&p.cover_width)
             && (20..=100).contains(&p.timeline_width)
@@ -263,6 +265,34 @@ impl Motion {
     }
 }
 
+impl Player {
+    // Limit artwork only for rendering. Increasing the height restores the chosen dimensions.
+    pub fn fitted(&self) -> Self {
+        let mut player = self.clone();
+        if let Some(height) = self.height {
+            let limit = height.saturating_sub(24).max(28);
+            if player.cover > limit {
+                player.cover_width = (u16::from(player.cover_width) * u16::from(limit)
+                    / u16::from(player.cover)) as u8;
+                player.cover = limit;
+            }
+        }
+        player
+    }
+
+    pub fn strip_height(&self, row: f32, legacy: f32) -> f32 {
+        let inner = match self.height {
+            Some(h) => f32::from(h).max(row + 24.),
+            None => legacy.max(row + 36.),
+        };
+        inner + 2. * f32::from(self.panel.inset)
+    }
+
+    pub fn play_size(&self) -> f32 {
+        if self.height.is_some_and(|h| h <= 68) { 30. } else { 38. }
+    }
+}
+
 impl Volume {
     pub fn mode(&self) -> VolumeDisplay {
         self.display.unwrap_or(if self.percent {
@@ -283,4 +313,18 @@ impl Volume {
             VolumeDisplay::Both => rail + 60.,
         }
     }
+}
+
+#[test]
+fn compact_strip_reserves_room_for_controls_and_keeps_original_art_size() {
+    let mut player = Player::default();
+    assert_eq!(player.strip_height(48., 78.), 84.);
+    player.height = Some(60);
+    let compact = player.fitted();
+    assert_eq!((compact.cover, compact.cover_width), (36, 36));
+    assert_eq!(compact.strip_height(36., 78.), 60.);
+    assert!(compact.play_size() <= 36.);
+    assert_eq!(compact.strip_height(48., 78.), 72.);
+    player.height = Some(78);
+    assert_eq!(player.fitted().cover, 48);
 }

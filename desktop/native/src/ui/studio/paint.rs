@@ -1,4 +1,5 @@
 use super::{layout::*, *};
+
 impl Panel {
     pub fn face(&self, a: &Item) -> FontId {
         let size = if a.size == 0 { self.size } else { a.size } as f32;
@@ -133,6 +134,7 @@ impl Studio {
             panel.radius,
             fill.gamma_multiply(panel.opacity as f32 / 100.),
         );
+        p.design().effects.active(p.motion).paint(ui, r.shrink(3.), true);
         r
     }
 }

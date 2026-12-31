@@ -130,11 +130,12 @@ pub(super) fn show(
     let volume_marker = state.asset(ui.ctx(), p, "volume");
     let marker = state.asset(ui.ctx(), p, "progress");
     let design = p.design();
-    let player = design.layout.player.clone();
+    let player = design.layout.player.fitted();
     let bg = design.player;
     let show_play_icon = design.show_play_icon;
     let cover_radius = design.corners.covers;
     let seek = Rail {
+        effects: design.effects.active(p.motion),
         style: design.into(),
         spectrum,
         marker,
@@ -144,18 +145,18 @@ pub(super) fn show(
         .iter()
         .find(|item| item.key == "title")
         .map_or(0., |item| player.panel.face(item).size);
-    let mut row_height = (title_size * 2.7).max(40.);
+    let mut row_height = (title_size * 2.7).max(player.play_size() + 2.);
     if rows.iter().any(|item| item.key == "cover") {
         row_height = row_height.max(f32::from(player.cover));
     }
 
     let w = ui.available_width();
-    let height = (row_height + 36.).max(p.player_height) + 2. * f32::from(player.panel.inset);
+    let height = player.strip_height(row_height, p.player_height);
     let (bounds, _) = ui.allocate_exact_size(vec2(w, height), Sense::hover());
     let mut strip = ui.new_child(UiBuilder::new().id_salt("sample-strip").max_rect(bounds));
     strip.set_clip_rect(bounds.intersect(ui.clip_rect()));
     let bounds = state.backdrop(&strip, p, &player.panel, bg);
-    let r = bounds.shrink2(vec2(20., 6.));
+    let r = bounds.shrink2(vec2(20., if player.height.is_some() { 2. } else { 6. }));
     let layout = super::super::player_bar::strip_layout(&player, rows, r, row_height);
     let paint = strip.painter().clone();
     let dim = player.panel.ink();
@@ -209,7 +210,11 @@ pub(super) fn show(
             }
             "title" => {
                 let face = player.panel.face(item);
-                let mut top = rect.center().y - face.size;
+                let artist_size = (face.size - 1.).max(10.);
+                let (title_height, artist_height) = slot.fonts(|fonts| {
+                    (fonts.row_height(&face), fonts.row_height(&FontId::new(artist_size, face.family.clone())))
+                });
+                let mut top = rect.center().y - (title_height + artist_height + 1.) / 2.;
                 let paint = paint.with_clip_rect(rect.intersect(strip.clip_rect()));
                 for (line, size, color) in [
                     (
@@ -217,7 +222,7 @@ pub(super) fn show(
                         face.size,
                         player.panel.text.map(rgb).unwrap_or_else(ink),
                     ),
-                    (sample.artists.as_str(), (face.size - 1.).max(10.), dim),
+                    (sample.artists.as_str(), artist_size, dim),
                 ] {
                     let mut job = egui::text::LayoutJob::simple_singleline(
                         line.to_owned(),
@@ -227,11 +232,11 @@ pub(super) fn show(
                     job.wrap.max_width = rect.width();
                     job.wrap.max_rows = 1;
                     paint.galley(pos2(rect.left(), top), paint.layout_job(job), color);
-                    top += face.size + 1.;
+                    top += title_height + 1.;
                 }
             }
             "play" => {
-                let button_rect = Rect::from_center_size(rect.center(), Vec2::splat(38.));
+                let button_rect = Rect::from_center_size(rect.center(), Vec2::splat(player.play_size()));
                 let glyph = if sample.playing {
                     PAUSE_FILL
                 } else {

@@ -165,13 +165,13 @@ impl App {
                 .iter()
                 .map(|(k, n, p, a)| (k.as_str(), n.as_str(), *p, *a))
                 .collect::<Vec<_>>();
-            if let Some(key) = theme_grid(ui, &cards, &self.prefs.theme) {
+            if let Some(key) = theme_grid(ui, &cards, &self.prefs.theme, false) {
                 self.prefs.select_theme(key);
             }
         }
         for (title, light) in [("Тёмные", false), ("Светлые", true)] {
             section(ui, title, |_| {});
-            if let Some(key) = theme_grid(ui, &builtin_cards(light), &self.prefs.theme) {
+            if let Some(key) = theme_grid(ui, &builtin_cards(light), &self.prefs.theme, false) {
                 self.prefs.select_theme(key);
             }
         }
@@ -217,10 +217,11 @@ impl App {
         }
         if publish {
             self.prefs.store_theme();
-            if let Err(error) =
-                webbrowser::open(&crate::ui::theme_catalog::publish_url(&self.prefs))
-            {
-                self.studio.message = format!("Не удалось открыть браузер: {error}");
+            match crate::ui::theme_catalog::publish_url(&self.prefs) {
+                Ok(url) => if let Err(error) = webbrowser::open(&url) {
+                    self.studio.message = format!("Не удалось открыть браузер: {error}");
+                },
+                Err(error) => self.studio.message = error,
             }
         }
     }
@@ -352,22 +353,33 @@ pub(in crate::ui) fn theme_grid<'a>(
     ui: &mut Ui,
     options: &[(&'a str, &str, ThemePalette, [u8; 3])],
     current: &str,
+    catalog: bool,
 ) -> Option<&'a str> {
     let mut clicked = None;
-    let (n, width) = columns(ui.available_width(), 128., 6);
+    let (n, width) = if catalog {
+        columns(ui.available_width(), 212., 4)
+    } else {
+        columns(ui.available_width(), 128., 6)
+    };
+    let height = if catalog { (width - 14.) * 2. / 3. + 40. } else { 108. };
     ui.spacing_mut().item_spacing.y = GAP;
     for chunk in options.chunks(n) {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = GAP;
             for &(key, title, palette, tint) in chunk {
                 let selected = current == key;
-                let (rect, response) = option_card(ui, vec2(width, 108.), selected, title);
+                let (rect, response) = option_card(ui, vec2(width, height), selected, title);
                 if !ui.is_rect_visible(rect) {
                     continue;
                 }
                 let r = Rect::from_min_max(rect.min + vec2(7., 7.), rect.max - vec2(7., 33.));
                 let paint = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
-                swatch(&paint, r, palette, tint);
+                let preview = catalog.then(|| theme_catalog::preview_texture(ui.ctx(), key)).flatten();
+                if let Some(texture) = preview {
+                    Image::new((texture, r.size())).corner_radius(8).paint_at(ui, r);
+                } else {
+                    swatch(&paint, r, palette, tint);
+                }
                 let mut text = egui::text::LayoutJob::simple_singleline(
                     title.to_owned(),
                     font(12.5, selected),
@@ -928,8 +940,15 @@ fn player_tab(ui: &mut Ui, p: &mut Prefs) {
         }
     });
     floating(ui, &mut player.panel);
-    row(ui, "Высота", "", |ui| {
-        amount(ui, &mut p.player_height, 74.0..=110., "")
+    row(ui, "Высота", "60 px — компактный плеер. Отступы снаружи задаются отдельно.", |ui| {
+        let mut height = player.height.unwrap_or_else(|| {
+            (p.player_height as u8).max(player.cover + 36).clamp(60, 140)
+        });
+        let previous = height;
+        amount(ui, &mut height, 60..=140, " px");
+        if height != previous {
+            player.height = Some(height);
+        }
     });
     row(
         ui,
@@ -979,10 +998,44 @@ fn reset_layout(ui: &mut Ui, p: &mut Prefs, title: &str, apply: impl FnOnce(Desi
 }
 
 fn images_tab(ui: &mut Ui, p: &mut Prefs, state: &mut Studio, action: &mut Option<Action>) {
-    note(
-        ui,
-        "PNG, JPG, WebP или GIF до 8 МБ. Для значков лучше квадратные картинки с прозрачным фоном.",
-    );
+    use effects::Scene;
+    let a = accent();
+    let fx = &mut p.local_style.design.effects;
+    section(ui, "Эффекты", |_| {});
+    ui.horizontal_wrapped(|ui| {
+        for (scene, title) in [(Scene::None, "Нет"), (Scene::Snow, "Снег"), (Scene::Orbit, "Космокот"),
+            (Scene::Petals, "Лепестки"), (Scene::Fireflies, "Светлячки"), (Scene::Rain, "Дождь")] {
+            if pill(ui, title, fx.scene == scene) { fx.scene = scene; }
+        }
+    });
+    if fx.scene != Scene::None {
+        ui.add_space(10.);
+        let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 132.), Sense::hover());
+        ui.painter().rect_filled(r, 12., surface());
+        if let Some(clip) = &mut state.clips.background {
+            clip.background(ui, r, p.local_style.design.wallpaper_opacity, p.motion);
+        }
+        let live = fx.active(p.motion);
+        live.paint(ui, r, false);
+        live.hero(ui, r);
+        let rail = r.shrink(24.);
+        let at = pos2(rail.center().x, rail.bottom());
+        ui.painter().line_segment([pos2(rail.left(),at.y),pos2(rail.right(),at.y)], Stroke::new(3.0_f32,track()));
+        ui.painter().line_segment([pos2(rail.left(),at.y),at], Stroke::new(3.0_f32,a));
+        live.marker(ui,rail,at,22.,a);
+        row(ui, "Анимация", if p.motion { "" } else { "Отключена в общих настройках" },
+            |ui| switch(ui, &mut fx.animate, a));
+        if fx.animate {
+            row(ui, "Скорость", "", |ui| amount(ui, &mut fx.speed, 10..=200, "%"));
+        }
+        row(ui, "Плотность", "", |ui| amount(ui, &mut fx.density, 0..=100, "%"));
+        row(ui, "Видимость частиц", "", |ui| amount(ui, &mut fx.opacity, 0..=100, "%"));
+        row(ui, "Эффекты на панелях", "Меню, поиск и плеер", |ui| switch(ui, &mut fx.panels, a));
+        row(ui, "Фигурный бегунок", "Своя картинка бегунка имеет приоритет", |ui| switch(ui, &mut fx.marker, a));
+        row(ui, "Украшения в «Моей волне»", "Гирлянда или космокот поверх волны", |ui| switch(ui, &mut fx.hero, a));
+    }
+    section(ui, "Картинки", |_| {});
+    note(ui, "PNG, JPG, WebP или GIF до 8 МБ. При экспорте картинки сохраняются внутри файла темы.");
     ui.add_space(10.);
     let busy = state.busy;
     ui.add_enabled_ui(!busy, |ui| {

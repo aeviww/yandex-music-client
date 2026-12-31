@@ -265,9 +265,9 @@ fn register_family(
             .get(&FontFamily::Name(base.into()))
             .cloned()
             .unwrap_or_else(|| fonts.families[&FontFamily::Proportional].clone());
-        let family = std::iter::once("ph".to_string())
+        let family = ["ph".to_string(), "social-icons".to_string()].into_iter()
             .chain(names)
-            .chain(fallback.into_iter().filter(|name| name != "ph"))
+            .chain(fallback.into_iter().filter(|name| name != "ph" && name != "social-icons"))
             .collect();
         fonts.families.insert(FontFamily::Name(name.into()), family);
     }
@@ -281,6 +281,7 @@ pub(super) fn install_fonts(ctx: &Context, choice: usize, app_custom: &str, lyri
         ("heavy", include_bytes!("../../fonts/latin600.ttf")),
         ("ru-bold", include_bytes!("../../fonts/cyrillic600.ttf")),
         ("ph", include_bytes!("../../fonts/icons.ttf")),
+        ("social-icons", include_bytes!("../../fonts/social-icons.ttf")),
     ] {
         f.font_data
             .insert(name.into(), Arc::new(FontData::from_static(data)));
@@ -473,6 +474,65 @@ pub(super) fn outline_button(ui: &mut Ui, title: &str, width: f32) -> bool {
     );
     response.clicked()
 }
+/// Icon-only neighbour of `outline_button`: the same height, border and corners.
+pub(super) fn tool_button(ui: &mut Ui, glyph: &str, tip: &str, color: Color32) -> bool {
+    let (r, response) = ui.allocate_exact_size(Vec2::splat(33.), Sense::click());
+    let t = ui.ctx().animate_bool_with_time(
+        response.id.with("hover"),
+        response.hovered(),
+        ui.style().animation_time,
+    );
+    let radius = studio::corners().buttons;
+    ui.painter().rect(
+        r,
+        radius,
+        blend(Color32::TRANSPARENT, divider(), t),
+        Stroke::new(1.0_f32, if response.has_focus() { accent() } else { divider() }),
+        StrokeKind::Inside,
+    );
+    ui.painter().text(
+        r.center(),
+        Align2::CENTER_CENTER,
+        glyph,
+        font(16., false),
+        if color == ink_dim() { blend(color, ink(), t) } else { color },
+    );
+    response.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, tip));
+    response.on_hover_text(tip).on_hover_cursor(CursorIcon::PointingHand).clicked()
+}
+/// The same button opening a menu.
+pub(super) fn tool_menu(ui: &mut Ui, glyph: &str, tip: &str, width: f32, contents: impl FnOnce(&mut Ui)) {
+    ui.scope(|ui| {
+        ui.spacing_mut().button_padding = Vec2::ZERO;
+        let widgets = &mut ui.visuals_mut().widgets;
+        for widget in [
+            &mut widgets.inactive,
+            &mut widgets.hovered,
+            &mut widgets.active,
+            &mut widgets.open,
+        ] {
+            widget.expansion = 0.;
+            widget.bg_stroke = Stroke::new(1.0_f32, divider());
+            widget.weak_bg_fill = divider();
+        }
+        widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
+        egui::menu::menu_custom_button(
+            ui,
+            Button::new(RichText::new(glyph).font(font(16., false)).color(ink_dim()))
+                .corner_radius(studio::corners().buttons)
+                .min_size(Vec2::splat(33.)),
+            |ui| {
+                ui.set_width(width);
+                ui.spacing_mut().item_spacing.y = 1.;
+                ui.spacing_mut().button_padding = vec2(9., 5.);
+                ui.spacing_mut().interact_size.y = 27.;
+                contents(ui);
+            },
+        )
+        .response
+        .on_hover_text(tip);
+    });
+}
 pub(super) fn btn(
     ui: &mut Ui,
     s: &str,
@@ -567,7 +627,7 @@ pub(super) fn error_text(ui: &mut Ui, text: &str) {
 pub(super) fn note(ui: &mut Ui, text: &str) {
     ui.add(Label::new(RichText::new(text).font(font(12.5, false)).color(ink_dim())).wrap());
 }
-fn shadow() -> egui::Shadow {
+pub(super) fn shadow() -> egui::Shadow {
     egui::Shadow {
         offset: [0, 10],
         blur: 36,

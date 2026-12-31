@@ -38,6 +38,7 @@ impl Default for Corners {
 #[derive(Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Design {
+    pub effects: super::effects::Effects,
     pub layout: super::layout::LayoutSpec,
     pub round: bool,
     pub corners: Corners,
@@ -57,6 +58,7 @@ pub struct Design {
 impl Default for Design {
     fn default() -> Self {
         Self {
+            effects: Default::default(),
             layout: Default::default(),
             round: true,
             corners: Default::default(),
@@ -78,7 +80,7 @@ impl Default for Design {
 impl Design {
     pub fn validate(&self) -> Result<(), String> {
         let c = self.corners;
-        if !self.layout.valid()
+        if !self.layout.valid() || !self.effects.valid()
             || [
                 c.buttons, c.cards, c.covers, c.fields, c.windows, c.play, c.rows,
             ]

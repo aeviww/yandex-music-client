@@ -3,9 +3,9 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
-#[derive(Default, Serialize, Deserialize)]
+#[derive(Default, Serialize, Deserialize, Clone)]
 #[serde(default, deny_unknown_fields)]
-struct Images {
+pub(in crate::ui) struct Images {
     logo: Option<String>,
     search: Option<String>,
     volume: Option<String>,
@@ -36,6 +36,20 @@ fn unpack(value: Option<String>, wallpaper: bool) -> Result<String, String> {
         .map_err(|_| "Изображение в файле темы повреждено")?;
     media::decode(&bytes, wallpaper)?;
     media::store(&bytes)
+}
+
+impl Images {
+    pub(in crate::ui) fn unpack(self) -> Result<LocalStyle, String> {
+        Ok(LocalStyle {
+            wallpaper: unpack(self.wallpaper, true)?,
+            play: unpack(self.play, false)?,
+            knob: unpack(self.knob, false)?,
+            logo: unpack(self.logo, false)?,
+            search: unpack(self.search, false)?,
+            volume: unpack(self.volume, false)?,
+            ..Default::default()
+        })
+    }
 }
 
 pub fn import(path: &Path) -> Result<OwnTheme, String> {
@@ -74,12 +88,7 @@ pub fn import(path: &Path) -> Result<OwnTheme, String> {
         accent: doc.accent.unwrap_or(DEFAULT_THEME.accent),
         style: LocalStyle {
             design,
-            wallpaper: unpack(doc.images.wallpaper, true)?,
-            play: unpack(doc.images.play, false)?,
-            knob: unpack(doc.images.knob, false)?,
-            logo: unpack(doc.images.logo, false)?,
-            search: unpack(doc.images.search, false)?,
-            volume: unpack(doc.images.volume, false)?,
+            ..doc.images.unpack()?
         },
         ..Default::default()
     })
@@ -92,7 +101,7 @@ fn pack(key: &str) -> Result<Option<String>, String> {
     Ok(Some(STANDARD.encode(media::bytes(key)?)))
 }
 
-pub fn export(path: &Path, prefs: &Prefs) -> Result<(), String> {
+fn document(prefs: &Prefs) -> Result<Document, String> {
     let local = &prefs.local_style;
     let doc = Document {
         name: prefs.theme_title().into(),
@@ -112,6 +121,18 @@ pub fn export(path: &Path, prefs: &Prefs) -> Result<(), String> {
             knob: pack(&local.knob)?,
         },
     };
+    Ok(doc)
+}
+
+pub(in crate::ui) fn draft(prefs: &Prefs) -> Result<Vec<u8>, String> {
+    let mut doc = document(prefs)?;
+    doc.name = doc.name.chars().take(24).collect();
+    doc.description = doc.description.chars().take(120).collect();
+    serde_json::to_vec(&doc).map_err(|e| e.to_string())
+}
+
+pub fn export(path: &Path, prefs: &Prefs) -> Result<(), String> {
+    let doc = document(prefs)?;
     let mut file = tempfile::NamedTempFile::new_in(path.parent().ok_or("Выберите папку")?)
         .map_err(|e| e.to_string())?;
     serde_json::to_writer_pretty(&mut file, &doc).map_err(|e| e.to_string())?;
@@ -125,10 +146,12 @@ fn volume_modes_round_trip_and_old_files_still_load() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("test.theme.json");
     let mut prefs = Prefs::default();
+    prefs.local_style.design.layout.player.height = Some(60);
     for mode in [Slider, Percent, Both] {
         prefs.local_style.design.layout.player.volume.set_mode(mode);
         export(&path, &prefs).unwrap();
         let data = import(&path).unwrap();
+        assert_eq!(data.style.design.layout.player.height, Some(60));
         assert_eq!(data.style.design.layout.player.volume.mode(), mode);
     }
     let mut old: serde_json::Value =

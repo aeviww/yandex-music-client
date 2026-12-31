@@ -29,7 +29,21 @@ fn path(key: &str) -> Result<PathBuf, String> {
         .join(key))
 }
 
+pub fn bundled(key: &str) -> Option<&'static [u8]> {
+    match key {
+        "snow" => Some(include_bytes!("wallpapers/snow.webp")),
+        "orbit" => Some(include_bytes!("wallpapers/orbit.webp")),
+        "petals" => Some(include_bytes!("wallpapers/petals.webp")),
+        "rain" => Some(include_bytes!("wallpapers/rain.webp")),
+        "fireflies" => Some(include_bytes!("wallpapers/fireflies.webp")),
+        _ => None,
+    }
+}
+
 pub fn bytes(key: &str) -> Result<Vec<u8>, String> {
+    if let Some(data) = bundled(key) {
+        return Ok(data.to_vec());
+    }
     let data = read(&path(key)?, MAX_BYTES)?;
     if hex::encode(Sha256::digest(&data)) != key {
         return Err("Файл изображения повреждён".into());

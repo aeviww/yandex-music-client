@@ -1,4 +1,5 @@
 use super::*;
+use std::ops::RangeInclusive;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct RailStyle {
@@ -41,6 +42,7 @@ impl layout::Volume {
     }
     pub fn rail<'a>(&self, spectrum: &'a [f32; 32], marker: Option<TextureId>) -> Rail<'a> {
         Rail {
+            effects: Default::default(),
             style: self.into(),
             spectrum,
             marker,
@@ -48,6 +50,7 @@ impl layout::Volume {
     }
 }
 pub struct Rail<'a> {
+    pub effects: effects::Effects,
     pub style: RailStyle,
     pub spectrum: &'a [f32; 32],
     pub marker: Option<TextureId>,
@@ -55,6 +58,24 @@ pub struct Rail<'a> {
 
 impl Rail<'_> {
     pub fn paint(&self, ui: &Ui, r: Rect, f: f32, accent: Color32) {
+        self.paint_range(ui, r, 0.0..=f, accent, true);
+    }
+
+    pub fn paint_loading(&self, ui: &Ui, r: Rect, phase: f32, accent: Color32) {
+        let length = 0.24;
+        let end = phase * (1. + length);
+        let start = (end - length).clamp(0., 1.);
+        self.paint_range(ui, r, start..=end.min(1.), accent, false);
+    }
+
+    fn paint_range(
+        &self,
+        ui: &Ui,
+        r: Rect,
+        filled: RangeInclusive<f32>,
+        accent: Color32,
+        show_marker: bool,
+    ) {
         let s = self.style;
         let thickness = s.thickness.clamp(1, 8) as f32;
         let amplitude = s.amplitude.min(7) as f32;
@@ -77,11 +98,13 @@ impl Rail<'_> {
                 ui.painter().rect_filled(
                     Rect::from_center_size(point(t), vec2(thickness, h)),
                     if s.round { thickness / 2. } else { 0. },
-                    if t <= f { active } else { empty },
+                    if filled.contains(&t) { active } else { empty },
                 );
             }
         } else {
-            for (start, end, color) in [(0., f, active), (f, 1., empty)] {
+            let (start, end) = (*filled.start(), *filled.end());
+            let segments = [(0., start, empty), (start, end, active), (end, 1., empty)];
+            for (start, end, color) in segments {
                 if start >= end {
                     continue;
                 }
@@ -111,17 +134,52 @@ impl Rail<'_> {
             }
         }
         let size = s.knob_size.min(24) as f32;
-        if size == 0. {
+        if !show_marker || size == 0. {
             return;
         }
-        let center = point(f);
+        let center = point(*filled.end());
         if let Some(texture) = self.marker {
             Image::new((texture, Vec2::splat(size)))
                 .paint_at(ui, Rect::from_center_size(center, Vec2::splat(size)));
-        } else {
+        } else if !self.effects.marker(ui, r, center, size, active) {
             ui.painter().circle_filled(center, size / 2., active);
         }
     }
+}
+
+#[test]
+fn loading_segment_follows_the_wave() {
+    let style = RailStyle::from(&Design {
+        shape: Shape::Wave,
+        round: false,
+        ..Design::default()
+    });
+    let rail = Rail {
+        effects: Default::default(),
+        style,
+        spectrum: &[0.; 32],
+        marker: None,
+    };
+    let rect = Rect::from_min_size(pos2(24., 24.), vec2(200., 16.));
+    let output = egui::Context::default().run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            rail.paint_loading(ui, rect, 0.5, Color32::RED);
+        });
+    });
+    let paths: Vec<_> = output
+        .shapes
+        .iter()
+        .filter_map(|shape| match &shape.shape {
+            egui::Shape::Path(path) => Some(&path.points),
+            egui::Shape::Circle(_) => panic!("loading rail drew a playhead"),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(paths.len(), 3);
+    let segment = paths[1];
+    assert!((segment[0].x - (rect.left() + rect.width() * 0.38)).abs() < 0.01);
+    assert!(segment.iter().any(|point| point.y > rect.center().y + 3.));
+    assert!(segment.iter().any(|point| point.y < rect.center().y - 3.));
 }
 
 #[test]
