@@ -129,10 +129,8 @@ pub(super) fn show(
     let button = state.button(ui.ctx(), p);
     let volume_marker = state.asset(ui.ctx(), p, "volume");
     let marker = state.asset(ui.ctx(), p, "progress");
-    let fallback = Design::default();
-    let design = state.design(p).unwrap_or(&fallback);
-    let mut player = design.layout.player.clone();
-    player.volume.set_mode(p.volume_display(&player.volume));
+    let design = p.design();
+    let player = design.layout.player.clone();
     let bg = design.player;
     let show_play_icon = design.show_play_icon;
     let cover_radius = design.corners.covers;
@@ -312,31 +310,5 @@ pub(super) fn show(
                 centered(glyph, 17.);
             }
         }
-    }
-
-    let (tools, _) = ui.allocate_exact_size(vec2(w, 46.), Sense::hover());
-    expand(ui, tools);
-}
-pub(super) fn expand(ui: &mut Ui, r: Rect) {
-    let painter = ui.painter();
-    let expand = Rect::from_min_size(r.right_top() + vec2(-47., 12.), Vec2::splat(34.));
-    let res = ui
-        .interact(expand, ui.id().with("expand"), Sense::click())
-        .on_hover_text("Посмотреть в приложении");
-    painter.circle_filled(
-        expand.center(),
-        17.,
-        if res.hovered() { raised() } else { surface() },
-    );
-    painter.text(
-        expand.center(),
-        Align2::CENTER_CENTER,
-        ARROWS_OUT_SIMPLE,
-        font(18., false),
-        ink(),
-    );
-    if res.clicked() {
-        ui.ctx()
-            .data_mut(|d| d.insert_temp(Id::new("studio-live-preview"), true));
     }
 }

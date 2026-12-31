@@ -1,5 +1,7 @@
 pub(crate) mod studio;
-mod appearance;
+mod theme_catalog;
+pub(crate) mod site_dialog;
+pub(crate) use theme_catalog::ThemeCatalog;
 mod playlist_upload;
 pub(crate) use playlist_upload::PlaylistUpload;
 mod share_dialog;
@@ -8,9 +10,6 @@ pub(crate) use replacement_dialog::ReplacementDialog;
 pub(crate) use share_dialog::ShareDialog;
 mod export;
 mod update_dialog;
-mod theme_catalog;
-pub(crate) mod site_dialog;
-pub(crate) use theme_catalog::ThemeCatalog;
 mod artwork_viewer;
 mod artist_details;
 use artist_details::artist_wave_button;
@@ -42,7 +41,7 @@ pub(crate) use library_search::{LibraryFilters, LibraryIndex};
 pub(crate) use lyrics::LyricsStyle;
 pub(crate) use pins::CatalogPins;
 pub use theme::style;
-pub(crate) use theme::ThemePalette;
+pub(crate) use theme::{ThemePalette, DEFAULT_THEME};
 
 use super::*;
 use music::{artist, clock};
@@ -102,11 +101,19 @@ impl App {
         #[cfg(not(windows))]
         let capturing_global = false;
         self.prepare_studio(ctx);
-        if self.prefs.theme.starts_with("catalog:") {
-            apply_theme(ctx, "custom", self.prefs.catalog_palette);
-        } else {
-            apply_theme(ctx, &self.prefs.theme, self.prefs.custom_palette);
-        }
+        self.sync_scale(ctx);
+        // These screens sit on artwork, where only light text on dark works.
+        let on_artwork = self.view.full_size.is_some() || self.page == Page::Lyrics;
+        let palette = self.prefs.palette();
+        apply_theme(
+            ctx,
+            if on_artwork && palette.is_light() && !self.login {
+                DEFAULT_THEME.palette
+            } else {
+                palette
+            },
+            self.prefs.accent,
+        );
         if self.view.font != self.prefs.app_font
             || self.view.lyric_font != self.prefs.text.custom
             || self.view.app_font_file != self.prefs.app_font_file
@@ -331,9 +338,9 @@ impl eframe::App for App {
         if self.native_window && !waiting {
             self.update_dialog(ctx);
         }
-        self.undo_alerts(ctx);
         self.web_login_ui(ctx);
         if self.web_login.is_none() { self.theme_install_ui(ctx); }
+        self.undo_alerts(ctx);
     }
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
         self.capture_playback_session();
@@ -391,26 +398,20 @@ impl App {
         if !self.native_window { return; }
         if analytics::available() && self.prefs.analytics.consent.is_none() {
             let mut choice = None;
-            Modal::new(Id::new("analytics-consent")).frame(
-                egui::Frame::new()
-                    .fill(surface())
-                    .stroke(Stroke::new(1.0_f32, divider()))
-                    .corner_radius(16.)
-                    .inner_margin(24)
-            ).show(ctx, |ui| {
+            Modal::new(Id::new("analytics-consent"))
+.frame(dialog().inner_margin(24)).show(ctx, |ui| {
                 ui.set_width(420_f32.min((ctx.screen_rect().width() - 70.).max(200.)));
-                label(ui, "Поможешь развитию mashiro?", 21., true, ink());
+                label(ui, "Делиться статистикой?", 20., true, ink());
                 ui.add_space(10.);
-                ui.label("мне очень приятно видеть, сколько людей пользуются mashiro. эти цифры мотивируют меня продолжать работу над приложением :)");
+                note(ui, "Анонимная статистика показывает, сколько людей пользуется mashiro и какими возможностями. Это необязательно: без неё всё работает так же.");
                 ui.add_space(8.);
-                ui.label("если согласишься, приложение отправит на analytics.aevi.lol только анонимные события: запуск, начало воспроизведения, моя волна и открытие текстов (по одному за запуск), версию Native и случайный ID установки.");
-                ui.label("никаких названий треков, плейлистов, логина, токенов или других данных аккаунта. ID хранится локально и удаляется при отключении статистики.");
-                ui.add_space(10.);
-                ui.label("это необязательно, все функции работают и без статистики. выбор можно изменить в настройках.");
-                ui.add_space(10.);
+                note(ui, "На analytics.aevi.lol уйдут запуск, начало воспроизведения, «Моя волна» и открытие текста песни, каждое один раз за запуск, версия приложения и случайный номер установки. Названия треков, логин и токены не передаются.");
+                ui.add_space(8.);
+                note(ui, "Выбор можно изменить в настройках, в разделе «Приватность».");
+                ui.add_space(18.);
                 ui.horizontal_wrapped(|ui| {
-                    if ui.button("Не отправлять").clicked() { choice = Some(false); }
-                    if ui.button("Включить аналитику").clicked() { choice = Some(true); }
+                    if secondary(ui, "Не делиться") { choice = Some(false); }
+                    if secondary(ui, "Делиться") { choice = Some(true); }
                 });
             });
             if let Some(enabled) = choice {

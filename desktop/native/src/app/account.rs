@@ -22,7 +22,6 @@ impl App {
         self.view.rating_pending.clear();
         self.view.favourites = Default::default();
         self.disliked.clear();
-        self.web_login = None;
         self.auth_rev += 1;
         self.busy = false;
         self.code.clear();
@@ -154,6 +153,8 @@ impl App {
     pub(crate) fn logout(&mut self) {
         self.close_catalog_preview();
         if self.uid != 0 {
+            // The site must not be offered the account that is signing out.
+            self.web_login = None;
             match key().and_then(|k| match k.delete_credential() {
                 Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
                 Err(e) => Err(e.to_string()),

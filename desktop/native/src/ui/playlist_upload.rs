@@ -28,11 +28,7 @@ impl App {
         let a = self.accent();
         let d = &mut self.view.upload;
         let mut send = false;
-        let frame = egui::Frame::new()
-            .fill(surface())
-            .corner_radius(18.)
-            .inner_margin(22)
-            .stroke((1., divider()));
+        let frame = dialog();
         let resp = Modal::new(Id::new("upload-track"))
             .frame(frame)
             .show(ctx, |ui| {

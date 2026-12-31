@@ -527,12 +527,7 @@ impl App {
             if rename.owner == self.uid {
                 let mut action = None;
                 let modal = Modal::new(Id::new("rename-playlist"))
-                    .frame(
-                        egui::Frame::new()
-                            .fill(surface())
-                            .corner_radius(12.)
-                            .inner_margin(18),
-                    )
+.frame(dialog().inner_margin(20))
                     .show(ctx, |ui| {
                         ui.set_width(320_f32.min((ctx.screen_rect().width() - 48.).max(180.)));
                         label(ui, "Переименовать плейлист", 20., true, ink());
@@ -549,12 +544,12 @@ impl App {
                         }
                         ui.add_space(12.);
                         ui.horizontal(|ui| {
-                            if ui.button("Отмена").clicked() {
+                            if secondary(ui, "Отмена") {
                                 action = Some(false);
                             }
                             let valid = !rename.draft.trim().is_empty()
                                 && rename.draft.trim() != rename.original;
-                            if ui.add_enabled(valid, Button::new("Сохранить")).clicked()
+                            if ui.add_enabled_ui(valid, |ui| primary(ui, "Сохранить")).inner
                                 || (valid
                                     && input.lost_focus()
                                     && ctx.input(|i| i.key_pressed(Key::Enter)))
@@ -583,21 +578,16 @@ impl App {
                 };
                 let mut action = None;
                 let modal = Modal::new(Id::new("playlist-confirmation"))
-                    .frame(
-                        egui::Frame::new()
-                            .fill(surface())
-                            .corner_radius(12.)
-                            .inner_margin(18),
-                    )
+.frame(dialog().inner_margin(20))
                     .show(ctx, |ui| {
                         label(ui, question, 18., true, ink());
-                        ui.label(&confirm.title);
+                        note(ui, &confirm.title);
                         ui.add_space(10.);
                         ui.horizontal(|ui| {
-                            if ui.button("Отмена").clicked() {
+                            if secondary(ui, "Отмена") {
                                 action = Some(false);
                             }
-                            if ui.button("Подтвердить").clicked() {
+                            if primary(ui, "Подтвердить") {
                                 action = Some(true);
                             }
                         });
@@ -621,16 +611,11 @@ impl App {
         let mut full = false;
         let mut play = None;
         let modal = Modal::new(Id::new("catalog-trailer"))
-            .frame(
-                egui::Frame::new()
-                    .fill(surface())
-                    .corner_radius(14.)
-                    .inner_margin(18),
-            )
+.frame(dialog().inner_margin(20))
             .show(ctx, |ui| {
                 ui.set_width(500_f32.min((ctx.screen_rect().width() - 48.).max(180.)));
                 ui.horizontal(|ui| {
-                    label(ui, format!("Трейлер · {title}"), 18., true, ink());
+                    label(ui, format!("Фрагменты: {title}"), 18., true, ink());
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         close = icon(ui, X, "Закрыть", ink_dim());
                     });
@@ -684,10 +669,10 @@ impl App {
                         }
                     });
                 if !self.error.is_empty() {
-                    ui.label(RichText::new(&self.error).color(Color32::LIGHT_RED));
+                    ui.label(RichText::new(&self.error).color(danger()));
                 }
                 ui.add_space(8.);
-                full = ui.button("Слушать полностью").clicked();
+                full = primary(ui, "Слушать полностью");
             });
         if close || modal.should_close() || full {
             self.close_catalog_preview();

@@ -11,6 +11,7 @@ impl App {
             .and_then(|b| serde_json::from_slice(&b).ok())
             .unwrap_or_default();
         prefs.restore_classic_defaults();
+        prefs.migrate_themes();
         let logo = ctx.load_texture(
             "logo",
             pixels(image::load_from_memory(include_bytes!("../icon.png")).unwrap()),

@@ -7,7 +7,7 @@ fn bar_impl(
     value: f32,
     c: Color32,
     seek: bool,
-    custom: Option<studio::Rail<'_>>,
+    rail: studio::Rail<'_>,
 ) -> (Option<f32>, Response) {
     let w = w.max(1.);
     let (r, response) = ui.allocate_exact_size(vec2(w, 16.), Sense::click_and_drag());
@@ -28,19 +28,7 @@ fn bar_impl(
             value
         }
         .clamp(0., 1.);
-    if let Some(rail) = custom {
-        rail.paint(ui, r, f, c);
-    } else {
-        let p = pos2(r.left() + w * f, r.center().y);
-        let rail = Rect::from_min_size(r.left_center() - vec2(0., 2.), vec2(w, 4.));
-        ui.painter().rect_filled(rail, 2., Color32::from_gray(50));
-        if f > 0. {
-            ui.painter()
-                .rect_filled(Rect::from_min_size(rail.min, vec2(w * f, 4.)), 2., c);
-        }
-        ui.painter()
-            .circle_filled(p, if seek || response.hovered() { 7. } else { 6. }, c);
-    }
+    rail.paint(ui, r, f, c);
     let value = if !seek || response.clicked() || response.drag_stopped() {
         pointer
     } else {
@@ -68,31 +56,34 @@ impl App {
             "Воспроизвести"
         };
         let glyph = accent_text(accent);
-        let play = if self.studio.design(&self.prefs).is_some() {
-            let (rect, response) = ui.allocate_exact_size(Vec2::splat(size), Sense::click());
-            let radius = studio::corners().play;
-            if let Some(texture) = self.studio.button(ui.ctx(), &self.prefs) {
-                Image::new((texture, rect.size()))
-                    .corner_radius(radius)
-                    .paint_at(ui, rect);
-                if self.prefs.local_style.design.show_play_icon {
-                    studio::paint_glyph(ui, rect, symbol);
-                }
-            } else {
-                ui.painter().rect_filled(rect, radius, accent);
-                ui.painter().text(
-                    rect.center(),
-                    Align2::CENTER_CENTER,
-                    symbol,
-                    font(16., false),
-                    glyph,
-                );
+        let (rect, response) = ui.allocate_exact_size(Vec2::splat(size), Sense::click());
+        let radius = f32::from(studio::corners().play).min(size / 2.);
+        if let Some(texture) = self.studio.button(ui.ctx(), &self.prefs) {
+            Image::new((texture, rect.size()))
+                .corner_radius(radius)
+                .paint_at(ui, rect);
+            if self.prefs.design().show_play_icon {
+                studio::paint_glyph(ui, rect, symbol);
             }
-            response.on_hover_cursor(CursorIcon::PointingHand)
         } else {
-            btn(ui, symbol, size, size, accent, glyph, 16.)
+            let t = ui.ctx().animate_bool_with_time(
+                response.id.with("hover"),
+                response.hovered(),
+                ui.style().animation_time,
+            );
+            ui.painter()
+                .rect_filled(rect, radius, blend(accent, ink(), t * 0.14));
+            ui.painter().text(
+                rect.center(),
+                Align2::CENTER_CENTER,
+                symbol,
+                font(16., false),
+                glyph,
+            );
         }
-        .on_hover_text(title);
+        let play = response
+            .on_hover_cursor(CursorIcon::PointingHand)
+            .on_hover_text(title);
         play.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, title));
         if loading {
             self.paint_loading_arc(ui, play.rect.center(), size * 0.235, glyph);
@@ -151,10 +142,7 @@ impl App {
             let mut bands = [0.; 32];
             if self.prefs.motion
                 && self.playing()
-                && self
-                    .studio
-                    .design(&self.prefs)
-                    .is_some_and(|d| d.shape == studio::Shape::Spectrum)
+                && self.prefs.design().shape == studio::Shape::Spectrum
             {
                 for (value, band) in bands.iter_mut().zip(&self.meter.spectrum) {
                     *value = f32::from_bits(band.load(std::sync::atomic::Ordering::Relaxed));
@@ -172,7 +160,7 @@ impl App {
     }
 
     fn player_spectrum(&mut self, ui: &Ui, r: Rect) {
-        if self.prefs.theme == "custom" && !self.prefs.local_style.design.spectrum_backdrop {
+        if !self.prefs.design().spectrum_backdrop {
             return;
         }
         if !self.prefs.motion {

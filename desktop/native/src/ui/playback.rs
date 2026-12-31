@@ -51,7 +51,7 @@ impl App {
                             Align2::CENTER_CENTER,
                             name,
                             font(13., active),
-                            if active { Color32::BLACK } else { ink_dim() },
+                            if active { background() } else { ink_dim() },
                         );
                         if res.on_hover_cursor(CursorIcon::PointingHand).clicked() {
                             selected = Some(id.clone())

@@ -387,7 +387,7 @@ impl App {
                             if self.loading {
                                 ui.spinner();
                             } else if !self.error.is_empty() {
-                                ui.colored_label(Color32::LIGHT_RED, &self.error);
+                                error_text(ui, &self.error);
                             } else if lines.is_empty() {
                                 label(ui, "Текст пока недоступен", 18., true, ink_dim());
                             }
@@ -487,7 +487,7 @@ impl App {
                     .movable(false)
                     .show(ctx, |ui| {
                         egui::Frame::new()
-                            .fill(Color32::from_rgb(25, 25, 28))
+                            .fill(surface())
                             .corner_radius(12.)
                             .stroke(Stroke::new(1.0_f32, ink().gamma_multiply(0.1)))
                             .inner_margin(13)
@@ -501,7 +501,7 @@ impl App {
                                     .show(ui, |ui| {
                                         if self.error.starts_with("Не удалось сохранить тайминг")
                                         {
-                                            ui.colored_label(Color32::LIGHT_RED, &self.error);
+                                            error_text(ui, &self.error);
                                         }
                                         options(
                                             ui,

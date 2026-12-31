@@ -284,38 +284,3 @@ impl Volume {
         }
     }
 }
-
-impl crate::Prefs {
-    pub(crate) fn volume_display(&self, volume: &Volume) -> VolumeDisplay {
-        if self.theme == "custom" {
-            return volume.mode();
-        }
-        if self.theme.starts_with("catalog:") {
-            if let Some(mode) = self.catalog_volume {
-                return mode;
-            }
-        }
-        if !self.show_volume_percent {
-            VolumeDisplay::Slider
-        } else if matches!(self.theme.as_str(), "tokyo" | "slate") {
-            VolumeDisplay::Percent
-        } else {
-            VolumeDisplay::Both
-        }
-    }
-
-    pub(crate) fn set_volume_percent(&mut self, enabled: bool) {
-        let mode = if enabled {
-            VolumeDisplay::Both
-        } else {
-            VolumeDisplay::Slider
-        };
-        if self.theme == "custom" {
-            self.local_style.design.layout.player.volume.set_mode(mode)
-        } else if self.theme.starts_with("catalog:") {
-            self.catalog_volume = Some(mode)
-        } else {
-            self.show_volume_percent = enabled
-        }
-    }
-}

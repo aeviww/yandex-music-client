@@ -2,27 +2,30 @@ use super::*;
 mod actions;
 mod arrange;
 mod design;
-mod editor;
 mod files;
+pub(super) mod library;
+mod look;
 pub(super) mod layout;
-mod tabs;
+mod widgets;
 pub(crate) use layout::VolumeDisplay;
 mod media;
 mod paint;
-mod panel_sample;
-mod presets;
 mod preview;
 mod rail;
 mod sample;
+pub(super) use look::theme_grid;
+pub(super) use look::Tab;
 pub(super) use sample::PlaybackSample;
 use design::Corners;
 pub(crate) use design::LocalStyle;
+pub(crate) use library::OwnTheme;
 pub(super) use design::{Design, Shape};
 pub(super) use rail::Rail;
 
 thread_local! {
     static RADII:std::cell::Cell<Corners>=std::cell::Cell::new(Corners::default());
 }
+pub(super) const SCALES: [f32; 5] = [0.9, 1., 1.1, 1.2, 1.3];
 pub(super) fn corners() -> Corners {
     RADII.get()
 }
@@ -38,15 +41,13 @@ struct Clips {
 }
 #[derive(Default)]
 pub(crate) struct Studio {
-    pub(crate) editing: bool,
-    pub(crate) tab: usize,
-    panel: Option<arrange::Target>,
+    pub(crate) tab: look::Tab,
     clips: Clips,
-    pending: Option<actions::Replacement>,
-    edits: editor::Edits,
-    preset: Option<Design>,
-    last_theme: String,
-    initialized: bool,
+    /// Images the clips were loaded from.
+    images: [String; 6],
+    edits: look::Edits,
+    /// Key of the own theme waiting for a delete confirmation.
+    deleting: Option<String>,
     generation: u64,
     busy: bool,
     message: String,
@@ -54,7 +55,7 @@ pub(crate) struct Studio {
 
 impl Studio {
     pub(super) fn cancel_dialog(&mut self) -> bool {
-        self.pending.take().is_some() || (self.tab == 3 && self.panel.take().is_some())
+        self.deleting.take().is_some()
     }
     pub(super) fn reset(&mut self) {
         *self = Self {
@@ -64,9 +65,6 @@ impl Studio {
     }
 
     pub(super) fn wallpaper(&mut self, ui: &Ui, p: &Prefs) {
-        if p.theme != "custom" {
-            return;
-        }
         if let Some(clip) = &mut self.clips.background {
             clip.background(
                 ui,
@@ -77,9 +75,6 @@ impl Studio {
         }
     }
     pub(super) fn button(&mut self, ctx: &Context, p: &Prefs) -> Option<TextureId> {
-        if p.theme != "custom" {
-            return None;
-        }
         self.clips
             .button
             .as_mut()
@@ -90,51 +85,63 @@ impl Studio {
         ctx: &Context,
         p: &'a Prefs,
         spectrum: &'a [f32; 32],
-    ) -> Option<Rail<'a>> {
-        Some(Rail {
-            style: rail::RailStyle::from(if p.theme == "custom" {
-                &p.local_style.design
-            } else {
-                self.preset.as_ref()?
-            }),
+    ) -> Rail<'a> {
+        Rail {
+            style: rail::RailStyle::from(p.design()),
             spectrum,
-            marker: (p.theme == "custom")
-                .then(|| {
-                    self.clips
-                        .marker
-                        .as_mut()
-                        .map(|clip| clip.texture(ctx, p.motion))
-                })
-                .flatten(),
-        })
+            marker: self
+                .clips
+                .marker
+                .as_mut()
+                .map(|clip| clip.texture(ctx, p.motion)),
+        }
+    }
+}
+impl LocalStyle {
+    fn images(&self) -> [String; 6] {
+        [
+            &self.logo,
+            &self.search,
+            &self.volume,
+            &self.wallpaper,
+            &self.play,
+            &self.knob,
+        ]
+        .map(String::clone)
+    }
+}
+impl Prefs {
+    pub(crate) fn design(&self) -> &Design {
+        &self.local_style.design
     }
 }
 impl App {
+    /// Applies the interface scale; Ctrl + and Ctrl − change the same setting.
+    pub(super) fn sync_scale(&mut self, ctx: &Context) {
+        let zoom = ctx.zoom_factor();
+        if self.view.scale != self.prefs.scale {
+            self.prefs.scale = self.prefs.scale.clamp(SCALES[0], SCALES[SCALES.len() - 1]);
+            self.view.scale = self.prefs.scale;
+            ctx.set_zoom_factor(self.prefs.scale);
+        } else if zoom != self.prefs.scale {
+            self.prefs.scale = zoom.clamp(SCALES[0], SCALES[SCALES.len() - 1]);
+        }
+    }
     pub(super) fn prepare_studio(&mut self, ctx: &Context) {
-        if self.studio.last_theme != self.prefs.theme {
-            self.studio.last_theme = self.prefs.theme.clone();
-            self.studio.preset = presets::preset(&self.prefs.theme);
-        }
-        let corners = self
-            .studio
-            .design(&self.prefs)
-            .map(|d| d.corners)
-            .unwrap_or_default();
+        let corners = self.prefs.design().corners;
         if RADII.replace(corners) != corners {
-            ctx.data_mut(|d| d.remove::<ThemePalette>(Id::new("app-palette")));
+            refresh_style(ctx);
         }
-        if self.studio.initialized || self.prefs.theme != "custom" {
+        let style = self.prefs.local_style.clone();
+        let images = style.images();
+        if self.studio.images == images {
             return;
         }
-        self.studio.initialized = true;
-        let style = self.prefs.local_style.clone();
-        if style.wallpaper.is_empty()
-            && style.play.is_empty()
-            && style.knob.is_empty()
-            && style.logo.is_empty()
-            && style.search.is_empty()
-            && style.volume.is_empty()
-        {
+        self.studio.images = images;
+        self.studio.generation = self.studio.generation.wrapping_add(1);
+        if self.studio.images.iter().all(String::is_empty) {
+            self.studio.clips = Clips::default();
+            self.studio.busy = false;
             return;
         }
         let generation = self.studio.generation;

@@ -3,9 +3,8 @@ use studio::layout::*;
 
 impl App {
     pub(in crate::ui) fn sidebar(&mut self, ctx: &Context) {
-        let d = self.studio.design(&self.prefs);
-        let color = d.and_then(|d| d.sidebar);
-        let s = d.map(|d| d.layout.sidebar.clone()).unwrap_or_default();
+        let color = self.prefs.design().sidebar;
+        let s = self.prefs.design().layout.sidebar.clone();
         let gap = s.panel.inset as f32;
         let compact = 60. + 2. * gap;
         let full = (if s.width == 0 {

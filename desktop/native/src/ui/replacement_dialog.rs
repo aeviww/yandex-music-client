@@ -142,11 +142,7 @@ impl App {
         let d = &mut self.view.replacements;
         let mut run = None;
         let mut retry = false;
-        let frame = egui::Frame::new()
-            .fill(surface())
-            .corner_radius(18.)
-            .inner_margin(22)
-            .stroke((1., divider()));
+        let frame = dialog();
         let response = Modal::new(Id::new("replacements"))
             .frame(frame)
             .show(ctx, |ui| {
@@ -203,7 +199,7 @@ impl App {
                             }
                         } else {
                             for error in &d.preview.errors {
-                                ui.colored_label(Color32::LIGHT_RED, error);
+                                error_text(ui, error);
                             }
                             for (i, r) in d.preview.rows.iter_mut().enumerate() {
                                 ui.push_id(i, |ui| row(ui, r, a, &mut d.allowed));

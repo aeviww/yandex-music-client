@@ -97,17 +97,13 @@ impl App {
             .and_then(|s| self.palettes.get(s))
             .copied()
             .unwrap_or_else(|| {
-                self.studio
-                    .design(&self.prefs)
-                    .and_then(|d| d.progress)
-                    .map_or(BASE, |tint| {
-                        let [r, g, b] = tint.map(f32::from);
-                        [
-                            [r * 0.32, g * 0.5, b * 0.87],
-                            [r * 0.8, g * 0.8, b * 0.8],
-                            [r, g, b * 0.52],
-                        ]
-                    })
+                let tint = self.prefs.design().progress.unwrap_or(self.prefs.accent);
+                let [r, g, b] = tint.map(f32::from);
+                [
+                    [r * 0.32, g * 0.5, b * 0.87],
+                    [r * 0.8, g * 0.8, b * 0.8],
+                    [r, g, b * 0.52],
+                ]
             });
         let [low, mids, air, level] = [0, 1, 2, 3].map(|k| {
             if running {

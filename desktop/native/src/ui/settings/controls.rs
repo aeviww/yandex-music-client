@@ -7,6 +7,7 @@ impl App {
             self.together.confirm_forget = false;
         }
         match i {
+            0 => return self.appearance_page(ui),
             17 => return self.share_settings(ui, a),
             16 => return self.ducking_settings(ui, a),
             15 => return self.update_settings(ui),
@@ -16,100 +17,7 @@ impl App {
         }
         let p = &mut self.prefs;
         match i {
-            0 => {
-                if btn(ui, &format!("{PENCIL}   Конструктор темы"), 202., 40., a, accent_text(a), 14.).clicked(){
-                    self.studio.editing=true;
-                }
-                ui.add_space(20.);
-                let mut appearance_changed = super::appearance::appearance_cards(ui, p, a);
-                let (changed, reload) = self.theme_catalog.show(ui, p, a);
-                appearance_changed |= changed;
-                ui.add_space(20.);
-                row(
-                    ui,
-                    "Цвет акцента",
-                    "Кнопки, шкала воспроизведения и выбранные элементы.",
-                    |ui| {
-                        ui.color_edit_button_srgb(&mut p.accent);
-                    },
-                );
-                ui.horizontal_wrapped(|ui| {
-                    for rgb in [
-                        [255, 181, 158],
-                        [255, 39, 144],
-                        [175, 157, 255],
-                        [144, 227, 193],
-                        [255, 255, 255],
-                        [111, 176, 255],
-                        [255, 207, 93],
-                    ] {
-                        if btn(
-                            ui,
-                            if p.accent == rgb { CHECK } else { "" },
-                            32.,
-                            32.,
-                            Color32::from_rgb(rgb[0], rgb[1], rgb[2]),
-                            Color32::BLACK,
-                            17.,
-                        )
-                        .clicked()
-                        {
-                            p.accent = rgb
-                        }
-                    }
-                });
-                ui.add_space(20.);
-                row(
-                    ui,
-                    "Анимации",
-                    "Плавные переходы, движение волны и выделение при наведении.",
-                    |ui| switch(ui, &mut p.motion, a),
-                );
-
-                if reload {
-                    self.load_theme_catalog();
-                }
-                if appearance_changed {
-                    self.save_prefs();
-                    ctx.request_repaint();
-                }
-            }
-            1 => {
-                row(
-                    ui,
-                    "Боковая панель",
-                    "Ширина панели навигации в пикселях.",
-                    |ui| slider(ui, &mut p.width, 192., 284.),
-                );
-                row(
-                    ui,
-                    "Отступы страницы",
-                    "Расстояние от края до содержимого.",
-                    |ui| slider(ui, &mut p.padding, 12., 56.),
-                );
-                row(
-                    ui,
-                    "Поиск",
-                    "Показывать строку поиска в верхней панели.",
-                    |ui| switch(ui, &mut p.show_search, a),
-                );
-            }
             2 => {
-                row(ui, "Копирование трека", "", |ui| {
-                    ComboBox::from_id_salt("track-format")
-                        .selected_text(format!("Артист{}Трек", p.copy_separator.replace('\n', " ↵ ")))
-                        .show_ui(ui, |ui| {
-                            for (name, separator) in [("Артист - Трек", " - "), ("Артист — Трек", " — "), ("Артист ↵ Трек", "\n")] {
-                                ui.selectable_value(&mut p.copy_separator, separator.into(), name);
-                            }
-                        });
-                });
-                row(ui, "Отмена действий", "Отложить отправку изменений на 3 секунды.", |ui| {
-                    switch(ui, &mut p.undo_actions, a)
-                });
-                heading(ui, "Визуальные эффекты");
-                row(ui, "Анимации интерфейса", "Плавные переходы между страницами, появление меню и движение элементов.", |ui| switch(ui, &mut p.motion, a));
-                heading(ui, "Окно и запуск");
                 row(
                     ui,
                     "Закрывать в трей",
@@ -124,25 +32,19 @@ impl App {
                 if p.resume_session {
                     row(ui, "Сразу продолжать воспроизведение", "Восстановленный трек заиграет с сохранённой позиции.", |ui| switch(ui, &mut p.resume_autoplay, a));
                 }
-                heading(ui, "Воспроизведение");
-                row(ui, "Автоскип дизлайкнутых треков", "Пропускать треки, отмеченные как «Не нравится».", |ui| switch(ui, &mut p.auto_skip_disliked, a));
-                row(ui, "Подрезать тишину в конце трека", "Переходить дальше, обнаружив длительную тишину в конце дорожки.", |ui| switch(ui, &mut p.trim_silence, a));
-                settings_card(ui, |ui| {
-                    label(ui, "Когда очередь закончилась", 13., true, ink());
-                    label(ui, "Остановить, повторить очередь или продолжить Моей волной.", 12., false, ink_dim());
-                    ui.add_space(6.);
-                    ui.horizontal_wrapped(|ui| {
-                        for (mode, caption) in [(preferences::QueueEnd::Stop, "Остановиться"), (preferences::QueueEnd::Repeat, "Повтор плейлиста"), (preferences::QueueEnd::Wave, "Моя волна по плейлисту")] {
-                            if pill(ui, caption, p.queue_end == mode) { p.queue_end = mode; }
-                        }
-                    });
+                heading(ui, "Действия с треками");
+                row(ui, "Копирование трека", "", |ui| {
+                    ComboBox::from_id_salt("track-format")
+                        .selected_text(format!("Артист{}Трек", p.copy_separator.replace('\n', " ↵ ")))
+                        .show_ui(ui, |ui| {
+                            for (name, separator) in [("Артист - Трек", " - "), ("Артист — Трек", " — "), ("Артист ↵ Трек", "\n")] {
+                                ui.selectable_value(&mut p.copy_separator, separator.into(), name);
+                            }
+                        });
                 });
-                row(
-                    ui,
-                    "Автопереход",
-                    "Включать следующий трек после завершения текущего.",
-                    |ui| switch(ui, &mut p.autoplay, a),
-                );
+                row(ui, "Отмена действий", "Отложить отправку изменений на 3 секунды.", |ui| {
+                    switch(ui, &mut p.undo_actions, a)
+                });
                 let sync_pins = p.sync_pins;
                 heading(ui, "Синхронизация с Яндекс Музыкой");
                 ui.add_enabled_ui(self.uid != 0, |ui| {
@@ -153,10 +55,39 @@ impl App {
                         |ui| switch(ui, &mut p.sync_pins, a),
                     );
                 });
-                heading(ui, "Фильтры контента");
+                if sync_pins != p.sync_pins {
+                    self.save_prefs();
+                    self.load_track_pins();
+                }
+            }
+            3 => {
+                label(ui, "Качество звука", 16., true, ink());
+                ui.add_space(8.);
+                let mut quality = p.quality.clone();
+                let selected = settings_quality(ui, &mut quality);
+                heading(ui, "Очередь");
+                row(
+                    ui,
+                    "Автопереход",
+                    "Включать следующий трек после завершения текущего.",
+                    |ui| switch(ui, &mut p.autoplay, a),
+                );
+                row(ui, "Пропускать нелюбимые треки", "Пропускать треки, отмеченные как «Не нравится».", |ui| switch(ui, &mut p.auto_skip_disliked, a));
+                row(ui, "Подрезать тишину в конце трека", "Переходить дальше, обнаружив длительную тишину в конце дорожки.", |ui| switch(ui, &mut p.trim_silence, a));
                 settings_card(ui, |ui| {
-                    label(ui, "Что делать с AI-треками", 13., true, ink());
-                    label(ui, "Реакция на треки, помеченные базой Slopless.", 12., false, ink_dim());
+                    label(ui, "Когда очередь закончилась", 13., true, ink());
+                    label(ui, "Можно остановиться, начать сначала или продолжить похожей музыкой.", 12., false, ink_dim());
+                    ui.add_space(6.);
+                    ui.horizontal_wrapped(|ui| {
+                        for (mode, caption) in [(preferences::QueueEnd::Stop, "Остановиться"), (preferences::QueueEnd::Repeat, "Повторить сначала"), (preferences::QueueEnd::Wave, "Включить Мою волну")] {
+                            if pill(ui, caption, p.queue_end == mode) { p.queue_end = mode; }
+                        }
+                    });
+                });
+                heading(ui, "Фильтры");
+                settings_card(ui, |ui| {
+                    label(ui, "Треки, созданные ИИ", 13., true, ink());
+                    label(ui, "Их помечает открытая база Slopless.", 12., false, ink_dim());
                     ui.add_space(6.);
                     ui.horizontal_wrapped(|ui| {
                         for (mode, caption) in [(preferences::AiAction::None, "Ничего не делать"), (preferences::AiAction::Skip, "Пропускать"), (preferences::AiAction::Dislike, "Ставить дизлайк и пропускать")] {
@@ -166,10 +97,11 @@ impl App {
                 });
                 let before = p.censor;
                 let mut retry_censor = false;
+                let mut replace = false;
                 row(
                     ui,
-                    "Обход цензуры · FckCensor",
-                    "При наличии альтернативы в FckCensorData будет использована она.",
+                    "Версии без цензуры",
+                    "Если в каталоге FckCensor есть исходная запись, играет она.",
                     |ui| switch(ui, &mut p.censor, a),
                 );
                 if p.censor {
@@ -180,12 +112,12 @@ impl App {
                         |ui| switch(ui, &mut p.censor_badge, a),
                     );
                     if let Some(n) = media::censor_count() {
-                        label(ui, format!("Каталог: {n} треков"), 12., false, ink_dim());
+                        label(ui, format!("В каталоге FckCensor {}", crate::ui::shelves::track_count(n as i64)), 12., false, ink_dim());
                     } else if let Some(error) = media::censor_error() {
                         ui.add(
                             Label::new(
-                                RichText::new(format!("Каталог FckCensor · {error}"))
-                                    .color(Color32::LIGHT_RED)
+                                RichText::new(format!("Каталог FckCensor не загрузился: {error}"))
+                                    .color(danger())
                                     .size(12.),
                             )
                             .wrap(),
@@ -205,16 +137,20 @@ impl App {
                 }
                 let changed = before != p.censor;
                 let enabled = p.censor;
-                let pins_changed = sync_pins != p.sync_pins;
                 ui.add_space(8.);
-                if pill(ui, "Заменить цензурированные треки", false) {
+                if self.uid != 0 {
+                    row(ui, "Заменить в плейлистах", "Найти треки с цензурой и поставить вместо них исходные.", |ui| {
+                        replace = pill(ui, "Найти треки", false);
+                    });
+                }
+                if replace {
                     self.start_replacements(None);
                 }
-                if changed || pins_changed {
-                    self.save_prefs();
+                if let Some(key) = selected {
+                    self.change_quality(key);
                 }
-                if pins_changed {
-                    self.load_track_pins();
+                if changed {
+                    self.save_prefs();
                 }
                 if retry_censor {
                     self.retry_censor_catalog();
@@ -224,38 +160,6 @@ impl App {
                         self.refresh_censor_catalog();
                     }
                     self.reload_current_source();
-                }
-            }
-            3 => {
-                row(
-                    ui,
-                    "Высота плеера",
-                    "Высота нижней панели в пикселях.",
-                    |ui| slider(ui, &mut p.player_height, 74., 102.),
-                );
-                let volume = &p.local_style.design.layout.player.volume;
-                let visible = p.volume_display(volume) != studio::VolumeDisplay::Slider;
-                let mut enabled = visible;
-                row(ui, "Громкость в процентах", "", |ui| switch(ui, &mut enabled, a));
-                if visible != enabled {
-                    p.set_volume_percent(enabled);
-                }
-                let mut selected = None;
-                heading(ui, "Качество звука");
-                ui.horizontal_wrapped(|ui| {
-                    for (key, name) in [
-                        ("low", "Низкое"),
-                        ("normal", "Обычное"),
-                        ("high", "Высокое"),
-                        ("lossless", "Lossless"),
-                    ] {
-                        if pill(ui, name, p.quality == key) {
-                            selected = Some(key)
-                        }
-                    }
-                });
-                if let Some(key) = selected {
-                    self.change_quality(key);
                 }
             }
             4 => {
@@ -310,8 +214,10 @@ impl App {
                         col.vertical_centered(|ui| {
                             label(ui, format!("{:+}", p.eq[k]), 12., false, a);
                             ui.spacing_mut().slider_width = 165.;
+                            let size = vec2(20., 165.);
                             if ui
-                                .add(
+                                .add_sized(
+                                    size,
                                     Slider::new(&mut p.eq[k], -12..=12)
                                         .vertical()
                                         .show_value(false),
@@ -328,21 +234,8 @@ impl App {
             }
             6 => super::lyrics::options(ui, p, a, None),
             7 => {
-                row(
-                    ui,
-                    "Плейлисты",
-                    "Показывать список в боковой панели.",
-                    |ui| switch(ui, &mut p.show_playlists, a),
-                );
-                row(
-                    ui,
-                    "Обложки",
-                    "Показывать обложки рядом с названиями.",
-                    |ui| switch(ui, &mut p.show_covers, a),
-                );
-            }
-            8 => {
                 let path = p.folder.clone();
+                let mut chosen = None;
                 row(
                     ui,
                     "Папка с музыкой",
@@ -353,26 +246,23 @@ impl App {
                     },
                     |ui| {
                         if pill(ui, "Выбрать папку", false) {
-                            if let Some(path) = rfd::FileDialog::new().pick_folder() {
-                                self.scan(path.to_string_lossy().into_owned())
-                            }
+                            chosen = rfd::FileDialog::new().pick_folder();
                         }
                     },
                 );
-            }
-            9 => {
+                heading(ui, "Кеш");
                 row(
                     ui,
                     "Обложки в памяти",
-                    "Максимальное количество изображений.",
+                    "Больше обложек — быстрее прокрутка, но выше расход памяти.",
                     |ui| {
-                        ui.add(Slider::new(&mut p.cache_size, 48..=300));
+                        filled_slider(ui, Slider::new(&mut p.cache_size, 48..=300));
                     },
                 );
                 row(
                     ui,
                     "Очистить кеш",
-                    &format!("Обложек в памяти — {}", self.images.len()),
+                    &format!("Сейчас в памяти обложек: {}.", self.images.len()),
                     |ui| {
                         if pill(ui, "Очистить", false) {
                             crate::lyrics::lrclib::clear_cache();
@@ -385,6 +275,9 @@ impl App {
                         }
                     },
                 );
+                if let Some(path) = chosen {
+                    self.scan(path.to_string_lossy().into_owned());
+                }
             }
             10 => {
                 row(
@@ -394,10 +287,10 @@ impl App {
                     |ui| switch(ui, &mut p.shortcuts, a),
                 );
                 row(ui, "Шаг перемотки", "За одно нажатие клавиши.", |ui| {
-                    ui.add(Slider::new(&mut p.seek_seconds, 1..=60).suffix(" с"));
+                    filled_slider(ui, Slider::new(&mut p.seek_seconds, 1..=60).suffix(" с"));
                 });
                 row(ui, "Шаг громкости", "За одно нажатие клавиши.", |ui| {
-                    ui.add(Slider::new(&mut p.volume_percent, 1..=100).suffix(" %"));
+                    filled_slider(ui, Slider::new(&mut p.volume_percent, 1..=100).suffix(" %"));
                 });
                 #[cfg(windows)]
                 {
@@ -417,7 +310,7 @@ impl App {
                             ),
                             12.,
                             false,
-                            Color32::LIGHT_RED,
+                            danger(),
                         );
                     }
                 }
@@ -453,21 +346,20 @@ impl App {
                 }
             }
             14 => {
-                heading(ui, "Приватность");
                 let previous_privacy = p.hide_account;
                 row(ui, "Скрывать никнейм аккаунта", "Не показывать имя и логин Яндекс Музыки в интерфейсе.", |ui| switch(ui, &mut p.hide_account, a));
-                ui.small("Чтобы скрыть отдельный плейлист, нажми на него правой кнопкой мыши и выбери «Скрыть». Скрытые плейлисты остаются внизу коллекции; данные в Яндекс Музыке не меняются.");
+                note(ui, "Чтобы скрыть отдельный плейлист, нажми на него правой кнопкой мыши и выбери «Скрыть». Скрытые плейлисты остаются внизу коллекции; данные в Яндекс Музыке не меняются.");
                 let privacy_changed = previous_privacy != p.hide_account;
                 heading(ui, "Аналитика");
                 let mut analytics_changed = false;
                 if analytics::available() {
                     let before = p.analytics.consent == Some(true);
                     let mut enabled = before;
-                    row(ui, "делиться статистикой", "мне очень приятно видеть, сколько людей пользуются mashiro. эти циферки мотивируют меня пилить приложение дальше :)", |ui| switch(ui, &mut enabled, a));
+                    row(ui, "Делиться статистикой", "Помогает понять, сколько людей пользуется mashiro и какими возможностями.", |ui| switch(ui, &mut enabled, a));
                     if enabled != before {
                         analytics_changed = self.analytics.set_consent(&mut p.analytics, enabled);
                     }
-                    ui.add(Label::new(RichText::new("я увижу, сколько раз запускали приложение, слушали музыку, включали \"мою волну\" и открывали тексты песен. каждое действие учитывается один раз за запуск.\n\nна analytics.aevi.lol отправляются эти события, версия приложения и случайный id установки. я не получаю названия треков и данные аккаунта. id сохраняется между запусками. если ты отключишь статистику, приложение удалит его с устройства.").size(12.).color(ink_dim())).wrap());
+note(ui, "На analytics.aevi.lol отправляются только события: запуск, начало воспроизведения, «Моя волна» и открытие текста песни, каждое один раз за запуск. Вместе с ними уходят версия приложения и случайный номер установки. Названия треков и данные аккаунта не передаются. Если отключить статистику, номер удалится с компьютера.");
                 }
                 heading(ui, "Локальная статистика");
                 let previous_stats = p.track_stats;
@@ -484,21 +376,13 @@ impl App {
             _ => {
                 ui.horizontal(|ui| {
                     ui.image((self.logo.id(), Vec2::splat(56.)));
+                    ui.add_space(8.);
                     ui.vertical(|ui| {
-                        ui.horizontal(|ui| {
-                            label(ui, "mashiro", 18., true, ink());
-                            label(ui, "PRE-RELEASE", 10., true, a);
-                        });
+                        ui.add_space(4.);
+                        label(ui, "mashiro", 18., true, ink());
                         label(
                             ui,
-                            "Неофициальный десктоп-клиент Яндекс Музыки",
-                            12.,
-                            false,
-                            ink_dim(),
-                        );
-                        label(
-                            ui,
-                            format!("{}  ·  noweb  ·  Rust / egui", env!("CARGO_PKG_VERSION")),
+                            format!("Версия {}. Неофициальный клиент Яндекс Музыки.", env!("CARGO_PKG_VERSION")),
                             13.,
                             false,
                             ink_dim(),
@@ -506,7 +390,7 @@ impl App {
                     });
                 });
                 ui.add_space(16.);
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     for (title, url) in [
                         ("aeviww", "https://github.com/aeviww"),
                         (
@@ -537,6 +421,20 @@ impl App {
                         false,
                     ) {
                         self.logout()
+                    }
+                });
+                row(ui, "Сайт mashiro", "Каталог тем, публикация своих и профиль.", |ui| {
+                    let origin = crate::web_login::site_origin();
+                    if pill(ui, "Войти на сайте", false) {
+                        let _ = webbrowser::open(&format!("{origin}/?login=app"));
+                    }
+                    if pill(ui, "Открыть", false) {
+                        let _ = webbrowser::open(origin);
+                    }
+                });
+                row(ui, "Сбросить настройки", "Твои темы, закрепления и история останутся.", |ui| {
+                    if pill(ui, "Сбросить…", false) {
+                        self.view.reset = true;
                     }
                 });
             }
@@ -574,7 +472,7 @@ impl App {
                             ui.selectable_value(&mut s.application, name.clone(), name);
                         }
                         if status.applications.is_empty() {
-                            ui.label("Нет активных приложений");
+                            note(ui, "Сейчас ничего не звучит");
                         }
                     });
             });
@@ -598,7 +496,7 @@ impl App {
         });
         ui.add_space(6.);
         if let Some(error) = status.error {
-            ui.colored_label(Color32::LIGHT_RED, error);
+            error_text(ui, &error);
         } else {
             let db = 20. * status.peak.max(0.0001).log10();
             ui.add(
@@ -608,4 +506,16 @@ impl App {
             );
         }
     }
+}
+
+fn settings_quality(ui: &mut Ui, quality: &mut String) -> Option<&'static str> {
+    const OPTIONS: [(&str, &str); 4] = [
+        ("low", "Экономное"),
+        ("normal", "Обычное"),
+        ("high", "Высокое"),
+        ("lossless", "Без потерь"),
+    ];
+    let mut current = OPTIONS.iter().position(|(key, _)| key == quality);
+    let options = [0, 1, 2, 3].map(|i| (Some(i), OPTIONS[i].1));
+    segments(ui, &mut current, &options).then(|| OPTIONS[current.unwrap_or(0)].0)
 }

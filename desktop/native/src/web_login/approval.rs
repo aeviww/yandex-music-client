@@ -21,9 +21,5 @@ pub(super) async fn approve(
         .json(&serde_json::json!({ "ticket": ticket }))
         .send()
         .await?;
-    Ok(if response.status().as_u16() == 204 {
-        204
-    } else {
-        403
-    })
+    Ok(response.status().as_u16())
 }

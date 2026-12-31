@@ -71,12 +71,7 @@ impl App {
         let width = size.x.max(170.);
         let height = size.y.max(48.);
         let modal = Modal::new(Id::new("artwork-viewer"))
-            .frame(
-                egui::Frame::new()
-                    .fill(surface())
-                    .corner_radius(12.)
-                    .inner_margin(12),
-            )
+.frame(dialog().inner_margin(16))
             .show(ctx, |ui| {
                 ui.set_width(width);
                 ui.horizontal(|ui| {
@@ -94,7 +89,7 @@ impl App {
                         if count > 1 {
                             label(
                                 ui,
-                                format!("{} / {count}", viewer.index + 1),
+                                format!("{} из {count}", viewer.index + 1),
                                 12.,
                                 false,
                                 ink_dim(),
@@ -112,7 +107,7 @@ impl App {
                             ui.add(Image::new((texture.id(), original * scale)));
                         } else if viewer.pending {
                             ui.spinner();
-                        } else if ui.button("Повторить загрузку").clicked() {
+                        } else if pill(ui, "Повторить загрузку", false) {
                             viewer.error = None;
                         }
                     },
@@ -128,7 +123,7 @@ impl App {
                     });
                 }
                 if let Some(error) = &viewer.error {
-                    ui.colored_label(Color32::LIGHT_RED, error);
+                    error_text(ui, error);
                 }
             });
         if step != 0 && count > 1 {

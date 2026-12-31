@@ -2,10 +2,9 @@ use super::*;
 use studio::layout::{Item, Player, TimelineSpan, Volume, VolumeDisplay};
 impl App {
     pub(in crate::ui) fn player_bar(&mut self, ctx: &Context) {
-        let design = self.studio.design(&self.prefs);
-        let color = design.and_then(|d| d.player);
-        let mut p = design.map(|d| d.layout.player.clone()).unwrap_or_default();
-        p.volume.set_mode(self.prefs.volume_display(&p.volume));
+        let design = self.prefs.design();
+        let color = design.player;
+        let p = design.layout.player.clone();
         let track = self.current().cloned();
         let local = track.as_ref().is_none_or(|t| t.id.starts_with("local:"));
         let rows: Vec<_> = p
@@ -306,7 +305,7 @@ impl App {
             let rail = v.rail(&bands, self.studio.asset(ui.ctx(), &self.prefs, "volume"));
             ui.add_space(10.);
             let (slider_value, response) =
-                bar_impl(ui, v.width as f32, level, self.accent(), false, Some(rail));
+                bar_impl(ui, v.width as f32, level, self.accent(), false, rail);
             hovered = response.hovered();
             new = slider_value;
             if mode == VolumeDisplay::Slider {

@@ -17,12 +17,7 @@ impl App {
         }
         let a = self.accent();
         let modal = Modal::new(Id::new("collection-export"))
-            .frame(
-                egui::Frame::new()
-                    .fill(surface())
-                    .corner_radius(16.)
-                    .inner_margin(24),
-            )
+.frame(dialog().inner_margin(24))
             .show(ctx, |ui| {
                 ui.set_width(360.);
                 label(ui, "Экспорт коллекции", 21., true, ink());

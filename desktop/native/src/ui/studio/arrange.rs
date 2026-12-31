@@ -1,4 +1,9 @@
-use super::{layout::*, tabs::{action_button, caption, optional_color, setting, timeline_controls}, *};
+//! Everything a theme can change beyond the everyday settings.
+use super::{
+    layout::*,
+    widgets::{caption, optional_color, setting},
+    *,
+};
 
 fn motion(ui: &mut Ui, name: &str, m: &mut Motion) {
     ui.push_id(name, |ui| {
@@ -148,173 +153,36 @@ fn list(ui: &mut Ui, rows: &mut Vec<Item>, options: &[(&str, &str)], buttons: bo
         }
     });
 }
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Hash)]
 pub(super) enum Target {
     Sidebar,
     Header,
     Player,
     Volume,
 }
-impl Target {
-    pub fn title(self) -> &'static str {
-        match self {
-            Self::Sidebar => "Боковая панель",
-            Self::Header => "Верхняя панель",
-            Self::Player => "Плеер и кнопки",
-            Self::Volume => "Громкость",
-        }
-    }
-}
-fn panel_card(ui: &mut Ui, target: Target, glyph: &str, description: &str) -> bool {
-    let (r, response) = ui.allocate_exact_size(vec2(ui.available_width(), 62.), Sense::click());
-    ui.painter().rect_filled(
-        r,
-        12.,
-        if response.hovered() || response.has_focus() {
-            surface_hover()
-        } else {
-            surface()
-        },
-    );
-    ui.painter().text(
-        r.left_center() + vec2(26., 0.),
-        Align2::CENTER_CENTER,
-        glyph,
-        font(19., false),
-        ink_dim(),
-    );
-    ui.painter().text(
-        r.left_center() + vec2(52., -9.),
-        Align2::LEFT_CENTER,
-        target.title(),
-        font(15., true),
-        ink(),
-    );
-    ui.painter().text(
-        r.left_center() + vec2(52., 11.),
-        Align2::LEFT_CENTER,
-        description,
-        font(12., false),
-        ink_dim(),
-    );
-    ui.painter().text(
-        r.right_center() - vec2(25., 0.),
-        Align2::CENTER_CENTER,
-        CARET_RIGHT,
-        font(17., false),
-        ink_dim(),
-    );
-
-    response.on_hover_cursor(CursorIcon::PointingHand).clicked()
-}
-
-pub(super) fn reset_button(ui: &mut Ui, title: &str) -> bool {
-    let id = ui.make_persistent_id(title);
-    let pending = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or_default();
-    if pending {
-        let mut yes = false;
-        ui.horizontal_wrapped(|ui| {
-            label(ui, title.to_owned() + "?", 14., true, ink());
-            yes = btn(
-                ui,
-                "Сбросить",
-                100.,
-                34.,
-                Color32::LIGHT_RED,
-                Color32::BLACK,
-                14.,
-            )
-            .clicked();
-            if yes || btn(ui, "Отмена", 84., 34., raised(), ink(), 14.).clicked() {
-                ui.data_mut(|d| d.remove::<bool>(id));
-            }
-        });
-        yes
-    } else {
-        if ui
-            .add(Button::new(RichText::new(title).color(ink_dim())).frame(false))
-            .clicked()
-        {
-            ui.data_mut(|d| d.insert_temp(id, true));
-        }
-        false
-    }
-}
 pub(super) fn editor(
     ui: &mut Ui,
-    current: &mut Option<Target>,
-    l: &mut LayoutSpec,
+    target: Target,
+    design: &mut Design,
     accent: [u8; 3],
     base: [u8; 3],
-    mut image: impl FnMut(&mut Ui, Target),
 ) {
-    let Some(target) = *current else {
-        for (target, glyph, description) in [
-            (Target::Sidebar, LAYOUT, "Логотип, ширина и пункты меню"),
-            (
-                Target::Header,
-                MAGNIFYING_GLASS,
-                "Поиск, профиль и меню аккаунта",
-            ),
-            (Target::Player, PLAY_CIRCLE, "Обложка, кнопки и шкала трека"),
-            (Target::Volume, SPEAKER_HIGH, "Ползунок, проценты и цвета"),
-        ] {
-            if panel_card(ui, target, glyph, description) {
-                *current = Some(target);
-                ui.ctx().request_repaint();
-            }
-        }
-        ui.add_space(12.);
-        if reset_button(ui, "Сбросить расположение и оформление панелей")
-        {
-            *l = LayoutSpec::default();
-        }
-        return;
-    };
-
-    let back = ui
-        .horizontal(|ui| {
-            let back = action_button(ui, "‹ Все панели", 112.).clicked();
-            ui.add_space(6.);
-            label(ui, target.title(), 18., true, ink());
-            back
-        })
-        .inner;
-    if back {
-        *current = None;
-        ui.ctx().request_repaint();
-        return;
-    }
-    ui.add_space(8.);
+    ui.spacing_mut().item_spacing.y = 8.;
+    ui.spacing_mut().interact_size.y = 26.;
+    let l = &mut design.layout;
     ui.push_id(target, |ui| match target {
         Target::Sidebar => {
             let s = &mut l.sidebar;
-            image(ui, Target::Sidebar);
             panel_controls(ui, &mut s.panel);
-            let mut fixed = s.width != 0;
-            if ui.checkbox(&mut fixed, "Своя ширина").changed() {
-                s.width = if fixed { 240 } else { 0 };
-            }
-            if fixed {
-                setting(ui, "Ширина", &mut s.width, 170..=380);
-            }
+            optional_color(ui, "Фон панели", &mut design.sidebar, base);
             setting(ui, "Высота строки", &mut s.row, 30..=64);
             setting(ui, "Размер иконок", &mut s.icon, 12..=28);
             setting(ui, "Скругление кнопок", &mut s.radius, 0..=32);
-            ui.horizontal_wrapped(|ui| {
-                for (k, v) in [
-                    (Mode::Full, "Полная"),
-                    (Mode::Icons, "Иконки"),
-                    (Mode::Hover, "Раскрывать при наведении"),
-                ] {
-                    ui.selectable_value(&mut s.mode, k, v);
-                }
-            });
             if s.mode == Mode::Hover {
                 motion(ui, "Раскрытие", &mut s.expand);
                 motion(ui, "Сворачивание", &mut s.collapse);
             }
-            caption(ui, "Логотип и меню");
+            caption(ui, "Логотип и пункты меню");
             ui.checkbox(&mut s.logo, "Показывать логотип");
             if s.logo {
                 ui.collapsing("Подпись и размер", |ui| {
@@ -322,15 +190,14 @@ pub(super) fn editor(
                     detail(ui, &mut s.brand, true);
                 });
             }
-            ui.checkbox(&mut s.gear, "Шестерёнка");
+            ui.checkbox(&mut s.gear, "Кнопка настроек");
             if s.gear {
-                motion(ui, "Настройки", &mut s.settings);
+                motion(ui, "Кнопка настроек", &mut s.settings);
             }
             list(ui, &mut s.items, NAV, false);
         }
         Target::Header => {
             let h = &mut l.header;
-            image(ui, Target::Header);
             panel_controls(ui, &mut h.panel);
             optional_color(ui, "Фон панели", &mut h.color, base);
             caption(ui, "Поиск");
@@ -342,8 +209,8 @@ pub(super) fn editor(
             ui.collapsing("Шрифт и анимация поиска", |ui| {
                 detail(ui, &mut h.search, false)
             });
-            motion(ui, "При вводе", &mut h.typing);
-            motion(ui, "Назад", &mut h.back);
+            motion(ui, "Анимация при вводе", &mut h.typing);
+            motion(ui, "Кнопка «Назад»", &mut h.back);
             caption(ui, "Профиль");
             ui.checkbox(&mut h.login, "Показывать логин");
             setting(ui, "Скругление профиля", &mut h.profile_radius, 0..=32);
@@ -362,20 +229,34 @@ pub(super) fn editor(
             setting(ui, "Высота обложки", &mut p.cover, 28..=88);
             setting(ui, "Ширина подписи трека", &mut p.title_width, 80..=220);
             setting(ui, "Расстояние между кнопками", &mut p.control_gap, 2..=12);
-            timeline_controls(ui, p);
+            ui.checkbox(&mut p.top, "Шкала над кнопками");
+            setting(ui, "Ширина шкалы, %", &mut p.timeline_width, 20..=100);
+            if p.timeline_width < 100 {
+                setting(ui, "Сдвиг шкалы, %", &mut p.timeline_align, 0..=100);
+            }
+            ui.checkbox(&mut design.round, "Скруглить шкалу");
+            setting(ui, "Толщина шкалы", &mut design.thickness, 1..=8);
+            if design.shape != Shape::Line {
+                setting(ui, "Высота изгиба", &mut design.amplitude, 0..=7);
+            }
+            if design.shape == Shape::Wave {
+                setting(ui, "Число волн", &mut design.waves, 1..=12);
+            }
+            setting(ui, "Размер бегунка", &mut design.knob_size, 0..=24);
+            ui.horizontal_wrapped(|ui| {
+                optional_color(ui, "Пройденная часть", &mut design.progress, accent);
+                optional_color(ui, "Остаток", &mut design.rail, [80; 3]);
+                optional_color(ui, "Фон панели", &mut design.player, base);
+            });
             motion(ui, "При наведении на шкалу", &mut p.timeline);
             motion(ui, "Смена трека", &mut p.track);
             motion(ui, "Лайк", &mut p.like);
             motion(ui, "Дизлайк", &mut p.dislike);
-            caption(ui, "Порядок и видимость кнопок");
+            caption(ui, "Порядок и анимация кнопок");
             list(ui, &mut p.items, BUTTONS, true);
         }
         Target::Volume => {
             let v = &mut l.player.volume;
-            super::tabs::volume_mode(ui, v);
-            if v.mode() == VolumeDisplay::Percent {
-                return;
-            }
             ui.horizontal_wrapped(|ui| {
                 for (k, n) in [
                     (Shape::Line, "Линия"),
@@ -389,11 +270,11 @@ pub(super) fn editor(
             ui.checkbox(&mut v.round, "Скруглить шкалу");
             setting(ui, "Ширина", &mut v.width, 48..=200);
             setting(ui, "Толщина", &mut v.thickness, 1..=8);
-            setting(ui, "Высота", &mut v.amplitude, 0..=7);
-            setting(ui, "Волны", &mut v.waves, 1..=12);
+            setting(ui, "Высота изгиба", &mut v.amplitude, 0..=7);
+            setting(ui, "Число волн", &mut v.waves, 1..=12);
             setting(ui, "Бегунок", &mut v.knob_size, 0..=24);
             optional_color(ui, "Громкость", &mut v.progress, accent);
-            optional_color(ui, "Остаток", &mut v.rail, [50; 3]);
+            optional_color(ui, "Остаток", &mut v.rail, [80; 3]);
         }
     });
 }

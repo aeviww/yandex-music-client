@@ -8,7 +8,7 @@ impl App {
             .frame(panel().inner_margin(12))
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
-                    label(ui, "СЕЙЧАС ИГРАЕТ", 11., true, ink_dim());
+                    label(ui, "Сейчас играет", 13., true, ink_dim());
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if icon(ui, X, "Закрыть очередь", ink_dim()) {
                             self.view.drawer = false;
@@ -43,7 +43,7 @@ impl App {
                 let total = self.player.queue.len();
                 let active = self.player.index;
                 ui.horizontal(|ui| {
-                    label(ui, "ОЧЕРЕДЬ", 11., true, ink_dim());
+                    label(ui, "Очередь", 13., true, ink_dim());
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if total > 0 {
                             label(

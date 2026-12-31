@@ -2,11 +2,7 @@ use super::*;
 use studio::layout::*;
 impl App {
     pub(in crate::ui) fn header(&mut self, ctx: &Context) {
-        let h = self
-            .studio
-            .design(&self.prefs)
-            .map(|d| d.layout.header.clone())
-            .unwrap_or_default();
+        let h = self.prefs.design().layout.header.clone();
         TopBottomPanel::top("header")
             .exact_height((h.height as f32 + 16.).max(52.) + 2. * h.panel.inset as f32)
             .show_separator_line(false)
@@ -127,7 +123,7 @@ impl App {
                     TextEdit::singleline(&mut self.query)
                         .font(h.panel.face(&h.search))
                         .text_color(h.panel.ink())
-                        .hint_text(&h.placeholder)
+                        .hint_text(RichText::new(&h.placeholder).color(ink_dim()))
                         .frame(false)
                         .vertical_align(Align::Center)
                         .desired_width(input.width()),

@@ -1,5 +1,8 @@
 use super::*;
 const PREVIEW: &str = "studio-live-preview";
+pub(super) fn open(ctx: &Context) {
+    ctx.data_mut(|d| d.insert_temp(Id::new(PREVIEW), true));
+}
 impl App {
     pub(in crate::ui) fn preview_theme(&mut self, ctx: &Context) -> bool {
         let id = Id::new(PREVIEW);
@@ -29,20 +32,10 @@ impl App {
                             vec2(width, 0.),
                         );
                         ui.scope_builder(UiBuilder::new().max_rect(rect), |ui| {
-                            let accent = self.accent();
-                            let options = THEMES
-                                .into_iter()
-                                .chain([("custom", "Своя", self.prefs.custom_palette)])
-                                .collect::<Vec<_>>();
-                            let title = options
-                                .iter()
-                                .find(|o| o.0 == self.prefs.theme)
-                                .map(|o| o.1)
-                                .unwrap_or("Из каталога");
                             ui.horizontal_wrapped(|ui| {
-                                label(ui, title, 30., true, ink());
+                                label(ui, self.prefs.theme_title(), 28., true, ink());
                                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                    if pill(ui, "В конструктор", false) {
+                                    if primary(ui, "Вернуться к настройкам") {
                                         ctx.data_mut(|d| d.remove::<bool>(id));
                                     }
                                 });
@@ -55,14 +48,13 @@ impl App {
                             );
                             ui.add_space(24.);
                             heading(ui, "Темы");
-                            ui.add_space(8.);
-                            if let Some(key) = super::super::appearance::theme_grid(
-                                ui,
-                                &options,
-                                &self.prefs.theme,
-                                accent,
-                            ) {
-                                self.prefs.theme = key.into();
+                            let light = self.prefs.palette().is_light();
+                            let mut cards = super::look::builtin_cards(light);
+                            cards.extend(super::look::builtin_cards(!light));
+                            if let Some(key) =
+                                super::look::theme_grid(ui, &cards, &self.prefs.theme)
+                            {
+                                self.prefs.select_theme(key);
                                 self.save_prefs();
                                 ctx.request_repaint();
                             }

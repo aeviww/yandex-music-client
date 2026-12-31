@@ -5,8 +5,7 @@ use super::*;
 
 impl App {
     pub(crate) fn accent(&self) -> Color32 {
-        let [r, g, b] = self.prefs.accent;
-        Color32::from_rgb(r, g, b)
+        theme::accent()
     }
     pub(super) fn cover(
         &mut self,
@@ -51,7 +50,7 @@ impl App {
     }
     pub(super) fn welcome(&mut self, ctx: &Context) {
         CentralPanel::default()
-            .frame(egui::Frame::new().fill(Color32::from_gray(9)))
+            .frame(egui::Frame::new().fill(background()))
             .show(ctx, |ui| self.welcome_content(ctx, ui));
     }
     fn welcome_content(&mut self, ctx: &Context, ui: &mut Ui) {
@@ -77,9 +76,9 @@ impl App {
             |ui| {
                 ui.image((self.logo.id(), Vec2::splat(80.)));
                 ui.add_space(20.);
-                label(ui, "Привет,", 54., true, ink());
+                label(ui, "Привет,", 48., true, ink());
                 ui.add_space(-12.);
-                label(ui, "это mashiro.", 54., true, ink());
+                label(ui, "это mashiro.", 48., true, ink());
             },
         );
         ui.scope_builder(
@@ -88,8 +87,12 @@ impl App {
                 vec2(400., 300.),
             )),
             |ui| {
-                label(ui, "Войти в mashiro", 32., true, ink());
-                ui.add_space(22.);
+                label(ui, "Войти в mashiro", 28., true, ink());
+                ui.add_space(18.);
+                if self.web_login.as_ref().is_some_and(|request| request.waiting()) {
+                    note(ui, "Сайт ждёт подтверждения. Войди в Яндекс, и mashiro сразу предложит войти на сайт.");
+                    ui.add_space(12.);
+                }
                 if self.busy {
                     if self.code.is_empty() {
                         ui.spinner();
@@ -117,7 +120,7 @@ impl App {
                 } else if self.manual {
                     let enter = field(ui, &mut self.token, "OAuth-токен", 400., true).lost_focus()
                         && ui.input(|i| i.key_pressed(Key::Enter));
-                    if (btn(ui, "Войти", 400., 48., ink(), Color32::BLACK, 16.).clicked() || enter)
+                    if (btn(ui, "Войти", 400., 48., accent(), accent_text(accent()), 16.).clicked() || enter)
                         && !self.token.trim().is_empty()
                     {
                         let token = std::mem::take(&mut self.token);
@@ -128,20 +131,20 @@ impl App {
                         self.token.clear();
                     }
                 } else {
-                    let sign_in = btn(ui, "", 400., 52., ink(), Color32::BLACK, 16.);
+                    let sign_in = btn(ui, "", 400., 52., accent(), accent_text(accent()), 16.);
                     ui.painter().text(
                         sign_in.rect.left_center() + vec2(20., 0.),
                         Align2::LEFT_CENTER,
                         "Войти через Яндекс",
                         font(16., true),
-                        Color32::BLACK,
+                        accent_text(accent()),
                     );
                     ui.painter().text(
                         sign_in.rect.right_center() - vec2(20., 0.),
                         Align2::RIGHT_CENTER,
                         CARET_RIGHT,
                         font(20., true),
-                        Color32::BLACK,
+                        accent_text(accent()),
                     );
                     if sign_in.clicked() {
                         self.device()
@@ -165,14 +168,14 @@ impl App {
                     });
                 }
                 if !self.error.is_empty() {
-                    ui.colored_label(Color32::LIGHT_RED, &self.error);
+                    error_text(ui, &self.error);
                 }
             },
         );
         ui.painter().text(
             pos2(x, ui.max_rect().bottom() - 30.),
             Align2::CENTER_CENTER,
-            "mashiro — неофициальный клиент Я.Музыки. ООО «Яндекс» к проекту отношения не имеет.",
+            "Неофициальный клиент Яндекс Музыки. ООО «Яндекс» не связано с проектом.",
             font(12., false),
             ink_dim(),
         );
@@ -314,7 +317,7 @@ impl App {
             ui.add_space(7.);
             ui.horizontal(|ui| {
                 ui.add_space(12.);
-                label(ui, "ПЛЕЙЛИСТЫ", 11., true, ink_dim());
+                label(ui, "Плейлисты", 12., false, ink_muted());
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     ui.add_space(12.);
                     label(

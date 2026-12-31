@@ -11,13 +11,28 @@ pub(super) struct Prefs {
     pub(super) app_font: usize,
     pub(super) app_font_file: String,
     pub(super) theme: String,
-    pub(super) catalog_volume: Option<ui::studio::VolumeDisplay>,
-    pub(super) catalog_palette: ui::ThemePalette,
-    pub(super) catalog_name: String,
+    /// The style on screen. `base_style` keeps it for built-in themes while an own theme is active.
     pub(super) local_style: ui::studio::LocalStyle,
-    pub(super) design_name: String,
-    pub(super) design_description: String,
-    pub(super) custom_palette: ui::ThemePalette,
+    pub(super) base_style: ui::studio::LocalStyle,
+    pub(super) my_themes: Vec<ui::studio::OwnTheme>,
+    pub(super) scale: f32,
+
+    // Read once by `migrate_themes`, never written back.
+    #[serde(rename = "catalog_volume", skip_serializing)]
+    pub(super) old_catalog_volume: Option<ui::studio::VolumeDisplay>,
+    #[serde(rename = "catalog_palette", skip_serializing)]
+    pub(super) old_catalog_palette: Option<ui::ThemePalette>,
+    #[serde(rename = "catalog_name", skip_serializing)]
+    pub(super) old_catalog_name: Option<String>,
+    #[serde(rename = "design_name", skip_serializing)]
+    pub(super) old_design_name: Option<String>,
+    #[serde(rename = "design_description", skip_serializing)]
+    pub(super) old_design_description: Option<String>,
+    #[serde(rename = "custom_palette", skip_serializing)]
+    pub(super) old_palette: Option<ui::ThemePalette>,
+    #[serde(rename = "show_volume_percent", skip_serializing)]
+    pub(super) old_show_volume_percent: Option<bool>,
+
     pub(super) mini_top: bool,
     pub(super) mini_width: f32,
     pub(super) mini_wave: bool,
@@ -57,7 +72,6 @@ pub(super) struct Prefs {
     pub(super) export_sections: [bool; 6],
     pub(super) ducking: ducking::Settings,
     pub(super) share: share::Settings,
-    pub(super) show_volume_percent: bool,
     pub(super) shortcuts: bool,
     pub(super) cache_size: usize,
     pub(super) show_playlists: bool,
@@ -114,17 +128,21 @@ pub(super) struct PlaybackSession {
 impl Default for Prefs {
     fn default() -> Self {
         Self {
-            appearance_version: 1,
+            appearance_version: 2,
             app_font: 0,
             app_font_file: String::new(),
-            theme: "oled".into(),
-            catalog_volume: None,
-            catalog_palette: Default::default(),
-            catalog_name: String::new(),
-            local_style: Default::default(),
-            design_name: "Моя тема".into(),
-            design_description: String::new(),
-            custom_palette: Default::default(),
+            theme: ui::DEFAULT_THEME.key.into(),
+            local_style: ui::studio::LocalStyle::standard(),
+            base_style: ui::studio::LocalStyle::standard(),
+            my_themes: vec![],
+            scale: 1.,
+            old_catalog_volume: None,
+            old_catalog_palette: None,
+            old_catalog_name: None,
+            old_design_name: None,
+            old_design_description: None,
+            old_palette: None,
+            old_show_volume_percent: None,
             mini_top: true,
             mini_width: 396.,
             mini_wave: true,
@@ -164,7 +182,6 @@ impl Default for Prefs {
             export_sections: [true; 6],
             ducking: Default::default(),
             share: Default::default(),
-            show_volume_percent: true,
             shortcuts: true,
             cache_size: 160,
             show_playlists: true,
@@ -181,7 +198,7 @@ impl Default for Prefs {
             pinned_tracks: HashMap::new(),
             pending_queue_playlists: HashMap::new(),
             volume: 0.6,
-            accent: CLASSIC_ACCENT,
+            accent: ui::DEFAULT_THEME.accent,
             width: 230.,
             folder: String::new(),
             history: vec![],
@@ -289,13 +306,4 @@ impl App {
         file.persist(path).map_err(|e| e.error.to_string())?;
         Ok(())
     }
-}
-
-#[test]
-fn volume_percent_defaults_to_visible_and_can_be_hidden() {
-    let mut prefs:Prefs=serde_json::from_str("{}").unwrap();
-    assert!(prefs.show_volume_percent);
-    prefs.show_volume_percent=false;
-    let saved=serde_json::to_string(&prefs).unwrap();
-    assert!(!serde_json::from_str::<Prefs>(&saved).unwrap().show_volume_percent);
 }

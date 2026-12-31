@@ -21,9 +21,9 @@ fn choice_buttons(ui: &mut Ui, selected: &mut usize, items: &[&str]) {
         ui.spacing_mut().item_spacing.x = 3.;
         for (i, name) in items.iter().enumerate() {
             let (bg, fg) = if *selected == i {
-                (Color32::from_gray(61), ink())
+                (surface_hover(), ink())
             } else {
-                (Color32::from_gray(32), ink_dim())
+                (raised(), ink_dim())
             };
             if btn(ui, name, w, 29., bg, fg, 11.5).clicked() {
                 *selected = i;
@@ -40,9 +40,9 @@ fn range(ui: &mut Ui, title: &str, value: &mut f32, lo: f32, hi: f32, step: f64,
     };
     let slider = |ui: &mut Ui| {
         ui.spacing_mut().slider_width = ui.available_width();
-        ui.visuals_mut().widgets.inactive.bg_fill = Color32::from_gray(54);
+        ui.visuals_mut().widgets.inactive.bg_fill = track();
         ui.visuals_mut().widgets.inactive.bg_stroke = Stroke::NONE;
-        ui.visuals_mut().widgets.noninteractive.bg_fill = Color32::from_gray(54);
+        ui.visuals_mut().widgets.noninteractive.bg_fill = track();
         filled_slider(
             ui,
             Slider::new(value, lo..=hi).step_by(step).show_value(false),
@@ -194,7 +194,7 @@ pub(in crate::ui) fn options(ui: &mut Ui, p: &mut Prefs, a: Color32, track: Opti
         egui::Frame::new()
     };
     card.show(ui, |ui| {
-        label(ui, "ШРИФТ И СТРОКИ", 10.5, true, ink_dim());
+        label(ui, "Шрифт и строки", 14., true, ink_dim());
         ui.add_space(5.);
         choices(
             ui,
@@ -275,7 +275,7 @@ pub(in crate::ui) fn options(ui: &mut Ui, p: &mut Prefs, a: Color32, track: Opti
     });
     ui.add_space(10.);
     card.show(ui, |ui| {
-        label(ui, "ФОН И ЭФФЕКТЫ", 10.5, true, ink_dim());
+        label(ui, "Фон и эффекты", 14., true, ink_dim());
         ui.add_space(5.);
         choices(
             ui,

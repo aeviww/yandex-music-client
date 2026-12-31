@@ -225,7 +225,7 @@ impl App {
                 ui.label(RichText::new(status).size(12.).color(ink_dim()));
             }
             if let Some(error) = &self.together.mp3.error {
-                ui.add(Label::new(RichText::new(error).size(12.).color(Color32::LIGHT_RED)).wrap());
+                ui.add(Label::new(RichText::new(error).size(12.).color(danger())).wrap());
             }
         });
         if let Some(peer) = handoff {
@@ -423,7 +423,7 @@ impl App {
             self.save_prefs();
         }
         if let Some(error) = &self.together.error {
-            ui.add(Label::new(RichText::new(error).color(Color32::LIGHT_RED)).wrap());
+            ui.add(Label::new(RichText::new(error).color(danger())).wrap());
         }
         if !self.together.logs.is_empty() {
             ui.collapsing("Журнал подключения", |ui| {
@@ -481,7 +481,7 @@ impl App {
                             Ok((Some(keys::public(&phrase)?), None))
                         });
                     }
-                    if self.together.identity.is_none() && ui.button("Создать фразу").clicked()
+                    if self.together.identity.is_none() && pill(ui, "Создать фразу", false)
                     {
                         self.identity_task(|| {
                             let phrase = keys::create(12)?;
@@ -490,17 +490,17 @@ impl App {
                     }
                     if self.together.identity.is_some() {
                         if self.together.seed_reveal.is_some() {
-                            if ui.button("Скрыть фразу").clicked() {
+                            if pill(ui, "Скрыть фразу", false) {
                                 self.together.seed_reveal = None;
                             }
-                        } else if ui.button("Показать фразу").clicked() {
+                        } else if pill(ui, "Показать фразу", false) {
                             self.identity_task(|| {
                                 let phrase = keys::load()?;
                                 let public = phrase.as_deref().map(keys::public).transpose()?;
                                 Ok((public, phrase))
                             });
                         }
-                        if ui.button("Забыть сохранённую фразу").clicked() {
+                        if pill(ui, "Забыть сохранённую фразу", false) {
                             self.together.confirm_forget = true;
                         }
                     }
@@ -510,13 +510,13 @@ impl App {
                 ui.add(Label::new(phrase).wrap());
             }
             if self.together.confirm_forget {
-                ui.label("Удалить сид-фразу из системного хранилища этого устройства?");
+                note(ui, "Удалить сид-фразу из системного хранилища этого устройства?");
                 ui.horizontal_wrapped(|ui| {
-                    if ui.button("Удалить фразу").clicked() {
+                    if destructive(ui, "Удалить фразу") {
                         self.together.confirm_forget = false;
                         self.identity_task(|| keys::forget().map(|()| (None, None)));
                     }
-                    if ui.button("Отмена").clicked() {
+                    if pill(ui, "Отмена", false) {
                         self.together.confirm_forget = false;
                     }
                 });

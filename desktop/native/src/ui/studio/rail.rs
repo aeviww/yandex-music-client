@@ -59,7 +59,7 @@ impl Rail<'_> {
         let thickness = s.thickness.clamp(1, 8) as f32;
         let amplitude = s.amplitude.min(7) as f32;
         let active = s.progress.map(rgb).unwrap_or(accent);
-        let empty = s.rail.map(rgb).unwrap_or(Color32::from_gray(50));
+        let empty = s.rail.map(rgb).unwrap_or(track());
         let point = |t: f32| {
             let y = match s.shape {
                 Shape::Arc => (std::f32::consts::PI * t).sin(),

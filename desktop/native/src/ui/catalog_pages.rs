@@ -22,7 +22,7 @@ impl App {
         }
         if !self.error.is_empty() {
             ui.horizontal_wrapped(|ui| {
-                ui.colored_label(Color32::LIGHT_RED, &self.error);
+                error_text(ui, &self.error);
                 if icon(ui, X, "Скрыть", ink_dim()) {
                     self.error.clear()
                 }
@@ -82,8 +82,8 @@ impl App {
                         match page {
                             Page::Album(_) => "Релиз",
                             Page::Artist(_) => artist_caption.as_str(),
-                            Page::Liked | Page::Disliked => "КОЛЛЕКЦИЯ",
-                            _ => "ПЛЕЙЛИСТ",
+                            Page::Liked | Page::Disliked => "Коллекция",
+                            _ => "Плейлист",
                         },
                         11.,
                         false,
@@ -426,7 +426,7 @@ impl App {
             }
             if page == Page::Pinned {
                 if let Some(error) = &self.view.track_pins.error {
-                    ui.add(Label::new(RichText::new(error).color(Color32::LIGHT_RED)).wrap());
+                    ui.add(Label::new(RichText::new(error).color(danger())).wrap());
                 }
             }
             ui.add_space(12.);

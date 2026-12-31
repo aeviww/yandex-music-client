@@ -169,22 +169,18 @@ impl App {
         ui.add_space(14.);
         if self.view.clear {
             Modal::new(Id::new("Очистить статистику?"))
-                .frame(
-                    egui::Frame::new()
-                        .fill(Color32::from_rgb(25, 25, 28))
-                        .corner_radius(16.)
-                        .inner_margin(24),
-                )
+.frame(dialog().inner_margin(24))
                 .show(ui.ctx(), |ui| {
                     ui.set_width(360.);
                     label(ui, "Очистить статистику?", 20., true, ink());
                     ui.add_space(10.);
-                    ui.label("Будет удалена вся история на этом компьютере.");
+                    note(ui, "Вся история прослушиваний на этом компьютере будет удалена. Вернуть её нельзя.");
+                    ui.add_space(18.);
                     ui.horizontal(|ui| {
-                        if pill(ui, "Отмена", false) {
+                        if secondary(ui, "Отмена") {
                             self.view.clear = false
                         }
-                        if pill(ui, "Очистить", true) {
+                        if destructive(ui, "Очистить") {
                             self.prefs.stats.clear();
                             self.prefs.history.clear();
                             self.view.active = None;
@@ -237,22 +233,22 @@ impl App {
         let active = s.values.iter().filter(|v| **v > 0.).count();
         let cards = [
             (
-                "ЧАСОВ ПРОСЛУШАНО",
+                "Прослушано",
                 format!("{:.1} ч", total / 3600.),
                 period.to_lowercase(),
             ),
             (
-                "ПРОСЛУШИВАНИЙ",
+                "Прослушиваний",
                 s.plays.to_string(),
                 "засчитанных воспроизведений".into(),
             ),
             (
-                "УНИКАЛЬНЫХ ТРЕКОВ",
+                "Уникальных треков",
                 s.unique.to_string(),
-                format!("Активных дней — {active}"),
+                format!("активных дней: {active}"),
             ),
             (
-                "СРЕДНЕЕ ЗА ДЕНЬ",
+                "В среднем за день",
                 format!("{:.1} мин", total / 60. / days as f64),
                 "по дням периода".into(),
             ),
@@ -271,7 +267,7 @@ impl App {
                     panel()
                         .inner_margin(Margin::symmetric(14, 12))
                         .show(ui, |ui| {
-                            label(ui, *name, 11., true, ink_dim());
+                            label(ui, *name, 12., false, ink_dim());
                             label(ui, value, 22., true, ink());
                             label(ui, sub, 11., false, ink_dim());
                         });

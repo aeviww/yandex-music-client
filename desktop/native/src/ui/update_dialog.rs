@@ -121,11 +121,7 @@ impl App {
             }
         }
         let a = self.accent();
-        let frame = egui::Frame::new()
-            .fill(surface())
-            .stroke((1., divider()))
-            .corner_radius(18.)
-            .inner_margin(26);
+        let frame = dialog();
         Modal::new(Id::new(("updates", first)))
             .frame(frame)
             .show(ctx, |ui| {

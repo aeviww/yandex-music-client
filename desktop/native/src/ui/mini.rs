@@ -46,70 +46,6 @@ fn mini_button(ui: &mut Ui, glyph: &str, description: &str, color: Color32, enab
     .inner
 }
 
-fn mini_seek(
-    ui: &mut Ui,
-    width: f32,
-    position: i64,
-    duration: i64,
-    step: i64,
-    accent: Color32,
-) -> Option<i64> {
-    let (rect, response) = ui.allocate_exact_size(
-        vec2(width.max(1.), 16.),
-        if duration > 0 {
-            Sense::click_and_drag()
-        } else {
-            Sense::hover()
-        },
-    );
-    let pointer = response
-        .interact_pointer_pos()
-        .map(|p| ((p.x - rect.left()) / rect.width()).clamp(0., 1.));
-    let value =
-        if response.is_pointer_button_down_on() || response.drag_stopped() || response.clicked() {
-            pointer.unwrap_or(0.)
-        } else {
-            (position as f32 / duration.max(1) as f32).clamp(0., 1.)
-        };
-    let rail = Rect::from_center_size(rect.center(), vec2(rect.width(), 4.));
-    ui.painter().rect_filled(rail, 2., divider());
-    if value > 0. {
-        ui.painter().rect_filled(
-            Rect::from_min_size(rail.min, vec2(rail.width() * value, rail.height())),
-            2.,
-            accent,
-        );
-    }
-    if duration > 0
-        && (response.hovered() || response.is_pointer_button_down_on() || response.has_focus())
-    {
-        ui.painter().circle_filled(
-            pos2(rail.left() + rail.width() * value, rail.center().y),
-            4.5,
-            accent,
-        );
-    }
-    response.widget_info(|| {
-        WidgetInfo::labeled(WidgetType::Slider, duration > 0, "Позиция воспроизведения")
-    });
-    if duration > 0 && (response.clicked() || response.drag_stopped()) {
-        pointer.map(|p| (p * duration as f32) as i64)
-    } else if duration > 0 && response.has_focus() {
-        let delta = ui.input(|input| {
-            if input.key_pressed(Key::ArrowLeft) {
-                -step
-            } else if input.key_pressed(Key::ArrowRight) {
-                step
-            } else {
-                0
-            }
-        });
-        (delta != 0).then(|| (position + delta).clamp(0, duration))
-    } else {
-        None
-    }
-}
-
 impl App {
     pub(super) fn switch_mini(&mut self, ctx: &Context) {
         let work = self.mini_work_area(ctx);
@@ -389,12 +325,7 @@ impl App {
                             },
                         );
                         let width = (layout.progress.width() - 2. * time_width - 16.).max(1.);
-                        if self.track_loading() || self.studio.design(&self.prefs).is_some() {
-                            self.transport_seek(ui, width, position, total);
-                        } else if let Some(progress) = mini_seek(ui, width, position, total, self.prefs.seek_step(), accent)
-                        {
-                            self.seek_to(progress);
-                        }
+                        self.transport_seek(ui, width, position, total);
                         ui.allocate_ui_with_layout(
                             vec2(time_width, 16.),
                             Layout::right_to_left(Align::Center),
@@ -484,7 +415,7 @@ impl App {
                         let (rect, response) =
                             ui.allocate_exact_size(vec2(width, 32.), Sense::click());
                         let fill = if response.hovered() || response.has_focus() {
-                            Color32::from_gray(224)
+                            blend(ink(), background(), 0.12)
                         } else {
                             ink()
                         };
@@ -494,7 +425,7 @@ impl App {
                             Align2::CENTER_CENTER,
                             title,
                             font(12., true),
-                            Color32::BLACK,
+                            background(),
                         );
                         response
                             .widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, text));

@@ -38,7 +38,7 @@ impl App {
                     ui.label(RichText::new("Загрузка…").color(ink_dim()));
                 }
                 if let Some(error) = &state.error {
-                    ui.add(Label::new(RichText::new(error).color(Color32::LIGHT_RED)).wrap());
+                    ui.add(Label::new(RichText::new(error).color(danger())).wrap());
                 }
                 let mut select = None;
                 if let Some(queues) = &state.list {

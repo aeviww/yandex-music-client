@@ -183,6 +183,7 @@ struct View {
     library_filters: ui::LibraryFilters,
     full_size: Option<Vec2>,
     font: usize,
+    scale: f32,
     app_font_file: String,
     station: String,
     stations: Vec<(String, String)>,
@@ -217,9 +218,10 @@ struct View {
     entered: f64,
 }
 struct App {
+    web_login: Option<web_login::Request>,
+    theme_catalog: ui::ThemeCatalog,
     ducking: ducking::Monitor,
     updates: updates::State,
-    web_login: Option<web_login::Request>,
     tray: tray::Tray,
     discord: discord::Discord,
     analytics: analytics::Analytics,
@@ -259,7 +261,6 @@ struct App {
     local: Vec<TrackDto>,
     player: Player,
     studio: ui::studio::Studio,
-    theme_catalog: ui::ThemeCatalog,
     prefs: Prefs,
     images: HashMap<String, Option<TextureHandle>>,
     limit: Arc<tokio::sync::Semaphore>,

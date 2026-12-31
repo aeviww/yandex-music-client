@@ -150,7 +150,7 @@ impl App {
                 }
             });
             if !dialog.error.is_empty() {
-                ui.colored_label(Color32::LIGHT_RED, &dialog.error);
+                error_text(ui, &dialog.error);
             }
         });
         if saved {
@@ -186,11 +186,7 @@ impl App {
             }
             return;
         }
-        let frame = egui::Frame::new()
-            .fill(surface())
-            .corner_radius(18.)
-            .inner_margin(22)
-            .stroke((1., divider()));
+        let frame = dialog();
         let response = Modal::new(Id::new("share-track"))
             .frame(frame)
             .show(ctx, |ui| {
@@ -293,7 +289,7 @@ impl App {
             ui.add_space(10.);
         }
         if !d.error.is_empty() {
-            ui.colored_label(Color32::LIGHT_RED, &d.error);
+            error_text(ui, &d.error);
         }
         let submit = ui
             .horizontal_wrapped(|ui| {

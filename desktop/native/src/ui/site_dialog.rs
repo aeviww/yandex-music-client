@@ -25,10 +25,21 @@ pub(crate) fn show(
     action: Option<&str>,
     body: impl FnOnce(&mut Ui),
 ) -> Choice {
-    show_for_site(app, ctx, id, "themashiro.cv", action, body)
+    show_for_site(
+        app,
+        ctx,
+        id,
+        host(crate::web_login::site_origin()),
+        action,
+        body,
+    )
 }
 
-fn show_for_site(
+fn host(origin: &str) -> &str {
+    origin.split_once("://").map_or(origin, |(_, host)| host)
+}
+
+pub(crate) fn show_for_site(
     app: &App,
     ctx: &Context,
     id: &str,
@@ -36,46 +47,34 @@ fn show_for_site(
     action: Option<&str>,
     body: impl FnOnce(&mut Ui),
 ) -> Choice {
-    let a = app.accent();
     let mut choice = Choice::Wait;
-    let modal = Modal::new(Id::new(id))
-        .backdrop_color(Color32::from_black_alpha(167))
-        .frame(
-            egui::Frame::new()
-                .fill(surface())
-                .corner_radius(22)
-                .stroke(Stroke::new(1_f32, divider()))
-                .inner_margin(24),
-        )
-        .show(ctx, |ui| {
-            ui.set_width((ctx.screen_rect().width() - 84.).clamp(270., 404.));
-            ui.spacing_mut().item_spacing = vec2(8., 0.);
-            ui.horizontal(|ui| {
-                ui.add(Image::new((app.logo.id(), Vec2::splat(22.))).tint(ink()));
-                label(ui, site, 14., true, ink_dim());
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if icon(ui, X, "Закрыть", ink_dim()) {
-                        choice = Choice::Dismiss;
-                    }
-                });
+    let modal = Modal::new(Id::new(id)).frame(dialog()).show(ctx, |ui| {
+        ui.set_width((ctx.screen_rect().width() - 84.).clamp(270., 404.));
+        ui.spacing_mut().item_spacing = vec2(8., 0.);
+        ui.horizontal(|ui| {
+            ui.add(Image::new((app.logo.id(), Vec2::splat(20.))));
+            label(ui, site, 13., false, ink_dim());
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if icon(ui, X, "Закрыть", ink_dim()) {
+                    choice = Choice::Dismiss;
+                }
             });
-            ui.add_space(16.);
-            body(ui);
-            if let Some(action) = action {
-                ui.add_space(22.);
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 10.;
-                    let w = ui.available_width();
-                    let secondary = (w * 0.36).round();
-                    if btn(ui, "Отмена", secondary, 44., raised(), ink(), 15.).clicked() {
-                        choice = Choice::Dismiss;
-                    }
-                    if btn(ui, action, w - secondary - 10., 44., a, accent_text(a), 15.).clicked() {
-                        choice = Choice::Accept;
-                    }
-                });
-            }
         });
+        ui.add_space(16.);
+        body(ui);
+        if let Some(action) = action {
+            ui.add_space(22.);
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 8.;
+                if primary(ui, action) {
+                    choice = Choice::Accept;
+                }
+                if secondary(ui, "Отмена") {
+                    choice = Choice::Dismiss;
+                }
+            });
+        }
+    });
     if modal.should_close() {
         Choice::Dismiss
     } else {
@@ -83,8 +82,8 @@ fn show_for_site(
     }
 }
 
-pub(crate) fn login(app: &App, ctx: &Context, origin: &str, code: &str) -> Choice {
-    let site = origin.split_once("://").map_or(origin, |(_, site)| site);
+pub(crate) fn login(app: &App, ctx: &Context, origin: &str, code: &str, left: u64) -> Choice {
+    let site = host(origin);
     show_for_site(
         app,
         ctx,
@@ -92,26 +91,26 @@ pub(crate) fn login(app: &App, ctx: &Context, origin: &str, code: &str) -> Choic
         site,
         Some("Подтвердить вход"),
         |ui| {
-            label(ui, "Вход на сайт", 27., true, ink());
+            label(ui, "Войти на сайт?", 20., true, ink());
             ui.add_space(8.);
             ui.horizontal(|ui| {
                 label(ui, USER, 16., false, ink_dim());
                 label(
                     ui,
                     format!("Яндекс · {}", app.account_display_name()),
-                    15.,
+                    13.5,
                     false,
                     ink_dim(),
                 );
             });
             ui.add_space(20.);
-            let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 86.), Sense::hover());
+            let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 76.), Sense::hover());
             let a = app.accent();
             let paint = ui.painter();
-            paint.rect_filled(r, 15., blend(background(), a, 0.095));
+            paint.rect_filled(r, studio::corners().cards, blend(background(), a, 0.095));
             paint.rect_stroke(
                 r,
-                15.,
+                studio::corners().cards,
                 Stroke::new(1_f32, blend(surface(), a, 0.28)),
                 StrokeKind::Inside,
             );
@@ -122,16 +121,50 @@ pub(crate) fn login(app: &App, ctx: &Context, origin: &str, code: &str) -> Choic
                     center,
                     Align2::CENTER_CENTER,
                     c,
-                    FontId::monospace(35.),
+                    preview_font("jetbrains", 28.),
                     blend(a, ink(), 0.55),
                 );
             }
-            ui.add_space(15.);
-            paragraph(ui,"Сверь код с браузером. Если ты не запрашивал вход или код отличается, нажми «Отмена».",15.);
-            ui.add_space(16.);
-            line(ui);
-            ui.add_space(13.);
-            paragraph(ui, &format!("Для проверки аккаунта mashiro передаст токен Яндекса на {origin}. Сервер не сохраняет токен."), 13.);
+            ui.add_space(14.);
+            paragraph(ui, "Сверь код с тем, что показывает браузер. Если ты не запрашивал вход или код отличается, нажми «Отмена».", 14.);
+            ui.add_space(10.);
+            paragraph(ui, &format!("Чтобы проверить аккаунт, mashiro передаст токен Яндекса на {site}. Сервер его не сохраняет."), 12.5);
+            ui.add_space(6.);
+            paragraph(ui, &format!("Код действует ещё {left} с."), 12.5);
         },
     )
+}
+
+pub(crate) fn message(
+    app: &App,
+    ctx: &Context,
+    origin: &str,
+    title: &str,
+    text: &str,
+    action: Option<&str>,
+) -> Choice {
+    let mut done = false;
+    let choice = show_for_site(app, ctx, "web-login", host(origin), action, |ui| {
+        label(ui, title, 20., true, ink());
+        ui.add_space(8.);
+        paragraph(ui, text, 14.);
+        if action.is_none() {
+            ui.add_space(20.);
+            done = primary(ui, "Готово");
+        }
+    });
+    if done {
+        Choice::Dismiss
+    } else {
+        choice
+    }
+}
+
+pub(crate) fn waiting(app: &App, ctx: &Context, origin: &str, text: &str) -> Choice {
+    show_for_site(app, ctx, "web-login", host(origin), None, |ui| {
+        ui.horizontal(|ui| {
+            ui.spinner();
+            label(ui, text, 16., true, ink());
+        });
+    })
 }

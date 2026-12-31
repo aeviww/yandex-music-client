@@ -73,12 +73,7 @@ impl App {
         let mut close = false;
         let width = (ctx.screen_rect().width() - 48.).clamp(240., 510.);
         let modal = Modal::new(Id::new("artist-details"))
-            .frame(
-                egui::Frame::new()
-                    .fill(surface())
-                    .corner_radius(12.)
-                    .inner_margin(16),
-            )
+.frame(dialog().inner_margin(20))
             .show(ctx, |ui| {
                 ui.set_width(width);
                 let cover = self.content.cover.clone();

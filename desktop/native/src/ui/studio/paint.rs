@@ -92,22 +92,12 @@ impl Motion {
     }
 }
 impl Studio {
-    pub(crate) fn design<'a>(&'a self, p: &'a Prefs) -> Option<&'a Design> {
-        if p.theme == "custom" {
-            Some(&p.local_style.design)
-        } else {
-            self.preset.as_ref()
-        }
-    }
     pub(in crate::ui) fn asset(
         &mut self,
         ctx: &Context,
         p: &Prefs,
         key: &str,
     ) -> Option<TextureId> {
-        if p.theme != "custom" {
-            return None;
-        }
         match key {
             "logo" => &mut self.clips.logo,
             "search" => &mut self.clips.search,
@@ -126,7 +116,7 @@ impl Studio {
         color: Option<[u8; 3]>,
     ) -> Rect {
         let r = ui.max_rect().shrink(panel.inset as f32);
-        if p.theme == "custom" && panel.opacity < 100 {
+        if panel.opacity < 100 {
             if let Some(c) = &mut self.clips.background {
                 c.glass(ui, r, panel.blur, panel.radius, p.motion);
             }

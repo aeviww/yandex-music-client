@@ -18,15 +18,11 @@ impl App {
             // An earlier request may finish after the dialog was dismissed or reopened.
             if !matches!(&app.theme_catalog.install,Some(Install::Loading(active)) if Arc::ptr_eq(active,&pending)){return;}
             let state = match result {
-                Ok(items) => match items.into_iter().find(|e| e.id == format!("catalog:{id}")) {
+                Ok(items) => match items.into_iter().find(|e| e.id == id) {
                     Some(entry) => Install::Ready(entry),
-                    None => Install::Error("Тема больше недоступна".into()),
+                    None => Install::Error("Такой темы в каталоге больше нет.".into()),
                 },
-                Err(error) => builtins()
-                    .into_iter()
-                    .find(|entry| entry.id == format!("catalog:{id}"))
-                    .map(Install::Ready)
-                    .unwrap_or(Install::Error(error)),
+                Err(error) => Install::Error(error),
             };
             app.theme_catalog.install = Some(state);
         });
@@ -38,16 +34,22 @@ impl App {
         let Some(state) = &self.theme_catalog.install else {
             return;
         };
-        let action = matches!(state, Install::Ready(_)).then_some("Установить тему");
+        let action = match state {
+            Install::Ready(entry) if self.prefs.installed(&entry.id).is_some() => {
+                Some("Включить тему")
+            }
+            Install::Ready(_) => Some("Установить тему"),
+            _ => None,
+        };
         let choice = site_dialog::show(self, ctx, "theme-install", action, |ui| match state {
             Install::Loading(_) => {
                 ui.horizontal(|ui| {
                     ui.spinner();
-                    label(ui, "Загружаем тему…", 18., true, ink());
+                    label(ui, "Загружаем тему…", 16., true, ink());
                 });
             }
             Install::Error(message) => {
-                label(ui, "Тема недоступна", 23., true, ink());
+                label(ui, "Не удалось установить тему", 20., true, ink());
                 ui.add_space(10.);
                 site_dialog::paragraph(ui, message, 15.);
             }
@@ -55,23 +57,21 @@ impl App {
                 ui.add(
                     Label::new(
                         RichText::new(&entry.name)
-                            .font(font(26., true))
+                            .font(font(22., true))
                             .color(ink()),
                     )
                     .wrap(),
                 );
                 ui.add_space(7.);
-                site_dialog::paragraph(ui, &entry.description, 15.);
+                site_dialog::paragraph(ui, &entry.description, 14.);
+                ui.add_space(4.);
+                let author = entry.author.as_deref().unwrap_or("mashiro");
+                label(ui, format!("Автор: {author}"), 13., false, ink_muted());
                 ui.add_space(18.);
-                let mode = entry
-                    .volume_display
-                    .unwrap_or(if self.prefs.show_volume_percent {
-                        studio::VolumeDisplay::Both
-                    } else {
-                        studio::VolumeDisplay::Slider
-                    });
+                let mode = entry.volume_display.unwrap_or(studio::VolumeDisplay::Both);
+                let tint = entry.accent.map_or(self.accent(), rgb);
                 if let Some(sample) = &sample {
-                    preview(ui, entry.palette, mode, self.accent(), sample);
+                    preview(ui, entry.palette, mode, tint, sample);
                 }
             }
         });
@@ -79,22 +79,11 @@ impl App {
             self.theme_catalog.install = None;
         } else if choice == Choice::Accept {
             if let Some(Install::Ready(entry)) = self.theme_catalog.install.take() {
-                let old = (
-                    self.prefs.theme.clone(),
-                    self.prefs.catalog_name.clone(),
-                    self.prefs.catalog_palette,
-                    self.prefs.catalog_volume,
-                );
                 entry.apply(&mut self.prefs);
-                if self.try_save_prefs().is_err() {
-                    (
-                        self.prefs.theme,
-                        self.prefs.catalog_name,
-                        self.prefs.catalog_palette,
-                        self.prefs.catalog_volume,
-                    ) = old;
-                    self.theme_catalog.install =
-                        Some(Install::Error("Не удалось сохранить тему".into()));
+                if let Err(error) = self.try_save_prefs() {
+                    self.theme_catalog.install = Some(Install::Error(format!(
+                        "Тема включена, но не сохранена: {error}"
+                    )));
                 }
                 ctx.request_repaint();
             }
@@ -186,12 +175,20 @@ fn preview(
         );
         paint.circle_filled(left + vec2(w * value, 0.), 4., accent);
     };
-    rail(bar.left_top() + vec2(5., 95.), bar.width() - 10., sample.progress());
+    rail(
+        bar.left_top() + vec2(5., 95.),
+        bar.width() - 10.,
+        sample.progress(),
+    );
     let bottom = bar.left_bottom() + vec2(4., -15.);
     paint.text(
         bottom,
         Align2::LEFT_CENTER,
-        format!("{}   /   {}", clock(sample.position), clock(sample.duration)),
+        format!(
+            "{}   /   {}",
+            clock(sample.position),
+            clock(sample.duration)
+        ),
         font(13., false),
         dim,
     );

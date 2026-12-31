@@ -110,7 +110,7 @@ async fn handle(
         let request = Request::new(origin, ticket, None);
         let queued = tx
             .send(Box::new(move |app| {
-                if app.web_login.is_none() {
+                if app.web_login.as_ref().is_none_or(Request::finished) {
                     app.web_login = Some(request);
                 }
                 app.tray_action("show");
@@ -123,7 +123,7 @@ async fn handle(
     let _ = tx.send(Box::new(move |app| {
         if app.login || app.uid <= 0 {
             let _ = result.send(401);
-        } else if app.web_login.is_some() {
+        } else if app.web_login.as_ref().is_some_and(|r| !r.finished()) {
             let _ = result.send(409);
         } else {
             app.web_login = Some(Request::new(origin, ticket, Some(result)));

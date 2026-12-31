@@ -27,35 +27,31 @@ struct Document {
     images: Images,
 }
 
-pub struct Imported {
-    pub palette: ThemePalette,
-    pub accent: Option<[u8; 3]>,
-    pub style: LocalStyle,
-    pub name: String,
-    pub description: String,
-    pub clips: Clips,
-}
-
-fn unpack(value: Option<String>, wallpaper: bool) -> Result<(String, Option<media::Clip>), String> {
+fn unpack(value: Option<String>, wallpaper: bool) -> Result<String, String> {
     let Some(value) = value else {
-        return Ok(Default::default());
+        return Ok(String::new());
     };
     let bytes = STANDARD
         .decode(value)
-        .map_err(|_| "Неверный Base64 в images")?;
-    let clip = media::decode(&bytes, wallpaper)?;
-    Ok((media::store(&bytes)?, Some(clip)))
+        .map_err(|_| "Изображение в файле темы повреждено")?;
+    media::decode(&bytes, wallpaper)?;
+    media::store(&bytes)
 }
 
-pub fn import(path: &Path) -> Result<Imported, String> {
+pub fn import(path: &Path) -> Result<OwnTheme, String> {
     let bytes = media::read(path, 66 * 1024 * 1024)?;
-    let mut json: serde_json::Value = serde_json::from_slice(&bytes)
-        .map_err(|e| format!("Ошибка JSON в строке {}, столбец {}", e.line(), e.column()))?;
+    let mut json: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| {
+        format!(
+            "Файл темы повреждён: строка {}, столбец {}",
+            e.line(),
+            e.column()
+        )
+    })?;
     for key in ["background", "surface", "raised", "hover", "text"] {
         let color = json
             .get_mut("palette")
             .and_then(|v| v.get_mut(key))
-            .ok_or_else(|| format!("Нет цвета {key}"))?;
+            .ok_or_else(|| format!("В файле темы нет цвета {key}"))?;
         if let Some(text) = color.as_str() {
             let hex = text.strip_prefix('#').ok_or("Ожидается #RRGGBB")?;
             let rgb = hex::decode(hex).map_err(|_| "Ожидается #RRGGBB")?;
@@ -65,37 +61,27 @@ pub fn import(path: &Path) -> Result<Imported, String> {
     let doc: Document =
         serde_json::from_value(json).map_err(|_| "Проверьте поля и значения в файле темы")?;
     doc.design.validate()?;
+    let mut design = doc.design;
+    let volume = &mut design.layout.player.volume;
+    volume.set_mode(volume.mode());
     if doc.name.len() > 256 || doc.description.len() > 1024 {
         return Err("Слишком длинное название или описание".into());
     }
-    let (wallpaper, bg) = unpack(doc.images.wallpaper, true)?;
-    let (play, button) = unpack(doc.images.play, false)?;
-    let (knob, marker) = unpack(doc.images.knob, false)?;
-    let (logo, logo_clip) = unpack(doc.images.logo, false)?;
-    let (search, search_clip) = unpack(doc.images.search, false)?;
-    let (volume, volume_clip) = unpack(doc.images.volume, false)?;
-    Ok(Imported {
-        palette: doc.palette,
-        accent: doc.accent,
+    Ok(OwnTheme {
         name: doc.name,
         description: doc.description,
+        palette: doc.palette,
+        accent: doc.accent.unwrap_or(DEFAULT_THEME.accent),
         style: LocalStyle {
-            design: doc.design,
-            logo,
-            search,
-            volume,
-            wallpaper,
-            play,
-            knob,
+            design,
+            wallpaper: unpack(doc.images.wallpaper, true)?,
+            play: unpack(doc.images.play, false)?,
+            knob: unpack(doc.images.knob, false)?,
+            logo: unpack(doc.images.logo, false)?,
+            search: unpack(doc.images.search, false)?,
+            volume: unpack(doc.images.volume, false)?,
         },
-        clips: Clips {
-            background: bg,
-            logo: logo_clip,
-            search: search_clip,
-            volume: volume_clip,
-            button,
-            marker,
-        },
+        ..Default::default()
     })
 }
 
@@ -109,9 +95,12 @@ fn pack(key: &str) -> Result<Option<String>, String> {
 pub fn export(path: &Path, prefs: &Prefs) -> Result<(), String> {
     let local = &prefs.local_style;
     let doc = Document {
-        name: prefs.design_name.clone(),
-        description: prefs.design_description.clone(),
-        palette: prefs.custom_palette,
+        name: prefs.theme_title().into(),
+        description: prefs
+            .own_theme()
+            .map(|t| t.description.clone())
+            .unwrap_or_default(),
+        palette: prefs.palette(),
         accent: Some(prefs.accent),
         design: local.design.clone(),
         images: Images {
@@ -157,4 +146,30 @@ fn volume_modes_round_trip_and_old_files_still_load() {
             .mode(),
         Percent
     );
+}
+
+#[test]
+fn imported_theme_joins_the_list_and_bad_files_change_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("test.json");
+    let mut source = Prefs::default();
+    source.set_palette(ThemePalette::derived([12, 19, 44], [240; 3]));
+    source.own_theme_mut().unwrap().name = "Сумерки".into();
+    source.accent = [4, 100, 200];
+    source.local_style.design.shape = Shape::Arc;
+    let player = &mut source.local_style.design.layout.player;
+    player.items.swap(5, 7);
+    player.items[4].hidden = true;
+    export(&path, &source).unwrap();
+
+    let mut p = Prefs::default();
+    for name in ["Сумерки", "Сумерки 2"] {
+        p.add_theme(import(&path).unwrap());
+        assert_eq!((p.theme_title(), p.accent), (name, source.accent));
+        assert!(p.palette() == source.palette() && p.local_style == source.local_style);
+    }
+    let restored: Prefs = serde_json::from_slice(&serde_json::to_vec(&p).unwrap()).unwrap();
+    assert!(restored.my_themes == p.my_themes);
+    std::fs::write(&path, b"{bad").unwrap();
+    assert!(import(&path).is_err_and(|e| e.contains("строка 1")));
 }

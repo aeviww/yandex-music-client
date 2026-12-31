@@ -16,6 +16,25 @@ pub(crate) struct Request {
     ticket: String,
     result: Option<oneshot::Sender<u16>>,
     expires: Instant,
+    stage: Stage,
+}
+
+/// Where the request is: the person sees the outcome in the app, not only in the browser.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Stage {
+    Confirm,
+    Sending,
+    Done,
+    Failed(&'static str),
+}
+
+/// The website this build talks to. Debug builds may use a local copy.
+pub(crate) fn site_origin() -> &'static str {
+    #[cfg(debug_assertions)]
+    if std::env::var("MASHIRO_LOCAL_SITE").as_deref() == Ok("1") {
+        return LOCAL_ORIGIN;
+    }
+    ORIGIN
 }
 
 impl Request {
@@ -25,7 +44,17 @@ impl Request {
             ticket,
             result,
             expires: Instant::now() + Duration::from_secs(120),
+            stage: Stage::Confirm,
         }
+    }
+}
+
+impl Request {
+    fn finished(&self) -> bool {
+        matches!(self.stage, Stage::Done | Stage::Failed(_))
+    }
+    pub(crate) fn waiting(&self) -> bool {
+        self.stage == Stage::Confirm
     }
 }
 

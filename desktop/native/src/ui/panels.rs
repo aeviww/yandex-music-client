@@ -270,12 +270,7 @@ impl App {
         }
         if self.view.create {
             let response = Modal::new(Id::new("new-playlist"))
-                .frame(
-                    egui::Frame::new()
-                        .fill(Color32::from_rgb(25, 25, 28))
-                        .corner_radius(16.)
-                        .inner_margin(24),
-                )
+.frame(dialog().inner_margin(24))
                 .show(ctx, |ui| {
                     ui.set_width(364.);
                     let saving = self.view.queue_playlist_tracks.is_some();
@@ -313,7 +308,7 @@ impl App {
                         );
                         if !self.error.is_empty() {
                             ui.add(
-                                Label::new(RichText::new(&self.error).color(Color32::LIGHT_RED))
+                                Label::new(RichText::new(&self.error).color(danger()))
                                     .wrap(),
                             );
                         }
@@ -345,7 +340,7 @@ impl App {
                             } else {
                                 surface_hover()
                             },
-                            if valid { Color32::BLACK } else { ink_dim() },
+                            if valid { accent_text(self.accent()) } else { ink_dim() },
                             13.,
                         )
                         .clicked()
