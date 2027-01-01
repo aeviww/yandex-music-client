@@ -326,15 +326,15 @@ fn parse(bytes: &[u8]) -> Option<Prefs> {
 
 pub(super) fn load() -> Prefs {
     let Some(path) = prefs_path() else {
-        return Prefs::default();
+        return Prefs::fresh();
     };
     let Ok(bytes) = std::fs::read(&path) else {
-        return Prefs::default();
+        return Prefs::fresh();
     };
     if serde_json::from_slice::<Prefs>(&bytes).is_err() {
         let _ = std::fs::copy(&path, path.with_file_name("native.broken.json"));
     }
-    let mut prefs = parse(&bytes).unwrap_or_default();
+    let mut prefs = parse(&bytes).unwrap_or_else(Prefs::fresh);
     prefs.text.migrate_typography();
     prefs
 }

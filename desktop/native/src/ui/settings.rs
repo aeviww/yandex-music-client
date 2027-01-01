@@ -405,6 +405,7 @@ impl App {
                                 social: std::mem::take(&mut p.social),
                                 ..Default::default()
                             };
+                            p.select_default_theme();
                             self.studio.reset();
                             self.apply_eq();
                             self.volume();

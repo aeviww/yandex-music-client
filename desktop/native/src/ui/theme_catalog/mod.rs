@@ -6,6 +6,9 @@ use crate::web_login::site_origin;
 use install::Install;
 use studio::{LocalStyle, OwnTheme, VolumeDisplay};
 
+/// Catalog theme that new users start with.
+const DEFAULT_ENTRY: &str = "bubble";
+
 #[derive(Clone, serde::Deserialize)]
 struct Entry {
     id: String,
@@ -94,6 +97,20 @@ impl Entry {
 }
 
 impl Prefs {
+    /// Settings for the first launch. `default()` also fills the gaps in saved files,
+    /// so it must not add a theme there.
+    pub(crate) fn fresh() -> Self {
+        let mut prefs = Self::default();
+        prefs.select_default_theme();
+        prefs
+    }
+
+    pub(crate) fn select_default_theme(&mut self) {
+        if let Some(entry) = collection().iter().find(|e| e.id == DEFAULT_ENTRY) {
+            entry.apply(self);
+        }
+    }
+
     pub(crate) fn upgrade_catalog_layouts(&mut self) {
         if self.my_themes.is_empty() {
             return;
@@ -211,6 +228,7 @@ fn decode_entries(bytes: &[u8]) -> Result<Vec<Entry>, String> {
             entry.volume_display = Some(VolumeDisplay::Both);
             if let Some(design) = &mut entry.design {
                 design.layout.sidebar.mode = studio::layout::Mode::Icons;
+                design.layout.sidebar.gear = false;
                 design.layout.player.height = design.layout.player.height.or(entry.player_height);
                 design.layout.player.volume.read_only_percent = true;
                 design.layout.player.volume.set_mode(VolumeDisplay::Both);
@@ -407,6 +425,18 @@ fn collection_preserves_custom_sizes_and_colours() {
             assert_eq!(Some(prefs.accent), entry.accent);
         }
     }
+}
+
+#[test]
+fn new_users_start_with_fuchsia_and_saved_themes_stay() {
+    let mut prefs = Prefs::fresh();
+    assert_eq!((prefs.theme_title(), prefs.accent), ("Фуксия", [255, 0, 122]));
+    assert!(!prefs.design().layout.sidebar.gear);
+    prefs.select_theme("nord");
+    prefs.select_default_theme();
+    assert_eq!((prefs.theme_title(), prefs.my_themes.len()), ("Фуксия", 1));
+    let saved: Prefs = serde_json::from_str(r#"{"appearance_version":2,"theme":"nord"}"#).unwrap();
+    assert!(saved.theme == "nord" && saved.my_themes.is_empty());
 }
 
 #[test]
