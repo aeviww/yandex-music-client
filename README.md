@@ -162,13 +162,13 @@ mashiro - кастомный клиент яндекс музыки с откр�
 
 ## сборка
 
-понадобится [rust](https://rustup.rs/) (stable). для windows также нужны visual studio build tools с компонентами c++; для macos - xcode command line tools.
+понадобятся [rust](https://rustup.rs/) (stable) и cmake для сборки libopus. для windows также нужны visual studio build tools с компонентами c++. для macos нужны xcode command line tools.
 
 на ubuntu/debian сначала установите системные зависимости:
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y build-essential pkg-config libasound2-dev libpulse-dev libudev-dev libdbus-1-dev libgtk-3-dev libayatana-appindicator3-dev
+sudo apt-get install -y build-essential cmake pkg-config libasound2-dev libpulse-dev libudev-dev libdbus-1-dev libgtk-3-dev libayatana-appindicator3-dev
 ```
 
 ```bash

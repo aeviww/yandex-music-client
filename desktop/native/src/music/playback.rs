@@ -1,5 +1,4 @@
 use super::*;
-use std::{fs::File, io::BufReader};
 
 impl App {
     pub fn current(&self) -> Option<&TrackDto> {
@@ -204,9 +203,7 @@ impl App {
                     return Err("Войди в Яндекс Музыку, чтобы слушать треки каталога".into());
                 }
                 if let Some(path) = id.strip_prefix("local:") {
-                    let f = File::open(path).map_err(|e| e.to_string())?;
-                    return media::guarded(BufReader::new(f))
-                        .map(|source| media::Started::local(source, "Локальный файл", offset));
+                    return media::local_file(path, offset).await;
                 }
                 media::source(&api, request, cached, prefetch, offset).await
             },
