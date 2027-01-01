@@ -161,6 +161,7 @@ impl App {
                         face.size,
                         artist_size,
                         Some((face.family, p.panel.text.map(rgb))),
+                        true,
                     );
                     if badge {
                         label(&mut b, "без цензуры", 9., true, accent);

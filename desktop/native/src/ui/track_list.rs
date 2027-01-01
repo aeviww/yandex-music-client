@@ -1,6 +1,83 @@
 mod rows;
 use super::*;
 
+#[test]
+fn track_menu_opens_from_player_and_lyrics() {
+    use egui::{epaint::Shape, Event, PointerButton, RawInput};
+
+    fn text_position(shapes: &[egui::epaint::ClippedShape], text: &str) -> Option<Pos2> {
+        fn find(shape: &Shape, text: &str) -> Option<Pos2> {
+            match shape {
+                Shape::Text(label) if label.galley.text() == text => {
+                    Some(label.pos + label.galley.size() / 2.)
+                }
+                Shape::Vec(shapes) => shapes.iter().find_map(|shape| find(shape, text)),
+                _ => None,
+            }
+        }
+        shapes.iter().find_map(|shape| find(&shape.shape, text))
+    }
+
+    for (lyrics, fullscreen, target, button) in [
+        (false, false, "Тестовый трек", PointerButton::Secondary),
+        (false, false, MUSIC_NOTES_SIMPLE, PointerButton::Secondary),
+        (false, false, DOTS_THREE, PointerButton::Primary),
+        (true, false, "Строка текста", PointerButton::Secondary),
+        (true, true, "Строка текста", PointerButton::Secondary),
+    ] {
+        let ctx = Context::default();
+        super::style(&ctx);
+        let logo = ctx.load_texture(
+            "test-logo",
+            ColorImage::new([1, 1], Color32::WHITE),
+            Default::default(),
+        );
+        let (tx, rx) = std::sync::mpsc::channel();
+        let mut app = App::from_prefs(ctx.clone(), Prefs::default(), logo, tx, rx);
+        app.player.queue.push(TrackDto {
+            id: "local:test.opus".into(),
+            title: "Тестовый трек".into(),
+            ..Default::default()
+        });
+        app.page = if lyrics { Page::Lyrics } else { Page::Home };
+        app.view.fullscreen = fullscreen;
+        app.content.lyrics.push(LyricsLineDto {
+            time_ms: 1000,
+            text: "Строка текста".into(),
+        });
+
+        let mut frame = |events| {
+            ctx.run(
+                RawInput {
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1280., 800.))),
+                    events,
+                    ..Default::default()
+                },
+                |ctx| {
+                    if lyrics {
+                        app.lyrics_screen(ctx);
+                    } else {
+                        app.player_bar(ctx);
+                    }
+                },
+            )
+        };
+        frame(vec![]);
+        let shapes = frame(vec![]).shapes;
+        let pos = text_position(&shapes, target).unwrap_or_else(|| panic!("Missing {target}"));
+        for pressed in [true, false] {
+            frame(vec![
+                Event::PointerMoved(pos),
+                Event::PointerButton { pos, button, pressed, modifiers: Modifiers::NONE },
+            ]);
+        }
+        assert!(
+            text_position(&frame(vec![]).shapes, "Копировать данные трека").is_some(),
+            "Menu did not open for {target}, fullscreen={fullscreen}"
+        );
+    }
+}
+
 #[derive(Clone, Copy)]
 enum PlaylistEdit {
     Insert,
@@ -99,6 +176,31 @@ impl App {
         t: &TrackDto,
         playlist_row: Option<((i64, i64), usize)>,
     ) -> bool {
+        self.show_track_menu(t, playlist_row, |contents| {
+            response.context_menu(contents);
+        })
+    }
+
+    pub(super) fn track_menu_button(&mut self, ui: &mut Ui, track: &TrackDto) {
+        self.show_track_menu(track, None, |contents| {
+            ui.scope(|ui| {
+                ui.spacing_mut().button_padding = vec2(2., 0.);
+                let button = Button::new(
+                    RichText::new(DOTS_THREE).font(font(16., false)).color(ink_dim()),
+                ).frame(false);
+                egui::menu::menu_custom_button(ui, button, contents)
+                    .response
+                    .on_hover_text("Действия с треком");
+            });
+        });
+    }
+
+    fn show_track_menu(
+        &mut self,
+        t: &TrackDto,
+        playlist_row: Option<((i64, i64), usize)>,
+        show: impl FnOnce(&mut dyn FnMut(&mut Ui)),
+    ) -> bool {
         let mut menu_action = None;
         let mut edit = None;
         let liked = self.liked.contains(&t.id);
@@ -106,7 +208,7 @@ impl App {
             && !t.id.is_empty()
             && !t.id.starts_with("local:")
             && !t.id.starts_with("neuro:");
-        response.context_menu(|ui| {
+        show(&mut |ui| {
             style_track_menu(ui);
             let section =
                 |ui: &mut Ui, icon: &str, title: &str, content: &mut dyn FnMut(&mut Ui)| {
