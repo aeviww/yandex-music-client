@@ -170,11 +170,6 @@ impl App {
             let galley = ui.fonts(|f| f.layout_job(job));
             ui.painter().galley(pos2(circle.right() + 10., rect.center().y + y - galley.size().y / 2.), galley, color);
         }
-        let rename = profile_action(ui, radius, PENCIL, "Изменить ник");
-        if rename {
-            self.open(Page::Settings, "Настройки");
-            self.open_section(14);
-        }
         let (glyph, text, path) = if person.is_some() {
             (USER, "Страница на сайте", "/profile")
         } else {
@@ -186,7 +181,7 @@ impl App {
         }
         line(ui);
         ui.add_space(3.);
-        rename || website
+        website
     }
 
     fn account_popup(&mut self, ctx: &Context, h: &Header, res: Response) {
