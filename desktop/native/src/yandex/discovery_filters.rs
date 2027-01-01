@@ -27,12 +27,14 @@ impl Yandex {
 
     pub async fn track_topics(&self, ids: Vec<String>) -> Result<Vec<TrackTopic>, String> {
         let data = self
-            .post_value("/filters/tracks", serde_json::json!({"trackIds":ids}))
+            .post_document("/filters/tracks", serde_json::json!({"trackIds":ids}))
             .await?;
-        if !data.is_object() {
+        // The live endpoint also returns filters without the documented result wrapper.
+        let data = data.get("result").unwrap_or(&data);
+        if !matches!(data.get("filters"), Some(Value::Array(_) | Value::Null)) {
             return Err("Не удалось прочитать темы".into());
         }
-        Ok(parse_topics(&data))
+        Ok(parse_topics(data))
     }
 }
 
