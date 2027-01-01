@@ -1,0 +1,64 @@
+name: сообщение об ошибке
+description: сообщить о проблеме в mashiro
+title: "[bug] "
+labels: [bug]
+body:
+  - type: dropdown
+    id: client
+    attributes:
+      label: версия клиента
+      options:
+        - native (noweb)
+        - tauri (web)
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: номер версии
+      placeholder: "например, noweb-v0.2.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: операционная система
+      options:
+        - Windows 10
+        - Windows 11
+        - Linux
+        - macOS
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: описание проблемы
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: шаги для воспроизведения
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: ожидаемое поведение
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: логи и скриншоты
+      description: приложите при наличии.

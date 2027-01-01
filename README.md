@@ -69,3 +69,7 @@ MASHIRO_LIVE_RELAY=ws://127.0.0.1:7332/ws MASHIRO_LIVE_SITE=http://127.0.0.1:300
 | `desktop/src-tauri/crates` | общие библиотеки, например шифрование комнат |
 
 настройки хранятся в `%APPDATA%\.mashiro`, на linux и macos в `~/.mashiro`.
+
+## лицензия
+
+[agpl-3.0](LICENSE).
