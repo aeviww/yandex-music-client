@@ -18,6 +18,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
   build:
     uses: ./.github/workflows/build.yml
@@ -26,6 +30,7 @@ jobs:
 
   release:
     needs: build
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -42,12 +47,19 @@ jobs:
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         shell: bash
         run: |
-          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release create "$RELEASE_TAG" --verify-tag --draft --title "mashiro $RELEASE_TAG" --notes 'сборки native для windows, macos и linux'
-          fi
           mapfile -d '' files < <(find artifacts -type f -print0)
           if (( ${#files[@]} == 0 )); then
             echo 'no build artifacts found' >&2
             exit 1
           fi
-          gh release upload "$RELEASE_TAG" "${files[@]}"
+          if ! draft=$(gh release view "$RELEASE_TAG" --json isDraft --jq '.isDraft'); then
+            if [[ "$RELEASE_TAG" == noweb-v* ]]; then
+              gh release create "$RELEASE_TAG" --verify-tag --draft --title "mashiro native-${RELEASE_TAG#noweb-}" --notes-from-tag
+            else
+              gh release create "$RELEASE_TAG" --verify-tag --draft --title "mashiro $RELEASE_TAG" --notes 'сборки native для windows, macos и linux'
+            fi
+          elif [[ "$draft" != true ]]; then
+            echo 'release is already published'
+            exit 0
+          fi
+          gh release upload "$RELEASE_TAG" "${files[@]}" --clobber
