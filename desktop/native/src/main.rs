@@ -81,6 +81,7 @@ struct Content {
     topics: Vec<TrackTopic>,
     topic_selection: HashSet<String>,
     topics_loading: bool,
+    topics_failed: bool,
     genres: String,
     related_artists: Vec<ArtistDto>,
     bio: String,
