@@ -2,9 +2,11 @@ use super::settings::{row, settings_card, switch};
 use super::*;
 use crate::together::relay::keys;
 
+const COPIED_SECONDS: f64 = 2.;
+
 fn room_title(room: &crate::together::RoomInfo) -> String {
     if room.is_host {
-        "Вы хостите комнату".into()
+        "Ваша комната".into()
     } else {
         room.peers
             .iter()
@@ -13,6 +15,46 @@ fn room_title(room: &crate::together::RoomInfo) -> String {
                 || "Вы слушаете комнату".into(),
                 |host| format!("Вы слушаете с {}", host.nick),
             )
+    }
+}
+
+struct RoomCode<'a> {
+    text: &'a str,
+    title: &'static str,
+    action: &'static str,
+    hint: &'static str,
+}
+
+impl<'a> RoomCode<'a> {
+    fn of(room: &'a crate::together::RoomInfo) -> Option<Self> {
+        let code = match &room.invite {
+            Some(text) => Self {
+                text,
+                title: "Код комнаты",
+                action: "Скопировать код",
+                hint: "Отправь код другу. Он вставит его в разделе «Слушать вместе», в поле «Войти к другу». С кодом войдёт любой, поэтому не публикуй его.",
+            },
+            None => Self {
+                text: &room.address,
+                title: "Адрес комнаты",
+                action: "Скопировать адрес",
+                hint: "Отправь адрес другу в той же сети. Он введёт его в разделе «Слушать вместе», в поле «Войти к другу».",
+            },
+        };
+        (room.is_host && !code.text.is_empty()).then_some(code)
+    }
+
+    fn copy_button(&self, ui: &mut Ui, width: f32, bright: bool) {
+        let id = Id::new("room-code-copied");
+        let now = ui.input(|i| i.time);
+        let copied = ui.data(|data| data.get_temp::<f64>(id)).is_some_and(|at| now - at < COPIED_SECONDS);
+        let text = if copied { format!("{CHECK}  Скопировано") } else { self.action.to_owned() };
+        let (fill, color) = if bright { (accent(), accent_text(accent())) } else { (raised(), ink()) };
+        if btn(ui, &text, width, 34., fill, color, 13.).clicked() {
+            ui.ctx().copy_text(self.text.to_owned());
+            ui.data_mut(|data| data.insert_temp(id, now));
+            ui.ctx().request_repaint_after(std::time::Duration::from_secs_f64(COPIED_SECONDS));
+        }
     }
 }
 
@@ -94,6 +136,10 @@ impl App {
                                 .id_salt("dock-peers")
                                 .max_height(150.)
                                 .show(ui, |ui| self.dock_peers(ui, room));
+                            if let Some(code) = RoomCode::of(room) {
+                                ui.add_space(6.);
+                                code.copy_button(ui, ui.available_width(), true);
+                            }
                             if !mini {
                                 ui.add_space(6.);
                                 settings = btn(ui, "Настройки комнаты", ui.available_width(), 30., raised(), ink_dim(), 12.5)
@@ -171,6 +217,37 @@ impl App {
         }
     }
 
+    fn room_code(&mut self, ui: &mut Ui, room: &crate::together::RoomInfo, code: &RoomCode) {
+        let shown = self.together.code_shown;
+        egui::Frame::new()
+            .fill(raised())
+            .corner_radius(studio::corners().cards)
+            .inner_margin(Margin::symmetric(14, 12))
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        code.copy_button(ui, 158., true);
+                        if btn(ui, if shown { "Скрыть" } else { "Показать" }, 84., 34., Color32::TRANSPARENT, ink_dim(), 13.)
+                            .clicked()
+                        {
+                            self.together.code_shown = !shown;
+                        }
+                        ui.with_layout(Layout::top_down(Align::Min), |ui| {
+                            ui.spacing_mut().item_spacing.y = 3.;
+                            label(ui, code.title, 12., false, ink_dim());
+                            let text = if shown { code.text.to_owned() } else { "•".repeat(18) };
+                            ui.add(Label::new(RichText::new(text).font(font(15., true)).color(ink())).wrap().selectable(shown));
+                        });
+                    });
+                });
+                ui.add_space(6.);
+                note(ui, code.hint);
+                if room.invite.is_some() && !crate::together::on_default_server(&room.address) {
+                    note(ui, &format!("В параметрах у друга должен быть тот же сервер: {}", room.address));
+                }
+            });
+    }
+
     fn active_room_card(&mut self, ui: &mut Ui, room: &crate::together::RoomInfo) {
         let accent = self.accent();
         let mut handoff = None;
@@ -205,17 +282,13 @@ impl App {
                     if let Some(title) = &chat_title {
                         chat = outline_button(ui, title, 78.);
                     }
-                    if room.is_host {
-                        let invite = room.invite.as_deref().unwrap_or(&room.address);
-                        if !invite.is_empty()
-                            && outline_button(ui, &format!("{LINK_SIMPLE}  Приглашение"), 132.)
-                        {
-                            ui.ctx().copy_text(invite.to_owned());
-                        }
-                    }
                 });
             });
             ui.add_space(9.);
+            if let Some(code) = RoomCode::of(room) {
+                self.room_code(ui, room, &code);
+                ui.add_space(9.);
+            }
             line(ui);
             ui.add_space(5.);
             for peer in &room.peers {
@@ -285,23 +358,8 @@ impl App {
     pub(super) fn together_settings(&mut self, ui: &mut Ui) {
         let accent = self.accent();
         let was_enabled = self.prefs.together.enabled;
-        settings_card(ui, |ui| {
-            row(
-                ui,
-                if was_enabled {
-                    "Совместное прослушивание"
-                } else {
-                    "Совместное прослушивание выключено"
-                },
-                "Локальная сеть, VPN или сервер-ретранслятор.",
-                |ui| {
-                    if was_enabled {
-                        switch(ui, &mut self.prefs.together.enabled, accent);
-                    } else if pill(ui, "Включить", false) {
-                        self.prefs.together.enabled = true;
-                    }
-                },
-            );
+        row(ui, "Совместное прослушивание", "Слушай музыку одновременно с друзьями.", |ui| {
+            switch(ui, &mut self.prefs.together.enabled, accent);
         });
         if was_enabled != self.prefs.together.enabled {
             if !self.prefs.together.enabled {
@@ -317,6 +375,10 @@ impl App {
         let active = self.together.active();
         let mut start = None;
         ui.add_space(8.);
+        if let Some(error) = &self.together.error {
+            error_text(ui, error);
+            ui.add_space(8.);
+        }
         if let Some(room) = self.together.room() {
             if room.connected {
                 self.active_room_card(ui, &room);
@@ -358,7 +420,7 @@ impl App {
                             });
                         });
                     }),
-                    None => row(ui, "Аккаунт mashiro", "Имя и аватар с сайта вместо сид-фразы. Без него всё работает как раньше.", |ui| {
+                    None => row(ui, "Аккаунт mashiro", "Имя и аватар с сайта, приглашения друзей и чат. Комнаты работают и без него.", |ui| {
                         ui.add_enabled_ui(signed_in, |ui| link = pill(ui, "Связать", false));
                     }),
                 }
@@ -371,111 +433,68 @@ impl App {
                 }
             }
             let p = &mut self.prefs.together;
-            settings_card(ui, |ui| {
-                if !with_account {
-                    row(
-                        ui,
-                        "Имя в комнате",
-                        "Так вас увидят остальные участники.",
-                        |ui| {
-                            let width = ui.available_width().clamp(125., 248.);
-                            input(ui, &mut p.nick, "Имя аккаунта", vec2(width, 34.), false);
-                        },
-                    );
-                }
-                row(
-                    ui,
-                    "Как подключаемся",
-                    "Через локальную сеть или через релей.",
-                    |ui| {
-                        ui.horizontal(|ui| {
-                            if pill(ui, "Локально", !p.relay) {
-                                p.relay = false;
-                            }
-                            if pill(ui, "Через сервер", p.relay) {
-                                p.relay = true;
-                            }
-                        });
-                    },
-                );
-            });
-            ui.add_space(12.);
-            if p.relay {
-                row(
-                    ui,
-                    "Сервер",
-                    "Адрес релея для создания комнаты и входа по коду.",
-                    |ui| {
-                        let width = ui.available_width().clamp(125., 248.);
-                        input(ui, &mut p.server, "relay.aevi.lol", vec2(width, 34.), false);
-                    },
-                );
-                row(
-                    ui,
-                    "Короткий код",
-                    "Использовать короткий код при создании комнаты.",
-                    |ui| {
-                        switch(ui, &mut self.together.short_code, accent);
-                    },
-                );
-            } else {
-                row(
-                    ui,
-                    "Порт хоста",
-                    "Подключение для участников доверенной локальной сети.",
-                    |ui| {
-                        ui.add(DragValue::new(&mut p.port).range(1..=u16::MAX));
-                    },
-                );
-            }
-            ui.add_space(12.);
-            settings_card(ui, |ui| {
-                heading(
-                    ui,
-                    if p.relay {
-                        "Комната через сервер"
-                    } else {
-                        "Создать комнату"
-                    },
-                );
-                ui.horizontal_wrapped(|ui| {
-                    if btn(
-                        ui,
-                        "Создать комнату",
-                        132.,
-                        34.,
-                        accent,
-                        accent_text(accent),
-                        12.,
-                    )
-                    .clicked()
-                    {
+            row(
+                ui,
+                "Где друзья",
+                if p.relay {
+                    "Где угодно. Понадобится только код комнаты."
+                } else {
+                    "В одной сети или VPN с тобой. Понадобится адрес компьютера ведущего."
+                },
+                |ui| {
+                    segments(ui, &mut p.relay, &[(true, "Через интернет"), (false, "Рядом, в одной сети")]);
+                },
+            );
+            ui.add_space(8.);
+            row(
+                ui,
+                "Создать комнату",
+                if p.relay {
+                    "Ты включаешь музыку, друзья слушают вместе с тобой. Сразу получишь код для них."
+                } else {
+                    "Ты включаешь музыку, друзья слушают вместе с тобой. Сразу получишь адрес для них."
+                },
+                |ui| {
+                    if primary(ui, "Создать") {
                         start = Some(true);
                     }
-                });
+                },
+            );
+            let (value, hint, desc) = if p.relay {
+                (&mut self.together.invite, "Код комнаты", "Вставь код, который прислал ведущий.")
+            } else {
+                (&mut p.address, "192.168.1.10:7331", "Введи адрес, который прислал ведущий.")
+            };
+            row(ui, "Войти к другу", desc, |ui| {
+                let ready = !value.trim().is_empty();
+                let mut enter = ui.add_enabled_ui(ready, |ui| primary(ui, "Войти")).inner;
+                let width = ui.available_width().clamp(110., 248.);
+                let response = input(ui, value, hint, vec2(width, 34.), false);
+                enter |= response.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
+                if ready && enter {
+                    start = Some(false);
+                }
             });
-            ui.add_space(8.);
-            settings_card(ui, |ui| {
-                heading(ui, "Присоединиться к комнате");
-                ui.horizontal_wrapped(|ui| {
-                    let (value, hint) = if p.relay {
-                        (&mut self.together.invite, "Код от ведущего")
-                    } else {
-                        (&mut p.address, "192.168.1.10:7331")
-                    };
-                    let width = (ui.available_width() - 115.).clamp(110., 360.);
-                    input(ui, value, hint, vec2(width, 34.), p.relay);
-                    if ui
-                        .add_enabled(
-                            !value.trim().is_empty(),
-                            Button::new("Подключиться").min_size(vec2(102., 34.)),
-                        )
-                        .clicked()
-                    {
-                        start = Some(false);
-                    }
+            heading(ui, "Параметры");
+            if !with_account {
+                row(ui, "Имя в комнате", "Так тебя увидят остальные.", |ui| {
+                    let width = ui.available_width().clamp(125., 248.);
+                    input(ui, &mut p.nick, "Имя аккаунта", vec2(width, 34.), false);
                 });
-            });
+            }
+            if p.relay {
+                row(ui, "Короткий код", "Удобнее продиктовать, но длинный надёжнее.", |ui| {
+                    switch(ui, &mut self.together.short_code, accent);
+                });
+                row(ui, "Сервер комнат", "У всех в комнате он должен быть одинаковым.", |ui| {
+                    let width = ui.available_width().clamp(125., 248.);
+                    input(ui, &mut p.server, "relay.aevi.lol", vec2(width, 34.), false);
+                });
+            } else {
+                row(ui, "Порт", "Друзья подключаются к этому порту твоего компьютера.", |ui| {
+                    ui.add(DragValue::new(&mut p.port).range(1..=u16::MAX));
+                });
+            }
         }
         if let Some(host) = start {
             self.start_together(host);
@@ -505,9 +524,6 @@ impl App {
         );
         if before != self.prefs.together.show_dock {
             self.save_prefs();
-        }
-        if let Some(error) = &self.together.error {
-            ui.add(Label::new(RichText::new(error).color(danger())).wrap());
         }
         if !self.together.logs.is_empty() {
             ui.collapsing("Журнал подключения", |ui| {
@@ -543,7 +559,7 @@ impl App {
             } else {
                 ui.label(
                     RichText::new(
-                        "Создай или введи сид-фразу. Она хранится в системном хранилище.",
+                        "Появится сама, когда войдёшь в комнату. Можно ввести свою. Хранится в системном хранилище.",
                     )
                     .color(ink_dim()),
                 );

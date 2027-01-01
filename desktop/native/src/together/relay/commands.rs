@@ -94,12 +94,7 @@ fn start(
     site: Option<Access>,
     intent: Intent,
 ) -> Result<RelayStatus, String> {
-    let phrase = match keys::load()? {
-        Some(phrase) => phrase,
-        // The account answers who the person is, so the key of the device can appear by itself.
-        None if site.is_some() => keys::create(12)?,
-        None => return Err(String::from("сначала создайте или введите сид-фразу")),
-    };
+    let phrase = keys::load()?.map_or_else(|| keys::create(12), Ok)?;
 
     let address = clean_address(address)?;
     let nick = clean_nick(nick);

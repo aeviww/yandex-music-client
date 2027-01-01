@@ -115,6 +115,7 @@ pub(crate) struct Together {
     pub logs: VecDeque<String>,
     pub mp3: mp3::Mp3Sync,
     pub chat: ChatLog,
+    pub code_shown: bool,
     fallback: fallback::Fallback,
     epoch: u64,
     sent: Option<sync::Sent>,
@@ -170,6 +171,10 @@ pub(crate) struct RoomInfo {
     pub ping: Option<u64>,
     pub lan_port: Option<u16>,
     pub chat_readers: Option<usize>,
+}
+
+pub(crate) fn on_default_server(address: &str) -> bool {
+    relay::commands::clean_address(&TogetherPrefs::default().server).is_ok_and(|server| server == address)
 }
 
 impl Together {
@@ -272,6 +277,7 @@ impl Together {
         self.lookup_failed = None;
         self.mp3 = Default::default();
         self.chat = Default::default();
+        self.code_shown = false;
         self.fallback = Default::default();
         self.epoch += 1;
     }
@@ -329,6 +335,7 @@ impl App {
             return;
         }
         self.together.error = None;
+        self.together.identity_checked = false;
         self.together.logs.clear();
         self.save_prefs();
         let (events, rx) = Events::channel(self.ctx.clone());
