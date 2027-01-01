@@ -1,4 +1,4 @@
-//! AI suspicion markers using Slopless artist statistics, matching Mashiro Tauri.
+//! AI suspicion markers using Slopless artist statistics, matching mashiro Tauri.
 //! Data source: https://github.com/alexeyfv/slopless (GPL-3.0).
 //! Only the public primary artist ID is sent; no Yandex credentials are shared.
 use crate::network::CheckedRequest;

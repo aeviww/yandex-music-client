@@ -24,7 +24,7 @@ fn grid_width(width: f32, columns: usize) -> f32 {
     ((width - HOME_GAP * (columns - 1) as f32) / columns as f32).max(1.)
 }
 
-fn track_count(count: i64) -> String {
+pub(super) fn track_count(count: i64) -> String {
     let noun = match (count % 100, count % 10) {
         (11..=14, _) => "треков",
         (_, 1) => "трек",
@@ -224,31 +224,12 @@ impl App {
     pub(super) fn home_page(&mut self, ui: &mut Ui) {
         use chrono::Timelike;
         let greeting = match chrono::Local::now().hour() {
-            0..=5 => "доброй ночи",
-            6..=11 => "доброе утро",
-            12..=17 => "добрый день",
-            _ => "добрый вечер",
+            0..=5 => "Доброй ночи",
+            6..=11 => "Доброе утро",
+            12..=17 => "Добрый день",
+            _ => "Добрый вечер",
         };
-        let mut destination = None;
-        ui.horizontal(|ui| {
-            label(ui, greeting, 28., true, ink());
-            if ui.available_width() >= 160. {
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if home_link(ui, "Поиск", None) {
-                        destination = Some((Page::Search, "Поиск"));
-                    }
-                    ui.add_space(12.);
-                    if home_link(ui, "Коллекция", None) {
-                        destination = Some((Page::Collection, "Коллекция"));
-                    }
-                });
-            }
-        });
-        if let Some((page, title)) = destination {
-            self.open(page, title);
-            return;
-        }
-
+        label(ui, greeting, 28., true, ink());
         ui.add_space(18.);
         let recent = self.home_history();
         let available = ui.available_width();

@@ -1,10 +1,13 @@
+use crate::together::account::{self, Access, Person};
+use crate::together::chat::{Chat, Heard};
 use crate::together::Events;
+use std::collections::HashMap;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use futures_util::stream::SplitSink;
 use futures_util::{SinkExt, StreamExt};
-use serde_json::json;
-use together_crypto::encoding::{from_base64, to_base64};
+use serde_json::{json, Value};
+use together_crypto::encoding::{array_from_base64, from_base64, to_base64};
 use together_crypto::identity;
 use together_crypto::room_key::RoomSecrets;
 use tokio::net::TcpStream;
@@ -24,6 +27,7 @@ const EVENT_STATUS: &str = "together://relay-status";
 const EVENT_MESSAGE: &str = "together://relay-message";
 const EVENT_JOINED: &str = "together://relay-joined";
 const EVENT_CLOSED: &str = "together://relay-closed";
+const EVENT_CHAT: &str = "together://relay-chat";
 const EVENT_LOG: &str = "together://log";
 
 type Socket = WebSocketStream<MaybeTlsStream<TcpStream>>;
@@ -43,7 +47,16 @@ pub struct Options {
     pub nick: String,
 
     pub phrase: String,
+    /// The mashiro account, if the person joins with it.
+    pub site: Option<Access>,
     pub intent: Intent,
+}
+
+struct Room {
+    secrets: RoomSecrets,
+    /// The key of the site. Without the account other people stay plain nicks.
+    trusted: Option<[u8; 32]>,
+    chat: Option<Chat>,
 }
 
 struct Entered {
@@ -86,6 +99,24 @@ async fn serve(
 ) -> Result<(), String> {
     let secrets = crypto::secrets(&options.invite)?;
 
+    let card = match &options.site {
+        Some(site) => {
+            let device = keys::signing_key(&options.phrase)?.verifying_key().to_bytes();
+            tokio::select! {
+                result = account::prepare(site, &device) => match result {
+                    Ok(card) => Some(card),
+                    Err(reason) => {
+                        note(app, format!("входим без аккаунта mashiro: {reason}"));
+                        None
+                    }
+                },
+                _ = orders.recv() => return Ok(()),
+            }
+        }
+        None => None,
+    };
+    let trusted = card.as_ref().map(|card| card.trusted);
+
     note(app, format!("подключаемся к {}", options.address));
     let config = WebSocketConfig {
         max_message_size: Some(96 * 1024),
@@ -103,13 +134,18 @@ async fn serve(
     let entered = tokio::select! {
         result = timeout(REPLY, async {
             handshake(app, &mut socket, &options.phrase).await?;
-            enter(&mut socket, options, &secrets).await
+            enter(&mut socket, options, &secrets, card.as_ref().map(|card| card.pass.as_str())).await
         }) => result.map_err(|_| "Сервер комнаты не подтвердил вход вовремя")??,
         _ = orders.recv() => return Ok(()),
     };
     if !relay.owns(epoch) {
         return Ok(());
     }
+
+    let chat = match &card {
+        Some(_) => Some(Chat::new(keys::signing_key(&options.phrase)?, secrets.ticket.clone(), entered.id)),
+        None => None,
+    };
 
     let status = RelayStatus {
         connected: true,
@@ -122,13 +158,14 @@ async fn serve(
         peers: Vec::new(),
         ping: 0,
         media_token: entered.media_token,
+        chat_readers: chat.as_ref().map(Chat::readers),
     };
 
     let status = relay.update(|current| *current = status);
     announce(app, &status);
     note(app, format!("вошли в комнату, наш номер {}", entered.id));
 
-    pump(app, relay, socket, &mut orders, &secrets, epoch).await
+    pump(app, relay, socket, &mut orders, &mut Room { secrets, trusted, chat }, epoch).await
 }
 
 async fn handshake(app: &Events, socket: &mut Socket, phrase: &str) -> Result<(), String> {
@@ -178,15 +215,23 @@ async fn enter(
     socket: &mut Socket,
     options: &Options,
     secrets: &RoomSecrets,
+    pass: Option<&str>,
 ) -> Result<Entered, String> {
+    // Sealed with the key of the room: the server only passes it to the other guests.
+    let account = pass
+        .map(|pass| crypto::seal(&secrets.key, &json!(pass)))
+        .transpose()?
+        .and_then(|sealed| sealed["enc"].as_str().map(str::to_owned));
     let request = match options.intent {
         Intent::Create => ClientMessage::RoomCreate {
             ticket: secrets.ticket.clone(),
             nick: options.nick.clone(),
+            account,
         },
         Intent::Join => ClientMessage::RoomJoin {
             invite: secrets.ticket.clone(),
             nick: options.nick.clone(),
+            account,
         },
     };
 
@@ -228,7 +273,7 @@ async fn pump(
     relay: &RelayState,
     socket: Socket,
     orders: &mut UnboundedReceiver<Outgoing>,
-    secrets: &RoomSecrets,
+    room: &mut Room,
     epoch: u64,
 ) -> Result<(), String> {
     let (mut writer, mut reader) = socket.split();
@@ -263,8 +308,14 @@ async fn pump(
                                     let status = relay.update(|status| status.ping = ms);
                                     announce(app, &status);
                                 }
-                            } else if !accept(app, relay, secrets, message) {
-                                return Ok(());
+                            } else {
+                                let mut greeting = None;
+                                if !accept(app, relay, room, message, &mut greeting) {
+                                    return Ok(());
+                                }
+                                if let Some(value) = greeting {
+                                    share(&mut writer, room, &value).await?;
+                                }
                             }
                         }
                     }
@@ -281,8 +332,12 @@ async fn pump(
 
                 match order {
                     Outgoing::Payload(value) => {
-                        let sealed = crypto::seal(&secrets.key, &value)?;
-                        write(&mut writer, &ClientMessage::Msg { payload: sealed }).await?;
+                        share(&mut writer, room, &value).await?;
+                    }
+                    Outgoing::Chat(text) => {
+                        if let Some(value) = room.chat.as_mut().and_then(|chat| chat.write(&text)) {
+                            share(&mut writer, room, &value).await?;
+                        }
                     }
                     Outgoing::Handoff(to) => {
                         write(&mut writer, &ClientMessage::RoomHandoff { to }).await?;
@@ -302,14 +357,44 @@ async fn pump(
     }
 }
 
-fn accept(app: &Events, relay: &RelayState, secrets: &RoomSecrets, message: ServerMessage) -> bool {
+async fn share(writer: &mut Writer, room: &Room, value: &Value) -> Result<(), String> {
+    let payload = crypto::seal(&room.secrets.key, value)?;
+    write(writer, &ClientMessage::Msg { payload }).await
+}
+
+fn hear(app: &Events, relay: &RelayState, room: &mut Room, from: u64, value: &Value) -> Option<Value> {
+    let chat = room.chat.as_mut()?;
+    match chat.hear(from, value)? {
+        Heard::Greeting => {
+            let readers = chat.readers();
+            let status = relay.update(|status| status.chat_readers = Some(readers));
+            announce(app, &status);
+            chat.greet()
+        }
+        Heard::Text(text) => {
+            app.emit(EVENT_CHAT, json!({ "from": from, "text": text }));
+            None
+        }
+    }
+}
+
+fn accept(
+    app: &Events,
+    relay: &RelayState,
+    room: &mut Room,
+    message: ServerMessage,
+    greeting: &mut Option<Value>,
+) -> bool {
     match message {
         ServerMessage::Msg {
             from,
             nick,
             payload,
         } => {
-            match crypto::open(&secrets.key, &payload) {
+            match crypto::open(&room.secrets.key, &payload) {
+                Ok(value) if matches!(value["kind"].as_str(), Some("chat" | "chat-key")) => {
+                    *greeting = hear(app, relay, room, from, &value);
+                }
                 Ok(value) => {
                     app.emit(
                         EVENT_MESSAGE,
@@ -321,7 +406,7 @@ fn accept(app: &Events, relay: &RelayState, secrets: &RoomSecrets, message: Serv
             true
         }
         ServerMessage::Peers { peers, host } => {
-            roster(app, relay, peers, host);
+            *greeting = roster(app, relay, room, peers, host);
             true
         }
         ServerMessage::Host { id } => {
@@ -347,14 +432,28 @@ fn accept(app: &Events, relay: &RelayState, secrets: &RoomSecrets, message: Serv
     }
 }
 
-fn roster(app: &Events, relay: &RelayState, peers: Vec<Peer>, host: u64) {
+fn recognize(room: &Room, peer: &Peer) -> Option<Person> {
+    let sealed = json!({ "enc": peer.account.as_ref()? });
+    let pass = crypto::open(&room.secrets.key, &sealed).ok()?;
+    account::verify(pass.as_str()?, &room.trusted?, &from_base64(&peer.key)?)
+}
+
+fn roster(app: &Events, relay: &RelayState, room: &mut Room, peers: Vec<Peer>, host: u64) -> Option<Value> {
     let before = relay.status();
+    let mut members = HashMap::new();
 
     let fresh: Vec<PeerInfo> = peers
         .into_iter()
-        .map(|peer| PeerInfo {
-            id: peer.id,
-            nick: peer.nick,
+        .map(|peer| {
+            let account = recognize(room, &peer);
+            if let (Some(_), Some(device)) = (&account, array_from_base64::<32>(&peer.key)) {
+                members.insert(peer.id, device);
+            }
+            PeerInfo {
+                id: peer.id,
+                nick: account.as_ref().map_or(peer.nick, |person| person.name.clone()),
+                account,
+            }
         })
         .collect();
 
@@ -365,12 +464,16 @@ fn roster(app: &Events, relay: &RelayState, peers: Vec<Peer>, host: u64) {
         }
     }
 
+    let greeting = room.chat.as_mut().and_then(|chat| chat.set_members(members));
+    let readers = room.chat.as_ref().map(Chat::readers);
     let status = relay.update(|status| {
         status.peers = fresh;
         status.host = host;
+        status.chat_readers = readers;
     });
 
     announce(app, &status);
+    greeting
 }
 
 async fn send(socket: &mut Socket, message: &ClientMessage) -> Result<(), String> {
@@ -421,4 +524,111 @@ fn note(app: &Events, text: impl Into<String>) {
         EVENT_LOG,
         json!({ "time": time, "scope": "релей", "text": text.into() }),
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tokio::sync::mpsc::unbounded_channel;
+
+    /// Needs a relay and the site with TOGETHER_SEED on this computer:
+    /// MASHIRO_LIVE_RELAY=ws://127.0.0.1:7332/ws MASHIRO_LIVE_SITE=http://127.0.0.1:3000 MASHIRO_LIVE_TOKEN=…
+    #[tokio::test]
+    #[ignore]
+    async fn guests_recognize_accounts() {
+        let var = |name: &str| std::env::var(name).unwrap();
+        let origin: &'static str = Box::leak(var("MASHIRO_LIVE_SITE").into_boxed_str());
+        let site = |token: String| Some(Access { name: String::new(), origin, token, avatar: true });
+        let invite = crypto::fresh_invite();
+        let join = |nick: &str, site, intent| {
+            let options = Options {
+                address: var("MASHIRO_LIVE_RELAY"),
+                invite: invite.clone(),
+                nick: nick.into(),
+                phrase: identity::generate_phrase(12).unwrap(),
+                site,
+                intent,
+            };
+            let (sender, orders) = unbounded_channel();
+            let relay = RelayState::default();
+            let epoch = relay.begin(sender, RelayStatus::default());
+            let (events, _) = Events::channel(eframe::egui::Context::default());
+            tokio::spawn(run(events, relay.clone(), options, orders, epoch));
+            relay
+        };
+        let host = join("ведущий", site(var("MASHIRO_LIVE_TOKEN")), Intent::Create);
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        let plain = join("гость", None, Intent::Join);
+        let expired = join("чужой", site("x".repeat(43)), Intent::Join);
+        tokio::time::sleep(Duration::from_secs(2)).await;
+
+        let seen = host.status().peers;
+        assert_eq!(seen.len(), 3);
+        assert!(seen[0].account.is_some());
+        assert_ne!(seen[0].nick, "ведущий", "the name comes from the site");
+        assert!(seen[1..].iter().all(|peer| peer.account.is_none()), "nobody else has a pass");
+        // Without the account everything looks as before.
+        let seen = plain.status().peers;
+        assert!(seen.iter().all(|peer| peer.account.is_none()) && seen.iter().any(|peer| peer.nick == "ведущий"));
+        assert!(expired.status().connected);
+        for relay in [host, plain, expired] {
+            relay.stop();
+        }
+    }
+
+    #[tokio::test]
+    #[ignore = "needs a local relay and site, like guests_recognize_accounts"]
+    async fn accounts_chat_and_guests_hear_nothing() {
+        let var = |name: &str| std::env::var(name).unwrap();
+        let origin: &'static str = Box::leak(var("MASHIRO_LIVE_SITE").into_boxed_str());
+        let site = |name: &str| Some(Access { name: String::new(), origin, token: var(name), avatar: false });
+        let invite = crypto::fresh_invite();
+        let join = |site, intent| {
+            let options = Options {
+                address: var("MASHIRO_LIVE_RELAY"),
+                invite: invite.clone(),
+                nick: "гость".into(),
+                phrase: identity::generate_phrase(12).unwrap(),
+                site,
+                intent,
+            };
+            let (sender, orders) = unbounded_channel();
+            let relay = RelayState::default();
+            let epoch = relay.begin(sender, RelayStatus::default());
+            let (events, received) = Events::channel(eframe::egui::Context::default());
+            tokio::spawn(run(events, relay.clone(), options, orders, epoch));
+            (relay, received)
+        };
+        let pause = || tokio::time::sleep(Duration::from_secs(2));
+        let (host, mut at_host) = join(site("MASHIRO_LIVE_TOKEN"), Intent::Create);
+        pause().await;
+        let (friend, mut at_friend) = join(site("MASHIRO_LIVE_FRIEND_TOKEN"), Intent::Join);
+        let (plain, mut at_plain) = join(None, Intent::Join);
+        pause().await;
+        assert_eq!(host.status().chat_readers, Some(1));
+        assert_eq!(friend.status().chat_readers, Some(1));
+        assert_eq!(plain.status().chat_readers, None);
+
+        host.send(Outgoing::Chat("привет".into())).unwrap();
+        friend.send(Outgoing::Chat("и тебе".into())).unwrap();
+        plain.send(Outgoing::Chat("а мне".into())).unwrap();
+        pause().await;
+        let mut heard = [&mut at_host, &mut at_friend, &mut at_plain].map(|received| {
+            let mut texts = Vec::new();
+            while let Ok(event) = received.try_recv() {
+                if event.kind == EVENT_CHAT {
+                    texts.push(event.payload["text"].as_str().unwrap().to_owned());
+                }
+            }
+            texts
+        });
+        assert_eq!(std::mem::take(&mut heard[0]), ["и тебе"]);
+        assert_eq!(std::mem::take(&mut heard[1]), ["привет"]);
+        assert!(heard[2].is_empty());
+        friend.stop();
+        pause().await;
+        assert_eq!(host.status().chat_readers, Some(0));
+        host.stop();
+        plain.stop();
+    }
 }

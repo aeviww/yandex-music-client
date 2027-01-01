@@ -1,3 +1,4 @@
+use crate::together::account::Access;
 use crate::together::Events;
 use serde_json::Value;
 use tokio::sync::mpsc::unbounded_channel;
@@ -47,7 +48,7 @@ fn is_local_host(host: &str) -> bool {
     false
 }
 
-fn clean_address(address: &str) -> Result<String, String> {
+pub fn clean_address(address: &str) -> Result<String, String> {
     let trimmed = address.trim().trim_end_matches('/');
     if trimmed.is_empty() {
         return Err(String::from("адрес сервера не задан"));
@@ -90,10 +91,10 @@ fn start(
     address: &str,
     nick: &str,
     invite: String,
+    site: Option<Access>,
     intent: Intent,
 ) -> Result<RelayStatus, String> {
-    let phrase =
-        keys::load()?.ok_or_else(|| String::from("сначала создайте или введите сид-фразу"))?;
+    let phrase = keys::load()?.map_or_else(|| keys::create(12), Ok)?;
 
     let address = clean_address(address)?;
     let nick = clean_nick(nick);
@@ -115,6 +116,7 @@ fn start(
         invite,
         nick,
         phrase,
+        site,
         intent,
     };
 
@@ -133,13 +135,14 @@ pub fn together_relay_create(
     address: String,
     nick: String,
     invite: Option<String>,
+    site: Option<Access>,
 ) -> Result<RelayStatus, String> {
     let invite = match invite {
         Some(code) if !code.trim().is_empty() => code.trim().to_string(),
         _ => crypto::fresh_invite(),
     };
 
-    start(&app, state, &address, &nick, invite, Intent::Create)
+    start(&app, state, &address, &nick, invite, site, Intent::Create)
 }
 
 pub fn together_relay_join(
@@ -148,13 +151,14 @@ pub fn together_relay_join(
     address: String,
     nick: String,
     invite: String,
+    site: Option<Access>,
 ) -> Result<RelayStatus, String> {
     let invite = invite.trim().to_string();
     if invite.is_empty() {
         return Err(String::from("код приглашения не задан"));
     }
 
-    start(&app, state, &address, &nick, invite, Intent::Join)
+    start(&app, state, &address, &nick, invite, site, Intent::Join)
 }
 
 pub fn together_relay_send(state: &RelayState, payload: Value) -> Result<(), String> {

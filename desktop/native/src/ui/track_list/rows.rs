@@ -6,26 +6,7 @@ impl App {
     }
 
     pub(in crate::ui) fn rows_limited(&mut self, ui: &mut Ui, limit: usize) {
-        let q = self.filter.trim().to_lowercase();
-        let ids: Vec<_> = self
-            .content
-            .tracks
-            .iter()
-            .enumerate()
-            .filter(|(_, t)| {
-                q.is_empty()
-                    || format!(
-                        "{} {} {}",
-                        t.title,
-                        artist(t),
-                        t.album_title.as_deref().unwrap_or("")
-                    )
-                    .to_lowercase()
-                    .contains(&q)
-            })
-            .map(|(i, _)| i)
-            .take(limit)
-            .collect();
+        let ids = matching_rows(&self.content.tracks, &self.filter, limit);
         self.rows_indexed(ui, &ids);
     }
 
@@ -35,6 +16,7 @@ impl App {
                 label(
                     ui,
                     match self.page {
+                        Page::Queue if !self.filter.trim().is_empty() => "Ничего не найдено",
                         Page::Queue => "Очередь пуста",
                         Page::Pinned if self.view.track_pins.loading => "Загрузка закреплений…",
                         Page::Pinned
@@ -71,13 +53,15 @@ impl App {
         };
         let ids = ordered.as_deref().unwrap_or(ids);
         let w = ui.available_width();
+        let show_album=w>=510.;
+        let title_end=if show_album{w*0.57}else{(w-100.).max(114.)};
         if self.page != Page::Search {
             let (r, _) = ui.allocate_exact_size(vec2(w, 20.), Sense::hover());
             for (x, caption) in [
                 (9., "#"),
-                (88., "Н А З В А Н И Е"),
-                (w * 0.57, "А Л Ь Б О М"),
-                (w - 52., "В Р Е М Я"),
+                (88., "Название"),
+                (title_end, if show_album{"Альбом"}else{""}),
+                (w - 52., "Время"),
             ] {
                 ui.painter().text(
                     r.left_center() + vec2(x, 0.),
@@ -125,7 +109,7 @@ impl App {
         let mut drop = None;
         for k in start..end {
             let i = ids[k];
-            let t = self.content.tracks[i].clone();
+            let Some(t) = self.content.tracks.get(i).cloned() else { break };
             self.request_ai_mark(&t);
             let is_ai = slopless::is_ai(&t);
             let active = if self.page == Page::Queue {
@@ -146,7 +130,7 @@ impl App {
             if opacity > 0. {
                 ui.painter().rect_filled(
                     r,
-                    8.,
+                    studio::corners().rows,
                     (if hover { surface_hover() } else { surface() }).gamma_multiply(opacity),
                 );
             }
@@ -185,8 +169,14 @@ impl App {
                 false,
                 if active || pinned { a } else { ink_dim() },
             );
-            let title_width = (w * 0.57 - 96. - if disliked { 18. } else { 0. } - if is_ai { 28. } else { 0. }).max(1.);
-            let title_used = ui.painter().layout_no_wrap(t.title.clone(), font(13., true), ink()).size().x.min(title_width);
+            let title_width = (title_end - 96. - if disliked { 18. } else { 0. } - if is_ai { 28. } else { 0. }).max(1.);
+            let title_width_actual = if disliked || is_ai || hover {
+                ui.painter().layout_no_wrap(t.title.clone(), font(13., true), ink()).size().x
+            } else {0.};
+            let title_used=title_width_actual.min(title_width);
+            if hover && title_width_actual>title_width && ui.input(|i|i.pointer.hover_pos().is_some_and(|pt|pt.x>=x+88. && pt.x<x+title_end)){
+                res.clone().on_hover_text(&t.title);
+            }
             let badges_left = x + 88. + title_used + 4.;
             txt(
                 88.,
@@ -210,16 +200,20 @@ impl App {
                 ui.interact(badge, res.id.with("slopless-ai"), Sense::hover())
                     .on_hover_text("Помечено как AI-музыка (данные Slopless)");
             }
-            txt(88., 9., w * 0.57 - 96., &artist(&t), 12., false, ink_dim());
-            txt(
-                w * 0.57,
+            txt(88., 9., title_end - 96., &artist(&t), 12., false, ink_dim());
+            if show_album {txt(
+                title_end,
                 0.,
-                w * 0.43 - 90.,
-                t.album_title.as_deref().unwrap_or(""),
+                w-title_end-105.,
+                if self.page == Page::Search && t.id.starts_with("local:") {
+                    "На устройстве"
+                } else {
+                    t.album_title.as_deref().unwrap_or("")
+                },
                 12.,
                 false,
                 ink_dim(),
-            );
+            );}
             txt(
                 w - 52.,
                 0.,
@@ -295,24 +289,28 @@ impl App {
             let art = Rect::from_center_size(pos2(x + 59., y), Vec2::splat(36.));
             if let Some(id) = t.cover_url.as_deref().and_then(|url| self.art(url)) {
                 Image::new((id, art.size()))
-                    .corner_radius(7.)
+                    .corner_radius(studio::corners().covers)
                     .paint_at(ui, art)
             } else {
-                ui.painter().rect_filled(art, 7., divider());
+                ui.painter().rect_filled(art, studio::corners().covers, divider());
                 txt(51., 0., 24., MUSIC_NOTES_SIMPLE, 16., false, ink_dim())
             }
             if play_clicked && !action_used {
                 if let Some(pt) = res.interact_pointer_pos() {
-                    if pt.x >= x + w * 0.57 && pt.x < x + w - 105. && self.route_text(&t, true) {
+                    if show_album && pt.x >= x + title_end && pt.x < x + w - 105. && self.route_text(&t, true) {
                         return;
                     }
-                    if pt.x >= x + 88. && pt.x < x + w * 0.57 && self.route_text(&t, pt.y < y) {
+                    if pt.x >= x + 88. && pt.x < x + title_end && self.route_text(&t, pt.y < y) {
                         return;
                     }
                 }
-                if active {
+                let different_selection = self.page == Page::Liked && active
+                    && (self.player.wave.is_some() || self.player.index != k
+                        || self.player.queue.iter().map(|t| &t.id)
+                            .ne(ids.iter().map(|&row| &self.content.tracks[row].id)));
+                if active && !different_selection {
                     self.toggle()
-                } else if self.page == Page::Library {
+                } else if matches!(self.page, Page::Library | Page::Liked) {
                     self.play_library_results(ids, k);
                 } else {
                     self.start(i)

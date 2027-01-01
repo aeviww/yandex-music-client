@@ -20,6 +20,8 @@ pub const NICK_LIMIT: usize = 32;
 pub struct PeerInfo {
     pub id: u64,
     pub nick: String,
+    #[serde(skip)]
+    pub account: Option<crate::together::account::Person>,
 }
 
 #[derive(Clone, Default, Serialize)]
@@ -41,6 +43,8 @@ pub struct RelayStatus {
 
     pub ping: u64,
     #[serde(skip)]
+    pub chat_readers: Option<usize>,
+    #[serde(skip)]
     media_token: String,
 }
 
@@ -54,6 +58,8 @@ pub enum Outgoing {
     Payload(Box<Value>),
 
     Handoff(u64),
+
+    Chat(String),
 
     Leave,
 }

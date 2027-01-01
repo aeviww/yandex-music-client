@@ -3,6 +3,10 @@ use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 pub const HZ: [u32; 10] = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
 #[derive(Default)]
 pub struct Meter {
+    pub attenuation: AtomicU32,
+    /// Fade times of the ducking, 0 stands for the defaults.
+    pub attack_ms: AtomicU32,
+    pub release_ms: AtomicU32,
     pub bands: [AtomicU32; 4],
     pub quiet_ms: AtomicU32,
     pub spectrum: [AtomicU32; 32],
@@ -134,6 +138,7 @@ impl Filter {
     }
 }
 pub struct Audio<S> {
+    attenuation: f32,
     inner: S,
     meter: Arc<Meter>,
     filters: Vec<[Filter; 10]>,
@@ -152,6 +157,7 @@ pub struct Audio<S> {
 impl<S: Source<Item = i16>> Audio<S> {
     pub fn new(inner: S, meter: Arc<Meter>) -> Self {
         Self {
+            attenuation: f32::from_bits(meter.attenuation.load(Relaxed)),
             filters: vec![[Filter::default(); 10]; inner.channels() as usize],
             last_samples: vec![0.; inner.channels() as usize],
             seek_from: vec![0.; inner.channels() as usize],
@@ -244,7 +250,24 @@ impl<S: Source<Item = i16>> Iterator for Audio<S> {
                 *sum = 0.;
             }
         }
-        Some((x * 32768.) as i16)
+        // Smooth both edges after silence detection and EQ, once per frame.
+        if c == 0 {
+            let target = f32::from_bits(self.meter.attenuation.load(Relaxed));
+            if self.attenuation != target {
+                let (time, default) = if target > self.attenuation {
+                    (&self.meter.attack_ms, 45)
+                } else {
+                    (&self.meter.release_ms, 250)
+                };
+                let ms = match time.load(Relaxed) {
+                    0 => default,
+                    ms => ms,
+                };
+                let delta = 1000. / (self.inner.sample_rate() as f32 * ms as f32);
+                self.attenuation += (target - self.attenuation).clamp(-delta, delta);
+            }
+        }
+        Some((x * (1. - self.attenuation) * 32768.) as i16)
     }
 }
 impl<S: Source<Item = i16>> Source for Audio<S> {
@@ -279,4 +302,18 @@ impl<S: Source<Item = i16>> Source for Audio<S> {
         }
         Ok(())
     }
+}
+
+#[test]
+fn ducking_fades_both_channels_and_restores_the_original_level() {
+    let meter = Arc::new(Meter::default());
+    let signal = rodio::buffer::SamplesBuffer::new(2, 48000, vec![12000i16; 48000]);
+    let mut audio = Audio::new(signal, meter.clone());
+    meter.attenuation.store(0.75f32.to_bits(), Relaxed);
+    let first = audio.next().unwrap();
+    assert_eq!(audio.next(), Some(first));
+    assert!((11000..12000).contains(&first));
+    assert_eq!(audio.nth(4800), Some(3000));
+    meter.attenuation.store(0, Relaxed);
+    assert_eq!(audio.nth(24000), Some(12000));
 }

@@ -18,14 +18,14 @@ impl App {
             );
             row(
                 ui,
-                "Application ID",
+                "ID приложения",
                 "Оставь пустым, чтобы вернуть приложение по умолчанию.",
                 |ui| {
                     let width = ui.available_width().clamp(115., 248.);
                     changed = input(
                         ui,
                         &mut prefs.application_id,
-                        "Стандартный ID Mashiro",
+                        "Стандартный ID mashiro",
                         vec2(width, 34.),
                         false,
                     )
@@ -35,13 +35,13 @@ impl App {
             for (name, description, value, hint) in [
                 (
                     "Первая строка",
-                    "Шаблон поддерживает {title}, {artist} и {album}.",
+                    "Можно вставить {title}, {artist} и {album}.",
                     &mut prefs.details,
                     "{title}",
                 ),
                 (
                     "Вторая строка",
-                    "Шаблон поддерживает {title}, {artist} и {album}.",
+                    "Можно вставить {title}, {artist} и {album}.",
                     &mut prefs.state,
                     "{artist}",
                 ),
@@ -59,8 +59,8 @@ impl App {
             }
             row(
                 ui,
-                "Mashiro Native",
-                "Показывать в статусе кнопку со ссылкой на GitHub проекта.",
+                "Ссылка на mashiro",
+                "Вторая кнопка статуса, ведёт на GitHub проекта.",
                 |ui| switch(ui, &mut prefs.native_button, accent),
             );
             row(
@@ -84,12 +84,12 @@ impl App {
                 "Подключено",
                 status.user.map_or_else(
                     || "Статус обновляется вместе с треком.".into(),
-                    |user| format!("{user} · Статус обновляется вместе с треком."),
+                    |user| format!("{user}. Статус обновляется вместе с треком."),
                 ),
-                Color32::from_rgb(132, 218, 164),
+                success(),
             )
         } else if let Some(error) = status.error {
-            ("Ошибка подключения", error, Color32::LIGHT_RED)
+            ("Ошибка подключения", error, danger())
         } else {
             (
                 "Ожидает воспроизведения",
@@ -112,36 +112,20 @@ impl App {
         let enabled = prefs.enabled;
         let id = prefs.client_id().to_owned();
         ui.horizontal_wrapped(|ui| {
-            if ui
-                .add_enabled(
-                    enabled,
-                    Button::new("Переподключиться").min_size(vec2(0., 34.)),
-                )
-                .clicked()
+            if ui.add_enabled_ui(enabled, |ui| pill(ui, "Переподключиться", false)).inner
             {
                 self.discord.reconnect += 1;
             }
-            if ui
-                .add_enabled(
-                    enabled && has_track,
-                    Button::new("Отправить статус").min_size(vec2(0., 34.)),
-                )
-                .on_disabled_hover_text("Включи трек, чтобы отправить статус")
-                .clicked()
+            if ui.add_enabled_ui(enabled && has_track, |ui| pill(ui, "Отправить статус", false)).inner
             {
                 self.discord.republish += 1;
             }
-            if ui
-                .add_enabled(
-                    !self.discord.validating,
-                    Button::new(if self.discord.validating {
+            let title = if self.discord.validating {
                         "Проверяем ID…"
                     } else {
                         "Проверить ID"
-                    })
-                    .min_size(vec2(0., 34.)),
-                )
-                .clicked()
+                    };
+            if ui.add_enabled_ui(!self.discord.validating, |ui| pill(ui, title, false)).inner
             {
                 self.discord.validating = true;
                 self.discord.validation = None;
@@ -159,8 +143,8 @@ impl App {
         });
         if let Some(result) = &self.discord.validation {
             let (message, color) = match result {
-                Ok(name) => (format!("Приложение Discord · {name}"), ink_dim()),
-                Err(error) => (error.clone(), Color32::LIGHT_RED),
+                Ok(name) => (format!("Приложение Discord: {name}"), ink_dim()),
+                Err(error) => (error.clone(), danger()),
             };
             ui.add(Label::new(RichText::new(message).size(12.).color(color)).wrap());
         }

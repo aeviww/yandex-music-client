@@ -58,7 +58,7 @@ impl App {
                 self.open_station(playlist_station(owner, kind), &title);
             }
         }
-        if matches!(page, Page::Playlist(..) | Page::Artist(_) | Page::Album(_)) {
+        if matches!(page, Page::Playlist(..) | Page::Album(_)) {
             if ui
                 .add_enabled_ui(
                     !self.view.catalog_actions.trailer_pending && !self.together.active(),
@@ -68,19 +68,20 @@ impl App {
             {
                 self.request_catalog_trailer(page.clone(), title.clone());
             }
-        } else {
+        }
+    }
+
+    pub(super) fn catalog_menu_button(&mut self, ui: &mut Ui, page: &Page) {
+        if !matches!(page, Page::Playlist(..) | Page::Artist(_) | Page::Album(_)) {
             return;
         }
+        let title = self.content.title.clone();
+        let playlist = match page {
+            Page::Playlist(owner, kind) => Some((*owner, *kind)),
+            _ => None,
+        };
         let page = page.clone();
-        ui.menu_button(
-            RichText::new(DOTS_THREE)
-                .font(font(20., false))
-                .color(ink_dim()),
-            |ui| {
-                ui.set_width(236.);
-                ui.spacing_mut().item_spacing.y = 1.;
-                ui.spacing_mut().button_padding = vec2(9., 5.);
-                ui.spacing_mut().interact_size.y = 27.;
+        tool_menu(ui, DOTS_THREE, "Ещё", 236., |ui| {
                 if let Some((owner, kind)) = playlist {
                     if owner == self.uid
                         && owner > 0
@@ -145,6 +146,17 @@ impl App {
                         }
                     }
                 } else if let Page::Artist(id) = &page {
+                    if menu_item(ui, SHUFFLE, "Перемешать") {
+                        self.play_artist(id, true);
+                        ui.close_menu();
+                    }
+                    if ui.add_enabled_ui(
+                        !self.view.catalog_actions.trailer_pending && !self.together.active(),
+                        |ui| menu_item(ui, PLAY_CIRCLE, "Трейлер"),
+                    ).inner {
+                        self.request_catalog_trailer(page.clone(), title.clone());
+                        ui.close_menu();
+                    }
                     if !self.content.tracks.is_empty()
                         && menu_item(ui, LIST_PLUS, "Популярное в очередь")
                     {
@@ -183,14 +195,13 @@ impl App {
                         ui.close_menu();
                     }
                 }
-            },
-        );
+        });
         if !self.view.catalog_actions.trailer_error.is_empty() {
             ui.label(RichText::new(&self.view.catalog_actions.trailer_error).color(ink_dim()));
         }
     }
 
-    fn rename_playlist(&mut self, owner: i64, kind: i64, title: String) {
+    fn rename_playlist(&mut self, owner: i64, kind: i64, original: String, title: String) {
         let title = title.trim().to_owned();
         if owner != self.uid
             || owner <= 0
@@ -203,12 +214,20 @@ impl App {
         let auth = self.auth_rev;
         let api = self.api.clone();
         let request = title.clone();
-        self.task(
+        self.apply_playlist_title(owner, kind, &title);
+        self.mutation(
+            "Плейлист переименован",
+            move |app| {
+                app.view.pending_tracks.remove(&(owner, kind));
+                app.view.playlist_edits.remove(&(owner, kind));
+                app.apply_playlist_title(owner, kind, &original);
+            },
             async move { api.playlist_rename(owner, kind, &request).await },
             move |app, result| {
                 if app.auth_rev != auth {
                     return;
                 }
+                app.view.pending_tracks.remove(&(owner, kind));
                 app.view.playlist_edits.remove(&(owner, kind));
                 match result {
                     Ok(true) => {
@@ -257,7 +276,57 @@ impl App {
         }
         let api = self.api.clone();
         let auth = self.auth_rev;
-        self.task(
+        let page = Page::Playlist(owner, kind);
+        let index = self
+            .playlists
+            .iter()
+            .position(|p| p.kind == kind && p.owner_uid.unwrap_or(owner) == owner);
+        let previous = index.map(|i| (i, self.playlists[i].clone()));
+        let mut tracks = None;
+        let message = match change {
+            PlaylistChange::Clear => {
+                if let Some(i) = index {
+                    self.playlists[i].track_count = 0;
+                }
+                if self.page == page {
+                    tracks = Some(std::mem::take(&mut self.content.tracks));
+                }
+                "Плейлист очищен"
+            }
+            PlaylistChange::Delete => {
+                if let Some(i) = index {
+                    self.playlists.remove(i);
+                }
+                if self.page == page {
+                    tracks = Some(std::mem::take(&mut self.content.tracks));
+                }
+                "Плейлист удалён"
+            }
+            PlaylistChange::Visibility(true) => "Плейлист сделан публичным",
+            PlaylistChange::Visibility(false) => "Плейлист сделан личным",
+        };
+        self.mutation(
+            message,
+            move |app| {
+                app.view.pending_tracks.remove(&(owner, kind));
+                app.view.playlist_edits.remove(&(owner, kind));
+                if let Some((index, old)) = previous {
+                    if let Some(p) = app
+                        .playlists
+                        .iter_mut()
+                        .find(|p| p.kind == kind && p.owner_uid.unwrap_or(owner) == owner)
+                    {
+                        *p = old;
+                    } else {
+                        app.playlists.insert(index.min(app.playlists.len()), old);
+                    }
+                }
+                if app.page == page {
+                    if let Some(tracks) = tracks {
+                        app.content.tracks = tracks;
+                    }
+                }
+            },
             async move {
                 match change {
                     PlaylistChange::Visibility(public) => api
@@ -272,6 +341,7 @@ impl App {
                 if app.auth_rev != auth {
                     return;
                 }
+                app.view.pending_tracks.remove(&(owner, kind));
                 app.view.playlist_edits.remove(&(owner, kind));
                 if let Err(error) = result {
                     app.error = error;
@@ -468,12 +538,7 @@ impl App {
             if rename.owner == self.uid {
                 let mut action = None;
                 let modal = Modal::new(Id::new("rename-playlist"))
-                    .frame(
-                        egui::Frame::new()
-                            .fill(surface())
-                            .corner_radius(12.)
-                            .inner_margin(18),
-                    )
+.frame(dialog().inner_margin(20))
                     .show(ctx, |ui| {
                         ui.set_width(320_f32.min((ctx.screen_rect().width() - 48.).max(180.)));
                         label(ui, "Переименовать плейлист", 20., true, ink());
@@ -490,12 +555,12 @@ impl App {
                         }
                         ui.add_space(12.);
                         ui.horizontal(|ui| {
-                            if ui.button("Отмена").clicked() {
+                            if secondary(ui, "Отмена") {
                                 action = Some(false);
                             }
                             let valid = !rename.draft.trim().is_empty()
                                 && rename.draft.trim() != rename.original;
-                            if ui.add_enabled(valid, Button::new("Сохранить")).clicked()
+                            if ui.add_enabled_ui(valid, |ui| primary(ui, "Сохранить")).inner
                                 || (valid
                                     && input.lost_focus()
                                     && ctx.input(|i| i.key_pressed(Key::Enter)))
@@ -505,7 +570,7 @@ impl App {
                         });
                     });
                 match action {
-                    Some(true) => self.rename_playlist(rename.owner, rename.kind, rename.draft),
+                    Some(true) => self.rename_playlist(rename.owner, rename.kind, rename.original, rename.draft),
                     Some(false) => {}
                     None if !modal.should_close() => {
                         self.view.catalog_actions.rename = Some(rename)
@@ -524,21 +589,16 @@ impl App {
                 };
                 let mut action = None;
                 let modal = Modal::new(Id::new("playlist-confirmation"))
-                    .frame(
-                        egui::Frame::new()
-                            .fill(surface())
-                            .corner_radius(12.)
-                            .inner_margin(18),
-                    )
+.frame(dialog().inner_margin(20))
                     .show(ctx, |ui| {
                         label(ui, question, 18., true, ink());
-                        ui.label(&confirm.title);
+                        note(ui, &confirm.title);
                         ui.add_space(10.);
                         ui.horizontal(|ui| {
-                            if ui.button("Отмена").clicked() {
+                            if secondary(ui, "Отмена") {
                                 action = Some(false);
                             }
-                            if ui.button("Подтвердить").clicked() {
+                            if primary(ui, "Подтвердить") {
                                 action = Some(true);
                             }
                         });
@@ -562,16 +622,11 @@ impl App {
         let mut full = false;
         let mut play = None;
         let modal = Modal::new(Id::new("catalog-trailer"))
-            .frame(
-                egui::Frame::new()
-                    .fill(surface())
-                    .corner_radius(14.)
-                    .inner_margin(18),
-            )
+.frame(dialog().inner_margin(20))
             .show(ctx, |ui| {
                 ui.set_width(500_f32.min((ctx.screen_rect().width() - 48.).max(180.)));
                 ui.horizontal(|ui| {
-                    label(ui, format!("Трейлер · {title}"), 18., true, ink());
+                    label(ui, format!("Фрагменты: {title}"), 18., true, ink());
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         close = icon(ui, X, "Закрыть", ink_dim());
                     });
@@ -625,10 +680,10 @@ impl App {
                         }
                     });
                 if !self.error.is_empty() {
-                    ui.label(RichText::new(&self.error).color(Color32::LIGHT_RED));
+                    ui.label(RichText::new(&self.error).color(danger()));
                 }
                 ui.add_space(8.);
-                full = ui.button("Слушать полностью").clicked();
+                full = primary(ui, "Слушать полностью");
             });
         if close || modal.should_close() || full {
             self.close_catalog_preview();

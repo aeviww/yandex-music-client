@@ -11,7 +11,28 @@ pub(super) struct Prefs {
     pub(super) app_font: usize,
     pub(super) app_font_file: String,
     pub(super) theme: String,
-    pub(super) custom_palette: ui::ThemePalette,
+    /// The style on screen. `base_style` keeps it for built-in themes while an own theme is active.
+    pub(super) local_style: ui::studio::LocalStyle,
+    pub(super) base_style: ui::studio::LocalStyle,
+    pub(super) my_themes: Vec<ui::studio::OwnTheme>,
+    pub(super) scale: f32,
+
+    // Read once by `migrate_themes`, never written back.
+    #[serde(rename = "catalog_volume", skip_serializing)]
+    pub(super) old_catalog_volume: Option<ui::studio::VolumeDisplay>,
+    #[serde(rename = "catalog_palette", skip_serializing)]
+    pub(super) old_catalog_palette: Option<ui::ThemePalette>,
+    #[serde(rename = "catalog_name", skip_serializing)]
+    pub(super) old_catalog_name: Option<String>,
+    #[serde(rename = "design_name", skip_serializing)]
+    pub(super) old_design_name: Option<String>,
+    #[serde(rename = "design_description", skip_serializing)]
+    pub(super) old_design_description: Option<String>,
+    #[serde(rename = "custom_palette", skip_serializing)]
+    pub(super) old_palette: Option<ui::ThemePalette>,
+    #[serde(rename = "show_volume_percent", skip_serializing)]
+    pub(super) old_show_volume_percent: Option<bool>,
+
     pub(super) mini_top: bool,
     pub(super) mini_width: f32,
     pub(super) mini_wave: bool,
@@ -42,10 +63,25 @@ pub(super) struct Prefs {
     pub(super) global_keys: bool,
     #[cfg(windows)]
     pub(super) global_bindings: hotkeys::Bindings,
+    pub(super) seek_seconds: u8,
+    pub(super) volume_percent: u8,
+    pub(super) search_history: HashMap<i64, Vec<(bool, String)>>,
+    pub(super) undo_actions: bool,
+    pub(super) updates: updates::Preferences,
+    pub(super) social: HashMap<String, social::Consent>,
+    /// The last answer of the site about its owner, so the name does not jump at every start.
+    pub(super) site_people: HashMap<String, social::Person>,
+    pub(super) copy_separator: String,
+    pub(super) export_sections: [bool; 6],
+    pub(super) ducking: ducking::Settings,
+    pub(super) share: share::Settings,
     pub(super) shortcuts: bool,
     pub(super) cache_size: usize,
     pub(super) show_playlists: bool,
     pub(super) hide_account: bool,
+    pub(super) hide_avatar: bool,
+    /// Shown instead of the account name, only in this app.
+    pub(super) custom_name: String,
     pub(super) hidden_playlists: HashMap<i64, HashSet<(i64, i64)>>,
     pub(super) analytics: analytics::AnalyticsPrefs,
     pub(super) sync_queue: bool,
@@ -98,11 +134,21 @@ pub(super) struct PlaybackSession {
 impl Default for Prefs {
     fn default() -> Self {
         Self {
-            appearance_version: 1,
+            appearance_version: 2,
             app_font: 0,
             app_font_file: String::new(),
-            theme: "oled".into(),
-            custom_palette: Default::default(),
+            theme: ui::DEFAULT_THEME.key.into(),
+            local_style: ui::studio::LocalStyle::standard(),
+            base_style: ui::studio::LocalStyle::standard(),
+            my_themes: vec![],
+            scale: 1.,
+            old_catalog_volume: None,
+            old_catalog_palette: None,
+            old_catalog_name: None,
+            old_design_name: None,
+            old_design_description: None,
+            old_palette: None,
+            old_show_volume_percent: None,
             mini_top: true,
             mini_width: 396.,
             mini_wave: true,
@@ -133,10 +179,23 @@ impl Default for Prefs {
             global_keys: false,
             #[cfg(windows)]
             global_bindings: hotkeys::defaults(),
+            seek_seconds: 5,
+            volume_percent: 5,
+            search_history: HashMap::new(),
+            undo_actions: true,
+            updates: Default::default(),
+            social: HashMap::new(),
+            site_people: HashMap::new(),
+            copy_separator: " - ".into(),
+            export_sections: [true; 6],
+            ducking: Default::default(),
+            share: Default::default(),
             shortcuts: true,
             cache_size: 160,
             show_playlists: true,
             hide_account: false,
+            hide_avatar: false,
+            custom_name: String::new(),
             hidden_playlists: HashMap::new(),
             analytics: Default::default(),
             sync_queue: false,
@@ -149,7 +208,7 @@ impl Default for Prefs {
             pinned_tracks: HashMap::new(),
             pending_queue_playlists: HashMap::new(),
             volume: 0.6,
-            accent: CLASSIC_ACCENT,
+            accent: ui::DEFAULT_THEME.accent,
             width: 230.,
             folder: String::new(),
             history: vec![],
@@ -172,6 +231,14 @@ fn lyric_track_key(id: &str) -> &str {
 }
 
 impl Prefs {
+    pub(super) fn seek_step(&self) -> i64 {
+        i64::from(self.seek_seconds.clamp(1, 60)) * 1000
+    }
+
+    pub(super) fn volume_step(&self) -> f32 {
+        f32::from(self.volume_percent.clamp(1, 100)) / 100.
+    }
+
     pub(super) fn playlist_hidden(&self, account: i64, owner: i64, kind: i64) -> bool {
         self.hidden_playlists.get(&account).is_some_and(|ids| ids.contains(&(owner, kind)))
     }
@@ -232,21 +299,82 @@ pub(super) fn prefs_path() -> Option<std::path::PathBuf> {
         })
 }
 
+pub(super) fn replace_file(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
+    use std::io::Write;
+    let dir = path.parent().ok_or("Не найдена папка настроек mashiro")?;
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let mut file = tempfile::NamedTempFile::new_in(dir).map_err(|e| e.to_string())?;
+    file.write_all(bytes).map_err(|e| e.to_string())?;
+    file.persist(path).map_err(|e| e.error.to_string())?;
+    Ok(())
+}
+
+/// One unreadable field, for example from another version, must not reset all the others.
+fn parse(bytes: &[u8]) -> Option<Prefs> {
+    if let Ok(prefs) = serde_json::from_slice(bytes) {
+        return Some(prefs);
+    }
+    let saved: serde_json::Map<String, serde_json::Value> = serde_json::from_slice(bytes).ok()?;
+    let readable: serde_json::Map<_, _> = saved
+        .into_iter()
+        .filter(|(key, value)| {
+            serde_json::from_value::<Prefs>(serde_json::json!({ key: value })).is_ok()
+        })
+        .collect();
+    serde_json::from_value(readable.into()).ok()
+}
+
+pub(super) fn load() -> Prefs {
+    let Some(path) = prefs_path() else {
+        return Prefs::default();
+    };
+    let Ok(bytes) = std::fs::read(&path) else {
+        return Prefs::default();
+    };
+    if serde_json::from_slice::<Prefs>(&bytes).is_err() {
+        let _ = std::fs::copy(&path, path.with_file_name("native.broken.json"));
+    }
+    let mut prefs = parse(&bytes).unwrap_or_default();
+    prefs.text.migrate_typography();
+    prefs
+}
+
+#[test]
+fn one_unreadable_field_keeps_the_rest() {
+    let prefs = parse(br#"{"updates":{"automatic":true},"queue_end":"from the future","volume":0.25}"#).unwrap();
+    assert_eq!(prefs.updates.automatic, Some(true));
+    assert_eq!(prefs.volume, 0.25);
+    assert_eq!(prefs.queue_end, QueueEnd::Wave);
+    assert!(parse(b"{").is_none());
+}
+
 impl App {
     pub(super) fn save_prefs(&self) {
-        if let Err(error) = self.try_save_prefs() {
+        let result = self.prefs_file().map(|(path, bytes)| {
+            crate::disk::later(move || {
+                if let Err(error) = replace_file(&path, &bytes) {
+                    eprintln!("Не удалось сохранить настройки: {error}");
+                }
+            })
+        });
+        if let Err(error) = result {
             eprintln!("Не удалось сохранить настройки: {error}");
         }
     }
+    /// For the places that must know the settings are really saved.
     pub(super) fn try_save_prefs(&self) -> Result<(), String> {
-        use std::io::Write;
-        let path = prefs_path().ok_or("Не найдена папка настроек Mashiro")?;
-        let dir = path.parent().ok_or("Не найдена папка настроек Mashiro")?;
-        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        let (path, bytes) = self.prefs_file()?;
+        crate::disk::flush();
+        replace_file(&path, &bytes)
+    }
+    fn prefs_file(&self) -> Result<(std::path::PathBuf, Vec<u8>), String> {
+        let path = prefs_path().ok_or("Не найдена папка настроек mashiro")?;
         let bytes = serde_json::to_vec(&self.prefs).map_err(|e| e.to_string())?;
-        let mut file = tempfile::NamedTempFile::new_in(dir).map_err(|e| e.to_string())?;
-        file.write_all(&bytes).map_err(|e| e.to_string())?;
-        file.persist(path).map_err(|e| e.error.to_string())?;
-        Ok(())
+        let choices = choices::Choices::of(&self.prefs);
+        if *self.choices.borrow() != choices {
+            choices.save()?;
+            self.choices.replace(choices);
+        }
+        Ok((path, bytes))
     }
 }

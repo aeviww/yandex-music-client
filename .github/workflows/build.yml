@@ -47,6 +47,8 @@ jobs:
           workspaces: './desktop/native -> target'
       - name: build native application
         working-directory: desktop/native
+        env:
+          MASHIRO_RELEASE_TAG: ${{ inputs.ref || github.ref }}
         run: cargo build --release --locked
       - name: package native application
         shell: bash

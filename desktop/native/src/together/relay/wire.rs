@@ -15,9 +15,19 @@ pub enum ClientMessage {
     #[serde(rename = "proof")]
     Proof { sig: String },
     #[serde(rename = "room.create")]
-    RoomCreate { ticket: String, nick: String },
+    RoomCreate {
+        ticket: String,
+        nick: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        account: Option<String>,
+    },
     #[serde(rename = "room.join")]
-    RoomJoin { invite: String, nick: String },
+    RoomJoin {
+        invite: String,
+        nick: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        account: Option<String>,
+    },
     #[serde(rename = "room.leave")]
     RoomLeave,
     #[serde(rename = "room.handoff")]
@@ -39,6 +49,11 @@ pub struct Peer {
     pub id: u64,
     #[serde(default)]
     pub nick: String,
+    /// Older servers send neither.
+    #[serde(default)]
+    pub key: String,
+    #[serde(default)]
+    pub account: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]

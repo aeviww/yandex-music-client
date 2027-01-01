@@ -6,11 +6,12 @@ use std::{
     fs::{self, File},
     io::{Read, Write},
     path::{Path, PathBuf},
+    sync::atomic::{AtomicUsize, Ordering},
 };
 
 const MAX_IMAGE: u64 = 12 * 1024 * 1024;
 const MAX_CACHE: u64 = 96 * 1024 * 1024;
-const MAX_ITEMS: usize = 512;
+const MAX_ITEMS: usize = 2048;
 
 pub(super) struct Artwork {
     pub image: ColorImage,
@@ -60,7 +61,11 @@ fn save(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let mut file = tempfile::NamedTempFile::new_in(dir)?;
     file.write_all(bytes)?;
     file.persist(path).map_err(|error| error.error)?;
-    prune(dir, path);
+    // Reading the whole folder after every cover is slower than the cover itself.
+    static SAVED: AtomicUsize = AtomicUsize::new(0);
+    if SAVED.fetch_add(1, Ordering::Relaxed) % 32 == 0 {
+        prune(dir, path);
+    }
     Ok(())
 }
 

@@ -16,7 +16,11 @@ impl App {
         oauth::oauth_cancel();
         self.view.catalog_cache = Default::default();
         self.view.playlist_edits.clear();
+        self.view.pending_tracks.clear();
+        self.view.pending_actions.clear();
+        self.view.creating = false;
         self.view.rating_pending.clear();
+        self.view.favourites = Default::default();
         self.disliked.clear();
         self.auth_rev += 1;
         self.busy = false;
@@ -86,15 +90,30 @@ impl App {
                                 catalog_cache::CatalogCache::for_account(root, id);
                         }
                         a.playlists = a.view.catalog_cache.playlist_index().unwrap_or_default();
+                        a.avatar = p.avatar_url;
+                        if id > 0 && a.avatar.is_none() {
+                            let yandex = api.clone();
+                            a.task(async move { Ok(yandex.account_avatar(id).await) }, move |app, result| {
+                                if app.auth_rev == rev {
+                                    if let Ok(Some(url)) = result {
+                                        app.avatar = Some(url);
+                                    }
+                                }
+                            });
+                        }
                         a.name = p.display_name.or(p.login).unwrap_or_default();
                         a.login = false;
                         a.manual = false;
                         a.back.clear();
                         a.load_track_pins();
+                        a.load_favourite_artists();
                         if a.prefs.censor {
                             a.refresh_censor_catalog();
                         }
                         a.load(Page::Home, "Главное");
+                        if !a.prefs.folder.is_empty() {
+                            a.scan(a.prefs.folder.clone());
+                        }
                         if save
                             && key()
                                 .and_then(|k| k.set_password(t.trim()).map_err(|e| e.to_string()))
@@ -145,6 +164,8 @@ impl App {
     pub(crate) fn logout(&mut self) {
         self.close_catalog_preview();
         if self.uid != 0 {
+            // The site must not be offered the account that is signing out.
+            self.web_login = None;
             match key().and_then(|k| match k.delete_credential() {
                 Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
                 Err(e) => Err(e.to_string()),
@@ -168,6 +189,7 @@ impl App {
         self.api = Arc::new(Yandex::new(""));
         self.uid = 0;
         self.name.clear();
+        self.avatar = None;
         self.login = true;
         self.playlists.clear();
         self.view = View {

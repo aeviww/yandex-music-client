@@ -10,10 +10,17 @@ impl App {
     pub(super) fn wave_page(&mut self, ui: &mut Ui) {
         self.wave(ui);
         ui.add_space(9.);
-        if !self.loading {
-            self.catalog_pin_button(ui);
-        }
         let mut selected = None;
+        if !self.loading {
+            ui.horizontal(|ui| {
+                self.catalog_pin_button(ui);
+                if self.view.station != "user:onyourwave"
+                    && pill(ui, &format!("{X}  Убрать тему"), false)
+                {
+                    selected = Some("user:onyourwave".to_owned());
+                }
+            });
+        }
         ScrollArea::horizontal()
             .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
             .id_salt("radio")
@@ -44,7 +51,7 @@ impl App {
                             Align2::CENTER_CENTER,
                             name,
                             font(13., active),
-                            if active { Color32::BLACK } else { ink_dim() },
+                            if active { background() } else { ink_dim() },
                         );
                         if res.on_hover_cursor(CursorIcon::PointingHand).clicked() {
                             selected = Some(id.clone())

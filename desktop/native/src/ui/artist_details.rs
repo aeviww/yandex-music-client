@@ -1,47 +1,55 @@
 use super::*;
 
+pub(super) fn artist_wave_button(ui: &mut Ui, id: &str) -> bool {
+    !id.is_empty() && outline_button(ui, &format!("{WAVE_SINE}  Моя волна"), 119.)
+}
+
 impl App {
-    pub(super) fn artist_actions(&mut self, ui: &mut Ui) {
-        ui.add_space(7.);
-        ui.horizontal_wrapped(|ui| {
-            let links = &self.content.artist_profile.links;
-            if !links.is_empty() {
-                ui.menu_button(
-                    format!("Ссылки и соцсети  {}", links.len()),
-                    |ui| {
-                        ui.set_min_width(145.);
-                        for link in links {
-                            if ui.button(&link.title).clicked() {
-                                open_artist_link(&link.href);
-                                ui.close_menu();
-                            }
-                        }
-                    },
-                );
+    pub(super) fn artist_heart(&mut self, ui: &mut Ui, id: &str) {
+        if self.uid <= 0 || id.is_empty() {
+            return;
+        }
+        let fav = &self.view.favourites;
+        if fav.loading && !fav.ready {
+            ui.spinner();
+            return;
+        }
+        let liked = fav.list.iter().any(|a| a.id == id);
+        let (glyph, tip, color) = if !fav.ready {
+            (HEART, "Обновить подписки", ink_dim())
+        } else if liked {
+            (HEART_FILL, "Убрать из коллекции", self.accent())
+        } else {
+            (HEART, "Добавить артиста в коллекцию", ink())
+        };
+        if ui
+            .add_enabled_ui(!fav.pending.contains(id), |ui| tool_button(ui, glyph, tip, color))
+            .inner
+        {
+            if !fav.ready {
+                self.load_favourite_artists();
+                return;
             }
-            if outline_button(ui, "Подробнее", 104.) {
-                self.view.artist_details_open = true;
-            }
-        });
+            self.toggle_artist(ArtistDto {
+                id: id.into(),
+                name: self.content.title.clone(),
+                cover_url: self.content.cover.clone(),
+            });
+        }
     }
 
     pub(super) fn artist_details(&mut self, ctx: &Context) {
         if !self.view.artist_details_open {
             return;
         }
-        let Page::Artist(id) = self.page.clone() else {
+        let Page::Artist(_) = self.page else {
             self.view.artist_details_open = false;
             return;
         };
         let mut close = false;
         let width = (ctx.screen_rect().width() - 48.).clamp(240., 510.);
         let modal = Modal::new(Id::new("artist-details"))
-            .frame(
-                egui::Frame::new()
-                    .fill(surface())
-                    .corner_radius(12.)
-                    .inner_margin(16),
-            )
+.frame(dialog().inner_margin(20))
             .show(ctx, |ui| {
                 ui.set_width(width);
                 let cover = self.content.cover.clone();
@@ -95,20 +103,39 @@ impl App {
                                 label(ui, genre, 12., true, ink_dim());
                             }
                         });
-                        ui.horizontal_wrapped(|ui| {
+                        if !profile.links.is_empty() {
+                            ui.add_space(12.);
+                            label(ui, "Ссылки и соцсети", 14., true, ink());
                             for link in &profile.links {
-                                if ui.link(&link.title).clicked() {
+                                if track_list::menu_item(ui, social_icon(link.network.as_deref()), &link.title) {
                                     open_artist_link(&link.href);
                                 }
                             }
-                        });
-                        ui.add_space(10.);
-                        label(ui, format!("id {id}"), 11., false, ink_muted());
+                        }
                     });
             });
         if close || modal.should_close() || self.view.artwork_viewer.is_some() {
             self.view.artist_details_open = false;
         }
+    }
+}
+
+fn social_icon(network: Option<&str>) -> &'static str {
+    match network {
+        Some("vk" | "vkontakte") => "\u{e100}",
+        Some("telegram") => "\u{e101}",
+        Some("instagram") => "\u{e102}",
+        Some("youtube") => "\u{e103}",
+        Some("twitter" | "x") => "\u{e104}",
+        Some("tiktok") => "\u{e105}",
+        Some("facebook") => "\u{e106}",
+        Some("soundcloud") => "\u{e107}",
+        Some("spotify") => "\u{e108}",
+        Some("apple" | "applemusic" | "apple_music") => "\u{e109}",
+        Some("bandcamp") => "\u{e10a}",
+        Some("twitch") => "\u{e10b}",
+        Some("ok" | "odnoklassniki") => "\u{e10c}",
+        _ => LINK_SIMPLE,
     }
 }
 

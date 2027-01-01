@@ -282,7 +282,7 @@ impl Yandex {
 }
 
 
-fn search_playlist(value: &serde_json::Value) -> Option<PlaylistDto> {
+pub(in crate::yandex) fn search_playlist(value: &serde_json::Value) -> Option<PlaylistDto> {
     let p: YPlaylist = serde_json::from_value(value.clone()).ok()?;
     let owner_uid = p.owner.and_then(|o| o.uid).or_else(|| value.get("uid").and_then(|x| x.as_i64()))?;
     let title = p.title.filter(|name| !name.trim().is_empty())?;
@@ -339,4 +339,17 @@ fn rank_search(query: &str, best: Option<SearchCategory>, results: &mut SearchDt
         std::cmp::Reverse(score + if best == Some(*category) { if score >= 950 { 25 } else { 100 } } else { 0 })
     });
     results.order = scores.into_iter().map(|(category, _)| category).collect();
+}
+
+impl Yandex {
+    pub(crate) async fn search_tracks_page(&self, query: &str, page: usize) -> Result<(Vec<TrackDto>,bool),String> {
+        let text=urlencode(query);
+        let result=self.get_result(&format!("/search?type=track&text={text}&page={page}&nocorrect=false")).await?;
+        let section=&result["tracks"];
+        let rows=section["results"].as_array().ok_or("Яндекс не вернул треки")?;
+        let tracks=rows.iter().filter_map(|row|serde_json::from_value::<YTrack>(row.clone()).ok()).map(|raw|map_track(&raw)).filter(|track|!track.id.is_empty()).collect();
+        let per_page=section["perPage"].as_u64().unwrap_or(rows.len() as u64);
+        let more=!rows.is_empty() && section["total"].as_u64().is_some_and(|n| n>per_page*(page as u64+1));
+        Ok((tracks,more))
+    }
 }

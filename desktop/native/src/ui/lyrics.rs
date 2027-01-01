@@ -4,9 +4,14 @@ use render::{draw_line, ease};
 use super::*;
 pub(super) use settings::options;
 
+const DEFAULT_LYRIC_WEIGHT: f32 = 800.;
+const REGULAR_LYRIC_WEIGHT: f32 = 450.;
+
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub(crate) struct LyricsStyle {
+    #[serde(default)]
+    typography_version: u8,
     pub provider: usize,
     translate: bool,
     target: usize,
@@ -36,6 +41,7 @@ pub(crate) struct LyricsStyle {
 impl Default for LyricsStyle {
     fn default() -> Self {
         Self {
+            typography_version: 2,
             provider: 0,
             translate: false,
             target: 0,
@@ -49,7 +55,7 @@ impl Default for LyricsStyle {
             face: 0,
             custom: String::new(),
             height: 1.18,
-            weight: 700.,
+            weight: DEFAULT_LYRIC_WEIGHT,
             inactive: 32.,
             line_blur: 0.,
             show_art: true,
@@ -63,6 +69,55 @@ impl Default for LyricsStyle {
             word_effect: 0,
         }
     }
+}
+
+impl LyricsStyle {
+    pub(crate) fn migrate_typography(&mut self) {
+        if self.typography_version < 2 {
+            let previous_default = if self.typography_version == 0 { 700. } else { REGULAR_LYRIC_WEIGHT };
+            if self.face == 0 && self.weight == previous_default {
+                self.weight = DEFAULT_LYRIC_WEIGHT;
+            }
+            self.typography_version = 2;
+        }
+    }
+
+    fn line_font(&self, size: f32, weight: f32) -> FontId {
+        let family = match self.face {
+            1 => "serif",
+            2 => "jetbrains",
+            3 => "custom",
+            _ if weight >= 600. => "golos-bold",
+            _ => "golos",
+        };
+        FontId::new(size, FontFamily::Name(family.into()))
+    }
+}
+
+#[test]
+fn upgrades_only_the_old_default_lyric_weight() {
+    let mut lyrics: LyricsStyle = serde_json::from_str(r#"{"face":0,"weight":700}"#).unwrap();
+    lyrics.migrate_typography();
+    assert_eq!(lyrics.weight, DEFAULT_LYRIC_WEIGHT);
+    assert_eq!(
+        lyrics.line_font(36., lyrics.weight).family,
+        FontFamily::Name("golos-bold".into())
+    );
+
+    let mut regular: LyricsStyle =
+        serde_json::from_str(r#"{"typography_version":1,"face":0,"weight":450}"#).unwrap();
+    regular.migrate_typography();
+    assert_eq!(regular.weight, DEFAULT_LYRIC_WEIGHT);
+
+    lyrics.weight = 700.;
+    let saved = serde_json::to_string(&lyrics).unwrap();
+    let mut lyrics: LyricsStyle = serde_json::from_str(&saved).unwrap();
+    lyrics.migrate_typography();
+    assert_eq!(lyrics.weight, 700.);
+
+    let mut custom: LyricsStyle = serde_json::from_str(r#"{"face":3,"weight":700}"#).unwrap();
+    custom.migrate_typography();
+    assert_eq!(custom.weight, 700.);
 }
 
 fn active_line(lines: &[LyricsLineDto], pos: i64) -> Option<usize> {
@@ -387,7 +442,7 @@ impl App {
                             if self.loading {
                                 ui.spinner();
                             } else if !self.error.is_empty() {
-                                ui.colored_label(Color32::LIGHT_RED, &self.error);
+                                error_text(ui, &self.error);
                             } else if lines.is_empty() {
                                 label(ui, "Текст пока недоступен", 18., true, ink_dim());
                             }
@@ -420,7 +475,10 @@ impl App {
                                         ui.add(
                                             Label::new(
                                                 RichText::new(tr)
-                                                    .font(font(size * 0.62, false))
+                                                    .font(s.line_font(
+                                                        size * 0.62,
+                                                        REGULAR_LYRIC_WEIGHT,
+                                                    ))
                                                     .italics()
                                                     .color(ink().gamma_multiply(
                                                         if distance == 0 { 0.66 } else { 0.34 },
@@ -487,7 +545,7 @@ impl App {
                     .movable(false)
                     .show(ctx, |ui| {
                         egui::Frame::new()
-                            .fill(Color32::from_rgb(25, 25, 28))
+                            .fill(surface())
                             .corner_radius(12.)
                             .stroke(Stroke::new(1.0_f32, ink().gamma_multiply(0.1)))
                             .inner_margin(13)
@@ -501,7 +559,7 @@ impl App {
                                     .show(ui, |ui| {
                                         if self.error.starts_with("Не удалось сохранить тайминг")
                                         {
-                                            ui.colored_label(Color32::LIGHT_RED, &self.error);
+                                            error_text(ui, &self.error);
                                         }
                                         options(
                                             ui,

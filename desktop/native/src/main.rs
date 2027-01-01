@@ -8,12 +8,20 @@ use std::{
 };
 use yandex::*;
 mod app;
+mod artists;
+mod share;
+mod replacement;
+mod undo;
+mod updates;
 mod artwork;
 mod image_cache;
 mod audio;
+mod ducking;
 mod analytics;
 mod catalog_cache;
+mod choices;
 mod discord;
+mod disk;
 #[cfg(windows)]
 mod hotkeys;
 #[allow(dead_code)]
@@ -23,6 +31,7 @@ mod lyrics;
 mod media;
 mod music;
 mod slopless;
+mod social;
 mod navigation;
 mod network;
 mod oauth;
@@ -34,7 +43,10 @@ mod together;
 mod track_pins;
 mod tray;
 mod ui;
+use ui::Tone;
 mod wave;
+mod web_login;
+mod theme_link;
 #[allow(dead_code)]
 mod yandex;
 use icons::*;
@@ -44,6 +56,7 @@ enum Page {
     #[default]
     Home,
     Search,
+    Mix(MixTarget),
     Wave,
     Liked,
     Pinned,
@@ -64,6 +77,10 @@ enum Page {
 }
 #[derive(Default)]
 struct Content {
+    mix_sections: Vec<MixSection>,
+    topics: Vec<TrackTopic>,
+    topic_selection: HashSet<String>,
+    topics_loading: bool,
     genres: String,
     related_artists: Vec<ArtistDto>,
     bio: String,
@@ -82,6 +99,9 @@ struct Content {
     artists: Vec<ArtistDto>,
     search_playlists: Vec<PlaylistDto>,
     search_order: Vec<SearchCategory>,
+    search_query: String,
+    next_tracks: Option<usize>,
+    fetching_tracks: bool,
     origin: String,
     translated: Vec<String>,
     translation_requested: Option<usize>,
@@ -134,6 +154,30 @@ struct Play {
 }
 #[derive(Default)]
 struct View {
+    /// Pages of this session: they open at once and refresh behind.
+    visited: HashMap<Page, Content>,
+    /// When every cover was last drawn.
+    image_use: HashMap<String, u64>,
+    mixes: Vec<Mix>,
+    mix_rows: HashMap<(i64, MixTarget), Result<Arc<Vec<MixPlaylist>>, String>>,
+    mix_loading: HashSet<(i64, MixTarget)>,
+    mixes_loading: bool,
+    genre_catalog: Vec<Genre>,
+    genres_loading: bool,
+    genres_error: Option<String>,
+    genres_expanded: bool,
+    favourites: artists::Favourites,
+    upload: ui::PlaylistUpload,
+    share: ui::ShareDialog,
+    replacements: ui::ReplacementDialog,
+    export_open: bool,
+    exporting: bool,
+    export_status: String,
+    queue_filter: String,
+    pending_actions: Vec<undo::Pending>,
+    notices: ui::Notices,
+    playlist_offsets: HashMap<(i64, i64, i64), f32>,
+    playlist_scroll_rev: Option<u64>,
     catalog_actions: ui::CatalogActions,
     artist_details_open: bool,
     queue_playlist_tracks: Option<queue_playlist::PlaylistEntries>,
@@ -147,6 +191,7 @@ struct View {
     library_filters: ui::LibraryFilters,
     full_size: Option<Vec2>,
     font: usize,
+    scale: f32,
     app_font_file: String,
     station: String,
     stations: Vec<(String, String)>,
@@ -165,6 +210,7 @@ struct View {
     room_dock_expanded: bool,
     fullscreen: bool,
     spectrum: [f32; 32],
+    pending_tracks: HashMap<(i64, i64), Vec<TrackDto>>,
     playlist_edits: HashSet<(i64, i64)>,
     rating_pending: HashSet<String>,
     artist_menu_art: HashMap<String, Option<String>>,
@@ -180,10 +226,15 @@ struct View {
     entered: f64,
 }
 struct App {
+    web_login: Option<web_login::Request>,
+    theme_catalog: ui::ThemeCatalog,
+    ducking: ducking::Monitor,
+    updates: updates::State,
     tray: tray::Tray,
     discord: discord::Discord,
     analytics: analytics::Analytics,
     together: together::Together,
+    invites: together::invites::Invites,
     native_window: bool,
     view: View,
     meter: Arc<audio::Meter>,
@@ -195,6 +246,7 @@ struct App {
     api: Arc<Yandex>,
     uid: i64,
     name: String,
+    avatar: Option<String>,
     login: bool,
     manual: bool,
     token: String,
@@ -218,7 +270,10 @@ struct App {
     rating_rev: u64,
     local: Vec<TrackDto>,
     player: Player,
+    studio: ui::studio::Studio,
     prefs: Prefs,
+    choices: std::cell::RefCell<choices::Choices>,
+    social: social::Social,
     images: HashMap<String, Option<TextureHandle>>,
     limit: Arc<tokio::sync::Semaphore>,
     logo: TextureHandle,
@@ -232,6 +287,15 @@ fn pixels(img: image::DynamicImage) -> ColorImage {
 }
 #[tokio::main(worker_threads = 3)]
 async fn main() -> eframe::Result {
+    if theme_link::forward().await || web_login::link::forward().await || social::forward().await {
+        return Ok(());
+    }
+    #[cfg(any(windows, target_os = "linux"))]
+    std::thread::spawn(|| {
+        if let Err(error) = theme_link::register() {
+            eprintln!("mashiro URL: {error}");
+        }
+    });
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../icon.png")).unwrap();
     let viewport = ViewportBuilder::default()
         .with_inner_size([1200., 760.])

@@ -128,6 +128,17 @@ impl App {
         self.player.fetching = false;
         self.play(index)
     }
+    /// Takes one track out of the queue; the one playing now stays.
+    pub(crate) fn remove_from_queue(&mut self, index: usize) {
+        if index == self.player.index || index >= self.player.queue.len() || self.together.guest() {
+            return;
+        }
+        self.player.queue.remove(index);
+        if index < self.player.index {
+            self.player.index -= 1;
+        }
+        self.player.shuffle_next = None;
+    }
     pub(super) fn next_index(&mut self, auto: bool) -> Option<usize> {
         let count = self.player.queue.len();
         if count == 0 {

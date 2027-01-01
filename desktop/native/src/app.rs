@@ -6,11 +6,12 @@ impl App {
     pub(crate) fn new(ctx: Context) -> Self {
         ui::style(&ctx);
         let (tx, rx) = mpsc::channel();
-        let mut prefs: Prefs = prefs_path()
-            .and_then(|p| std::fs::read(p).ok())
-            .and_then(|b| serde_json::from_slice(&b).ok())
-            .unwrap_or_default();
+        let mut prefs = preferences::load();
+        let choices = choices::Choices::load();
+        choices.restore(&mut prefs);
         prefs.restore_classic_defaults();
+        prefs.migrate_themes();
+        prefs.upgrade_catalog_layouts();
         let logo = ctx.load_texture(
             "logo",
             pixels(image::load_from_memory(include_bytes!("../icon.png")).unwrap()),
@@ -18,6 +19,9 @@ impl App {
         );
         let mut a = Self::from_prefs(ctx, prefs, logo, tx, rx);
         a.native_window = true;
+        a.choices = choices.into();
+        if let Some(id) = theme_link::argument() { a.request_theme(id); }
+        web_login::listen(a.ctx.clone(), a.tx.clone());
         if !std::env::args().any(|s| s == "--offline") {
             if let Ok(t) = key().and_then(|k| k.get_password().map_err(|e| e.to_string())) {
                 a.authenticate(t, false)
@@ -25,6 +29,8 @@ impl App {
         } else {
             a.offline()
         }
+        a.web_login = web_login::link::argument();
+        a.social.open_later = social::argument();
         a
     }
     pub(crate) fn from_prefs(
@@ -35,10 +41,16 @@ impl App {
         rx: mpsc::Receiver<Update>,
     ) -> Self {
         Self {
+            updates: Default::default(),
+            ducking: Default::default(),
+            studio: Default::default(),
+            theme_catalog: Default::default(),
+            web_login: None,
             tray: Default::default(),
             discord: Default::default(),
             analytics: Default::default(),
             together: Default::default(),
+            invites: Default::default(),
             native_window: false,
             ctx,
             tx,
@@ -46,6 +58,7 @@ impl App {
             api: Arc::new(Yandex::new("")),
             uid: 0,
             name: String::new(),
+            avatar: None,
             login: true,
             manual: false,
             token: String::new(),
@@ -78,6 +91,8 @@ impl App {
             local: vec![],
             player: Player::default(),
             prefs,
+            choices: Default::default(),
+            social: Default::default(),
             images: HashMap::new(),
             limit: Arc::new(tokio::sync::Semaphore::new(5)),
             logo,

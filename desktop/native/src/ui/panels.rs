@@ -38,10 +38,15 @@ impl App {
         true
     }
     pub(super) fn links(&mut self, ui: &mut Ui, t: &TrackDto, title_size: f32, by_size: f32) {
+        self.styled_links(ui,t,title_size,by_size,None)
+    }
+    pub(super) fn styled_links(&mut self,ui:&mut Ui,t:&TrackDto,title_size:f32,by_size:f32,style:Option<(FontFamily,Option<Color32>)>){
         let link = |ui: &mut Ui, text: &str, size: f32, heavy: bool, c: Color32| {
+            let face=style.as_ref().map_or_else(||font(size,heavy),|(f,_)|FontId::new(size,f.clone()));
+            let c=style.as_ref().and_then(|v|v.1).unwrap_or(c);
             let r = ui
                 .add(
-                    Label::new(RichText::new(text).font(font(size, heavy)).color(c))
+                    Label::new(RichText::new(text).font(face).color(c))
                         .truncate()
                         .sense(Sense::click()),
                 )
@@ -201,8 +206,8 @@ impl App {
             self.player.shuffle ^= true
         }
         for (arrow, letter, delta) in [
-            (Key::ArrowRight, Key::L, 5000),
-            (Key::ArrowLeft, Key::J, -5000),
+            (Key::ArrowRight, Key::L, self.prefs.seek_step()),
+            (Key::ArrowLeft, Key::J, -self.prefs.seek_step()),
         ] {
             if pressed(Modifiers::NONE, arrow) || pressed(Modifiers::NONE, letter) {
                 if self.player.sink.is_some() {
@@ -226,7 +231,7 @@ impl App {
         if pressed(Modifiers::NONE, Key::P) || pressed(Modifiers::CTRL, Key::ArrowLeft) {
             self.play(self.player.index.saturating_sub(1))
         }
-        for (key, d) in [(Key::ArrowUp, 0.05), (Key::ArrowDown, -0.05)] {
+        for (key, d) in [(Key::ArrowUp, self.prefs.volume_step()), (Key::ArrowDown, -self.prefs.volume_step())] {
             if pressed(Modifiers::NONE, key) || pressed(Modifiers::CTRL, key) {
                 self.prefs.volume = (self.prefs.volume + d).clamp(0., 1.);
                 self.player.muted = false;
@@ -265,12 +270,7 @@ impl App {
         }
         if self.view.create {
             let response = Modal::new(Id::new("new-playlist"))
-                .frame(
-                    egui::Frame::new()
-                        .fill(Color32::from_rgb(25, 25, 28))
-                        .corner_radius(16.)
-                        .inner_margin(24),
-                )
+.frame(dialog().inner_margin(24))
                 .show(ctx, |ui| {
                     ui.set_width(364.);
                     let saving = self.view.queue_playlist_tracks.is_some();
@@ -308,7 +308,7 @@ impl App {
                         );
                         if !self.error.is_empty() {
                             ui.add(
-                                Label::new(RichText::new(&self.error).color(Color32::LIGHT_RED))
+                                Label::new(RichText::new(&self.error).color(danger()))
                                     .wrap(),
                             );
                         }
@@ -340,7 +340,7 @@ impl App {
                             } else {
                                 surface_hover()
                             },
-                            if valid { Color32::BLACK } else { ink_dim() },
+                            if valid { accent_text(self.accent()) } else { ink_dim() },
                             13.,
                         )
                         .clicked()
@@ -355,7 +355,10 @@ impl App {
                             let uid = self.uid;
                             let public = self.view.public;
                             self.view.creating = true;
-                            self.task(
+                            self.view.create = false;
+                            self.mutation(format!("Создан плейлист «{title}»"), |app| {
+                                app.view.creating = false;
+                            },
                                 async move { api.playlist_create(uid, &title, public).await },
                                 move |a, r| {
                                     a.view.creating = false;
