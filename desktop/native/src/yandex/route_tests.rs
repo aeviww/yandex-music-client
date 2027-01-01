@@ -117,6 +117,19 @@ async fn seasonal_and_activity_playlists() {
 }
 
 #[tokio::test]
+async fn liked_topics_without_result_wrapper() {
+    fn direct(req: &reqwest::Request) -> reqwest::Response {
+        assert_eq!(req.url().path(), "/filters/tracks");
+        hyper::Response::new(json!({"filters":[{"name":"Рок","tracks":[3]}]}).to_string()).into()
+    }
+    ROUTE_FIXTURE.scope(direct, async {
+        let topics = Yandex::new("fixture").track_topics(vec!["3".into()]).await.unwrap();
+        assert_eq!(topics[0].title, "Рок");
+        assert!(topics[0].tracks.contains("3"));
+    }).await;
+}
+
+#[tokio::test]
 async fn genre_session_and_liked_topics() {
     ROUTE_FIXTURE.scope(fixture, async {
         let api = Yandex::new("fixture");

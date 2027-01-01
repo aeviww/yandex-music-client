@@ -139,6 +139,18 @@ impl Yandex {
         path: &str,
         body: serde_json::Value,
     ) -> Result<serde_json::Value, String> {
+        let mut document = self.post_document(path, body).await?;
+        Ok(document
+            .get_mut("result")
+            .map(serde_json::Value::take)
+            .unwrap_or_default())
+    }
+
+    async fn post_document(
+        &self,
+        path: &str,
+        body: serde_json::Value,
+    ) -> Result<serde_json::Value, String> {
         let resp = self
             .http
             .post(format!("{BASE}{path}"))
@@ -157,10 +169,7 @@ impl Yandex {
         if !status.is_success() {
             return Err(format!("Ошибка API Яндекса: {status}"));
         }
-        Ok(val
-            .get("result")
-            .cloned()
-            .unwrap_or(serde_json::Value::Null))
+        Ok(val)
     }
 
     async fn post_json(&self, path: &str) -> Result<serde_json::Value, String> {
