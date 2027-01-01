@@ -189,12 +189,16 @@ impl App {
                             }
                         });
                 }
-                // Playlists come last and never squeeze into the closed panel.
+                // Playlists come last. The closed panel shows covers only, they fade out before
+                // the full list appears.
                 let extra = Reveal::settle((reveal.progress - 0.45) / 0.55);
                 if extra > 0. {
                     ui.multiply_opacity(extra);
                     ui.add_space(10. * (1. - extra));
-                    self.sidebar_extra(ui);
+                    self.sidebar_extra(ui, None);
+                } else {
+                    ui.multiply_opacity(1. - reveal.progress / 0.45);
+                    self.sidebar_extra(ui, Some(compact_center));
                 }
             });
     }
