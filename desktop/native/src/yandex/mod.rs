@@ -16,6 +16,7 @@ mod radio;
 mod raw;
 mod util;
 mod upload;
+pub(crate) use upload::PreparedUpload;
 
 pub use dto::*;
 

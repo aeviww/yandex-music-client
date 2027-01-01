@@ -6,8 +6,36 @@ use std::path::PathBuf;
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Ticket {
+    #[serde(alias = "post-target", alias = "post_target")]
     post_target: String,
+    #[serde(alias = "ugc-track-id", alias = "ugc_track_id")]
     ugc_track_id: String,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum TicketResponse {
+    Wrapped { result: Ticket },
+    Direct(Ticket),
+}
+
+pub(crate) struct PreparedUpload {
+    pub id: String,
+    request: reqwest::RequestBuilder,
+}
+
+impl PreparedUpload {
+    pub async fn send(self) -> Result<(), String> {
+        let response = self
+            .request
+            .send()
+            .await
+            .map_err(|_| "Не удалось передать файл")?;
+        if !response.status().is_success() {
+            return Err(format!("Загрузка отклонена · {}", response.status()));
+        }
+        Ok(())
+    }
 }
 
 fn playlist_ids(p: &serde_json::Value, uid: i64, kind: i64) -> Result<Vec<String>, String> {
@@ -40,6 +68,7 @@ impl Yandex {
             .post(format!("{BASE}/loader/upload-url"))
             .header("Authorization", self.auth())
             .header("X-Yandex-Music-Client", MUSIC_CLIENT)
+            .header("Accept-Language", "ru")
             .query(&[
                 ("uid", uid.to_string()),
                 ("playlist-id", format!("{uid}:{kind}")),
@@ -59,6 +88,40 @@ impl Yandex {
             .post(&ticket.post_target)
             .multipart(form)
             .timeout(Duration::from_secs(180))
+    }
+
+    pub(crate) async fn prepare_user_upload(
+        &self,
+        uid: i64,
+        kind: i64,
+        name: String,
+        data: Vec<u8>,
+    ) -> Result<PreparedUpload, String> {
+        let response = self
+            .upload_ticket_request(uid, kind, &name)
+            .send()
+            .await
+            .map_err(|_| "Не удалось получить адрес загрузки")?;
+        if !response.status().is_success() {
+            return Err(format!("Загрузка недоступна · {}", response.status()));
+        }
+        let ticket = match response
+            .json::<TicketResponse>()
+            .await
+            .map_err(|_| "Яндекс не выдал адрес или ID загрузки")?
+        {
+            TicketResponse::Wrapped { result } => result,
+            TicketResponse::Direct(ticket) => ticket,
+        };
+        if ticket.post_target.trim().is_empty() || ticket.ugc_track_id.trim().is_empty() {
+            return Err("Яндекс не выдал адрес или ID загрузки".into());
+        }
+        crate::network::network_access(ticket.post_target.clone(), "Загрузка трека Яндекса".into())
+            .await?;
+        Ok(PreparedUpload {
+            request: self.upload_file_request(&ticket, name, data),
+            id: ticket.ugc_track_id,
+        })
     }
 
     pub(crate) async fn upload_user_track(
@@ -98,53 +161,48 @@ impl Yandex {
         })
         .await
         .map_err(|e| e.to_string())??;
-        let r = self
-            .upload_ticket_request(uid, kind, &name)
-            .send()
-            .await
-            .map_err(|_| "Нет соединения с Яндексом")?;
-        if !r.status().is_success() {
-            return Err(format!("Загрузка недоступна · {}", r.status()));
-        }
-        #[derive(Deserialize)]
-        struct Response {
-            result: Ticket,
-        }
-        let ticket = r
-            .json::<Response>()
-            .await
-            .map_err(|_| "Яндекс не выдал адрес загрузки")?
-            .result;
-        if ticket.ugc_track_id.is_empty() || before.contains(&ticket.ugc_track_id) {
+        let upload = self.prepare_user_upload(uid, kind, name, data).await?;
+        let id = upload.id.clone();
+        if before.contains(&id) {
             return Err("Нет нового ID трека".into());
         }
-        crate::network::network_access(ticket.post_target.clone(), "Загрузка трека Яндекса".into())
-            .await?;
-        let sent = self
-            .upload_file_request(&ticket, name, data)
-            .send()
-            .await
-            .map_err(|_| "Не удалось передать файл")?;
-        if !sent.status().is_success() {
-            return Err(format!("Файл отклонён · {}", sent.status()));
-        }
+        upload.send().await?;
         // The loader inserts into the target playlist itself. Do not insert again.
         for _ in 0..30 {
             tokio::time::sleep(Duration::from_secs(2)).await;
             let p = self.get_result(&endpoint).await?;
-            if playlist_ids(&p, uid, kind)?.contains(&ticket.ugc_track_id) {
+            if playlist_ids(&p, uid, kind)?.contains(&id) {
                 let full: YPlaylistFull = serde_json::from_value(p).map_err(|e| e.to_string())?;
                 let rows: Vec<_> = full
                     .tracks
                     .iter()
                     .filter_map(|row| row.track.as_ref().map(map_track))
                     .collect();
-                if rows.iter().any(|t| t.id == ticket.ugc_track_id) {
+                if rows.iter().any(|t| t.id == id) {
                     return Ok(rows);
                 }
             }
         }
         Err("Файл отправлен. Яндекс ещё не подтвердил добавление. Обнови плейлист позже.".into())
+    }
+}
+
+#[test]
+fn upload_ticket_accepts_raw_and_wrapped_api_keys() {
+    for (target_key, id_key) in [
+        ("post-target", "ugc-track-id"),
+        ("postTarget", "ugcTrackId"),
+    ] {
+        let ticket =
+            serde_json::json!({ (target_key): "https://upload.yandex.net/test", (id_key): "id" });
+        for value in [ticket.clone(), serde_json::json!({ "result": ticket })] {
+            let parsed = match serde_json::from_value::<TicketResponse>(value).unwrap() {
+                TicketResponse::Wrapped { result } => result,
+                TicketResponse::Direct(ticket) => ticket,
+            };
+            assert_eq!(parsed.post_target, "https://upload.yandex.net/test");
+            assert_eq!(parsed.ugc_track_id, "id");
+        }
     }
 }
 

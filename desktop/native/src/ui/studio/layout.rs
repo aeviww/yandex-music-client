@@ -135,6 +135,7 @@ pub enum VolumeDisplay {
 options!(Volume {
     display: Option<VolumeDisplay> = None,
     percent: bool = false,
+    read_only_percent: bool = false,
     width: u8 = 96,
     shape: Shape = Shape::Line,
     thickness: u8 = 4,
@@ -310,7 +311,7 @@ impl Volume {
         match self.mode() {
             VolumeDisplay::Slider => rail,
             VolumeDisplay::Percent => 60.,
-            VolumeDisplay::Both => rail + 60.,
+            VolumeDisplay::Both => rail + if self.read_only_percent { 36. } else { 60. },
         }
     }
 }

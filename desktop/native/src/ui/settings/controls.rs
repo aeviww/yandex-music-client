@@ -441,12 +441,15 @@ note(ui, "На analytics.aevi.lol отправляются только собы
                 let (action, path) = if person.is_some() {
                     ("Открыть профиль", "/profile")
                 } else if self.uid > 0 {
-                    ("Связать с сайтом", "/settings?connect=app#devices")
+                    ("Связать с сайтом", "/?connect=app")
                 } else {
                     ("Открыть сайт", "/")
                 };
                 row(ui, "Сайт mashiro", &description, |ui| {
-                    if pill(ui, action, false) {
+                    if self.social.linking {
+                        ui.spinner();
+                        ui.label("Привязываем приложение…");
+                    } else if pill(ui, action, false) {
                         let _ = webbrowser::open(&format!("{}{path}", crate::web_login::site_origin()));
                     }
                 });

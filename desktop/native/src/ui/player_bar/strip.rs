@@ -310,7 +310,7 @@ impl App {
                 bar_impl(ui, v.width as f32, level, self.accent(), false, rail);
             hovered = response.hovered();
             new = slider_value;
-            if mode == VolumeDisplay::Slider {
+            if mode == VolumeDisplay::Slider || v.read_only_percent {
                 let popup_id = response.id.with("volume_input");
                 let response = response.on_hover_text(format!(
                     "Громкость: {}%\nПКМ или двойной клик — точный ввод",
@@ -337,7 +337,13 @@ impl App {
                 );
             }
         }
-        if mode != VolumeDisplay::Slider {
+        if mode == VolumeDisplay::Both && v.read_only_percent {
+            let percent = (Volume::level(self.player.muted, new.unwrap_or(volume)) * 100.).round();
+            ui.add_sized(
+                [34., 26.],
+                Label::new(RichText::new(format!("{percent:.0}%")).color(ink_muted())),
+            );
+        } else if mode != VolumeDisplay::Slider {
             let inner = ui.scope(|ui| Self::volume_percent(ui, new.unwrap_or(volume)));
             hovered |= inner.response.contains_pointer();
             new = inner.inner.or(new);

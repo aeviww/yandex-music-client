@@ -23,6 +23,7 @@ impl App {
         self.view.favourites = Default::default();
         self.disliked.clear();
         self.auth_rev += 1;
+        self.social.offer_link = false;
         self.busy = false;
         self.code.clear();
         self.token.clear();
@@ -111,6 +112,7 @@ impl App {
                             a.refresh_censor_catalog();
                         }
                         a.load(Page::Home, "Главное");
+                        a.social.offer_link = save && a.social_consent().is_some_and(|c| c.answered && !c.account);
                         if !a.prefs.folder.is_empty() {
                             a.scan(a.prefs.folder.clone());
                         }

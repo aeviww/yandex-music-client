@@ -49,11 +49,11 @@ impl Entry {
         if style.design.layout.player.height.is_some() {
             legacy.design.layout.player.height = self.player_height;
         }
-        if *style != legacy || style.design == *design {
-            return false;
+        if *style == legacy && style.design != *design {
+            style.design = design.clone();
+            return true;
         }
-        style.design = design.clone();
-        true
+        false
     }
 
     /// Selects the local copy, or makes one first. The theme keeps working offline.
@@ -105,7 +105,18 @@ impl Prefs {
             if active && self.local_style != theme.style {
                 continue;
             }
-            if entry.upgrade_layout(&mut theme.style) && active {
+            let old_bubble = theme.source == "bubble" && theme.name == "Bubble";
+            if old_bubble || (theme.source == "mocha" && theme.name == "Mocha") {
+                theme.name.clone_from(&entry.name);
+            }
+            let upgraded = entry.upgrade_layout(&mut theme.style);
+            if old_bubble {
+                let layout = &mut theme.style.design.layout;
+                layout.sidebar.mode = studio::layout::Mode::Icons;
+                layout.player.volume.read_only_percent = true;
+                layout.player.volume.set_mode(VolumeDisplay::Both);
+            }
+            if (upgraded || old_bubble) && active {
                 self.local_style = theme.style.clone();
             }
         }
@@ -192,8 +203,20 @@ async fn fetch() -> Result<Vec<Entry>, String> {
 }
 
 fn decode_entries(bytes: &[u8]) -> Result<Vec<Entry>, String> {
-    let entries: Vec<Entry> =
+    let mut entries: Vec<Entry> =
         serde_json::from_slice(bytes).map_err(|_| "Каталог пришёл в неизвестном формате.")?;
+    for entry in &mut entries {
+        if entry.id == "bubble" && entry.author_key.is_none() {
+            entry.name = "Фуксия".into();
+            entry.volume_display = Some(VolumeDisplay::Both);
+            if let Some(design) = &mut entry.design {
+                design.layout.sidebar.mode = studio::layout::Mode::Icons;
+                design.layout.player.height = design.layout.player.height.or(entry.player_height);
+                design.layout.player.volume.read_only_percent = true;
+                design.layout.player.volume.set_mode(VolumeDisplay::Both);
+            }
+        }
+    }
     if entries.iter().any(|entry| {
         !crate::theme_link::valid(&entry.id)
             || entry.design.as_ref().is_some_and(|d| d.validate().is_err())
@@ -424,4 +447,27 @@ fn startup_upgrades_pre_height_music_and_inactive_copies_without_changing_select
     let themes = prefs.my_themes.clone();
     prefs.upgrade_catalog_layouts();
     assert!(prefs.my_themes == themes);
+}
+
+#[test]
+fn old_bubble_gains_compact_navigation_and_plain_percent_once() {
+    let mut prefs = Prefs::default();
+    let mut style = LocalStyle::standard();
+    style.design.layout.player.height = Some(88);
+    prefs.add_theme(OwnTheme {
+        source: "bubble".into(),
+        name: "Bubble".into(),
+        style,
+        ..Default::default()
+    });
+    prefs.upgrade_catalog_layouts();
+    assert_eq!(prefs.own_theme().unwrap().name, "Фуксия");
+    assert!(prefs.design().layout.sidebar.mode == studio::layout::Mode::Icons);
+    assert_eq!(prefs.design().layout.player.height, Some(88));
+    let volume = &mut prefs.local_style.design.layout.player.volume;
+    assert!(volume.mode() == VolumeDisplay::Both && volume.read_only_percent);
+    volume.read_only_percent = false;
+    prefs.store_theme();
+    prefs.upgrade_catalog_layouts();
+    assert!(!prefs.design().layout.player.volume.read_only_percent);
 }

@@ -1,9 +1,5 @@
 use super::*;
-use crate::{
-    network,
-    yandex::{val_to_id, BASE, MUSIC_CLIENT},
-};
-use reqwest::multipart::{Form, Part};
+use crate::yandex::{val_to_id, PreparedUpload};
 use serde_json::{json, Value};
 use std::path::Path;
 
@@ -75,7 +71,7 @@ impl Remote<'_> {
             .filter(|k| *k > 0)
             .ok_or("Нет номера плейлиста коллекции".into())
     }
-    pub async fn prepare(&self, s: &Snapshot, path: &Path) -> Result<Upload, String> {
+    pub async fn prepare(&self, s: &Snapshot, path: &Path) -> Result<PreparedUpload, String> {
         let kind = self.upload_kind(s).await?;
         let name = path
             .file_name()
@@ -106,67 +102,7 @@ impl Remote<'_> {
         })
         .await
         .map_err(|e| e.to_string())??;
-        let resp = self
-            .api
-            .http
-            .post(format!("{BASE}/loader/upload-url"))
-            .header("Authorization", self.api.auth())
-            .header("X-Yandex-Music-Client", MUSIC_CLIENT)
-            .query(&[
-                ("uid", self.uid.to_string()),
-                ("playlist-id", format!("{}:{kind}", self.uid)),
-                ("path", name.clone()),
-                ("visibility", "private".into()),
-            ])
-            .send()
-            .await
-            .map_err(|_| "Не удалось получить адрес загрузки")?;
-        if !resp.status().is_success() {
-            return Err(format!("Загрузка недоступна · {}", resp.status()));
-        }
-        let body: Value = resp
-            .json()
-            .await
-            .map_err(|_| "Некорректный ответ загрузчика")?;
-        let data = &body["result"];
-        let target = data["postTarget"]
-            .as_str()
-            .ok_or("Нет адреса загрузки")?
-            .to_owned();
-        network::network_access(target.clone(), "Загрузка трека Яндекса".into()).await?;
-        let id = data["ugcTrackId"]
-            .as_str()
-            .filter(|id| !id.is_empty())
-            .ok_or("Нет ID загружаемого трека")?
-            .to_owned();
-        let form = Form::new().part("file", Part::bytes(bytes).file_name(name));
-        Ok(Upload {
-            id,
-            request: self
-                .api
-                .http
-                .post(target)
-                .multipart(form)
-                .timeout(Duration::from_secs(180)),
-        })
-    }
-}
-pub struct Upload {
-    pub id: String,
-    request: reqwest::RequestBuilder,
-}
-impl Upload {
-    pub async fn send(self) -> Result<(), String> {
-        // The signed postTarget must never receive the account OAuth header.
-        let response = self
-            .request
-            .send()
-            .await
-            .map_err(|_| "Не удалось передать файл")?;
-        if !response.status().is_success() {
-            return Err(format!("Загрузка отклонена · {}", response.status()));
-        }
-        Ok(())
+        self.api.prepare_user_upload(self.uid, kind, name, bytes).await
     }
 }
 fn diff(op: &Edit) -> Value {

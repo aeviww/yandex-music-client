@@ -11,7 +11,6 @@ pub(crate) struct ReplacementDialog {
     message: String,
     history: Vec<String>,
     restoring: bool,
-    allowed: bool,
 }
 impl App {
     pub(super) fn start_replacements(&mut self, scope: Option<(i64, String)>) {
@@ -81,7 +80,7 @@ impl App {
             .filter(|r| r.selected && r.ready())
             .cloned()
             .collect();
-        if !restore && (rows.is_empty() || !d.allowed) {
+        if !restore && rows.is_empty() {
             return;
         }
         let p = Progress::default();
@@ -202,7 +201,7 @@ impl App {
                                 error_text(ui, error);
                             }
                             for (i, r) in d.preview.rows.iter_mut().enumerate() {
-                                ui.push_id(i, |ui| row(ui, r, &mut d.allowed));
+                                ui.push_id(i, |ui| row(ui, r));
                             }
                         }
                     });
@@ -232,10 +231,6 @@ impl App {
                 if count > 0 {
                     note(ui, "mashiro скачает версии из FckCensor, загрузит их в твою Яндекс Музыку личными файлами и поставит на место исходных треков. Замены можно отменить.");
                     ui.add_space(8.);
-                    ui.checkbox(
-                        &mut d.allowed,
-                        "У меня есть право загрузить эти записи в Яндекс Музыку",
-                    );
                 }
                 if rows.iter().any(|r| r.kind.is_none()) {
                     label(
@@ -249,7 +244,7 @@ impl App {
                 ui.add_space(6.);
                 ui.horizontal_wrapped(|ui| {
                     if !rows.is_empty() {
-                        ui.add_enabled_ui(count > 0 && d.allowed, |ui| {
+                        ui.add_enabled_ui(count > 0, |ui| {
                             if btn(
                                 ui,
                                 &format!("Заменить · {count}"),
@@ -301,7 +296,7 @@ impl App {
         }
     }
 }
-fn row(ui: &mut Ui, r: &mut Row, allowed: &mut bool) {
+fn row(ui: &mut Ui, r: &mut Row) {
     ui.horizontal(|ui| {
         ui.set_min_height(44.);
         ui.add_enabled_ui(r.ready(), |ui| ui.checkbox(&mut r.selected, ""));
@@ -326,7 +321,6 @@ fn row(ui: &mut Ui, r: &mut Row, allowed: &mut bool) {
                 .add_filter("Аудио", &["mp3", "flac", "m4a", "ogg", "wav", "aac"])
                 .pick_file()
             {
-                *allowed = false;
                 r.file = Some(file);
                 r.selected = true;
             }

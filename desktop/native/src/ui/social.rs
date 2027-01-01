@@ -23,6 +23,20 @@ impl App {
             return;
         }
         let Some(consent) = self.social_consent() else { return };
+        if self.social.offer_link {
+            let choice = site_dialog::show(self, ctx, "offer-site-link", Some("Открыть сайт"), |ui| {
+                label(ui, "Связать приложение и сайт?", 21., true, ink());
+                ui.add_space(8.);
+                note(ui, "После привязки можно будет входить на сайт через mashiro.");
+            });
+            if choice != site_dialog::Choice::Wait {
+                self.social.offer_link = false;
+            }
+            if choice == site_dialog::Choice::Accept {
+                let _ = webbrowser::open(&format!("{}/?connect=app", site_origin()));
+            }
+            return;
+        }
         if self.social.draft.is_none() && !consent.answered {
             self.social.draft = Some(consent.clone());
         }
@@ -65,7 +79,7 @@ impl App {
                 } else {
                     ui.add_enabled_ui(any, |ui| save = primary(ui, "Разрешить выбранное"));
                     if secondary(ui, "Связать приложение и сайт") {
-                        if webbrowser::open(&format!("{}/settings?connect=app#devices", site_origin())).is_ok() {
+                        if webbrowser::open(&format!("{}/?connect=app", site_origin())).is_ok() {
                             draft = Default::default();
                             save = true;
                         }
@@ -125,10 +139,17 @@ impl App {
         let a = self.accent();
         let mut consent = before.clone();
         let mut disconnect = false;
-        settings::row(ui, "Связь с сайтом", "Подключи mashiro к профилю, открытому в браузере.", |ui| {
+        let linked = self.site_person().is_some();
+        let description = if linked { "Приложение привязано." } else { "Подключи mashiro к профилю, открытому в браузере." };
+        settings::row(ui, "Связь с сайтом", description, |ui| {
             ui.horizontal_wrapped(|ui| {
-                if pill(ui, if before.connected() { "Привязать другой профиль" } else { "Связать приложение и сайт" }, false) {
-                    let _ = webbrowser::open(&format!("{}/settings?connect=app#devices", site_origin()));
+                if self.social.linking {
+                    ui.spinner();
+                    ui.label("Привязываем приложение…");
+                    return;
+                }
+                if pill(ui, if linked { "Сменить профиль" } else { "Связать приложение и сайт" }, false) {
+                    let _ = webbrowser::open(&format!("{}/?connect=app", site_origin()));
                 }
                 if before.connected() && pill(ui, "Отвязать", false) {
                     disconnect = true;

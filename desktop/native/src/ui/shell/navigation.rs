@@ -52,7 +52,9 @@ impl App {
         let motion = if wide { &s.expand } else { &s.collapse };
         // «Сдвиг» is the standard effect. Other effects keep the look and the time set for them.
         let cascade = self.prefs.motion && motion.effect == Effect::Slide;
-        let (reveal, t) = if cascade {
+        let (reveal, t) = if s.mode == Mode::Icons {
+            (Reveal { progress: 0., steps: false }, 0.)
+        } else if cascade {
             let time = if motion.ms == Motion::default().ms {
                 Reveal::TIME
             } else {

@@ -136,7 +136,8 @@ impl App {
     }
 
     pub(super) fn sidebar_pin_menu(&mut self, ui: &mut Ui, pin: SidebarPin) {
-        ui.set_width(124.);
+        let own_playlist = matches!(&pin.target, Target::Playlist(owner, kind) if *owner == self.uid && *kind > 0);
+        ui.set_width(if own_playlist { 236. } else { 124. });
         self.sidebar_pin_menu_items(ui, pin);
     }
 
@@ -144,7 +145,6 @@ impl App {
         if let Target::Playlist(owner, kind) = &pin.target {
             let (owner, kind) = (*owner, *kind);
             if self.uid > 0 && owner == self.uid && kind > 0 {
-                ui.set_min_width(300.);
                 if menu_item(ui, MUSIC_NOTES_SIMPLE, "Заменить цензурированные треки") {
                     self.start_replacements(Some((kind, pin.title.clone())));
                     ui.close_menu();

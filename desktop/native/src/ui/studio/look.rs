@@ -939,6 +939,11 @@ fn player_tab(ui: &mut Ui, p: &mut Prefs) {
             player.volume.set_mode(mode);
         }
     });
+    if player.volume.mode() == VolumeDisplay::Both {
+        row(ui, "Процент рядом со шкалой", "Показывать процент серым текстом.", |ui| {
+            switch(ui, &mut player.volume.read_only_percent, a)
+        });
+    }
     floating(ui, &mut player.panel);
     row(ui, "Высота", "60 px — компактный плеер. Отступы снаружи задаются отдельно.", |ui| {
         let mut height = player.height.unwrap_or_else(|| {

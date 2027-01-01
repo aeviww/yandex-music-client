@@ -211,6 +211,8 @@ pub(crate) struct Social {
     token: Option<String>,
     token_read: bool,
     busy: bool,
+    pub(crate) linking: bool,
+    pub(crate) offer_link: bool,
     retry: Option<Instant>,
     sent: Option<Instant>,
     sent_track: Option<String>,
@@ -337,6 +339,7 @@ impl App {
         let previous = self.social.token.clone()
             .or_else(|| keyring(&account).and_then(|entry| entry.get_password()).ok());
         self.social.busy = true;
+        self.social.linking = true;
         Some((account, previous))
     }
 
@@ -345,6 +348,7 @@ impl App {
             return;
         }
         self.social.busy = false;
+        self.social.linking = false;
         let Some(reply) = reply else { return };
         let Some(token) = reply.token else { return };
         let saved = keyring(&account).and_then(|entry| entry.set_password(&token));
@@ -453,7 +457,8 @@ impl App {
         };
         if self.social.account != account {
             let open = self.social.open_later;
-            self.social = Social { account: account.clone(), ..Default::default() };
+            let offer_link = self.social.offer_link;
+            self.social = Social { account: account.clone(), offer_link, ..Default::default() };
             if open {
                 self.ask_social();
             }
