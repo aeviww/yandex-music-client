@@ -1,0 +1,20 @@
+name: предложение
+description: предложить новую функцию или улучшение mashiro
+title: "[feature] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: описание идеи
+      description: какую функцию вы хотите добавить?
+    validations:
+      required: true
+
+  - type: textarea
+    id: examples
+    attributes:
+      label: примеры реализации
+      description: приложите скриншоты или ссылки на примеры.
+    validations:
+      required: false
