@@ -243,14 +243,23 @@ impl App {
         }
     }
 
-    pub(super) fn sidebar_catalog_pin(&mut self, ui: &mut Ui, pin: &SidebarPin) {
+    pub(super) fn sidebar_catalog_pin(&mut self, ui: &mut Ui, pin: &SidebarPin, compact: Option<f32>) {
         let (glyph, round) = match &pin.target {
             Target::Playlist(..) => (PLAYLIST, false),
             Target::Artist(_) => (USERS_THREE, true),
             Target::Wave { .. } => (WAVE_SINE, true),
         };
         let cover = pin.cover.as_deref().filter(|_| self.prefs.show_covers);
-        let response = self.sidebar_pin_row(ui, &pin.title, cover, glyph, round);
+        let response = if let Some(center) = compact {
+            let active = match &pin.target {
+                Target::Playlist(owner, kind) => self.page == Page::Playlist(*owner, *kind),
+                Target::Artist(id) => self.page == Page::Artist(id.clone()),
+                Target::Wave { .. } => false,
+            };
+            self.sidebar_cover(ui, &pin.title, cover, glyph, round, active, center)
+        } else {
+            self.sidebar_pin_row(ui, &pin.title, cover, glyph, round)
+        };
         response.context_menu(|ui| self.sidebar_pin_menu(ui, pin.clone()));
         if response.clicked() {
             match &pin.target {
@@ -299,12 +308,16 @@ impl App {
         }
     }
 
-    pub(super) fn sidebar_track_pin(&mut self, ui: &mut Ui, track: &TrackDto) {
+    pub(super) fn sidebar_track_pin(&mut self, ui: &mut Ui, track: &TrackDto, compact: Option<f32>) {
         let cover = track
             .cover_url
             .as_deref()
             .filter(|_| self.prefs.show_covers);
-        let response = self.sidebar_pin_row(ui, &track.title, cover, MUSIC_NOTES_SIMPLE, false);
+        let response = if let Some(center) = compact {
+            self.sidebar_cover(ui, &track.title, cover, MUSIC_NOTES_SIMPLE, false, false, center)
+        } else {
+            self.sidebar_pin_row(ui, &track.title, cover, MUSIC_NOTES_SIMPLE, false)
+        };
         if response.clicked() {
             self.player.queue = self.view.track_pins.tracks.clone();
             self.player.wave = None;
@@ -314,6 +327,67 @@ impl App {
             }
         }
         self.track_menu(response, track, None);
+    }
+
+    pub(super) fn sidebar_playlist_cover(&mut self, ui: &mut Ui, p: &PlaylistDto, center: f32) {
+        let owner = p.owner_uid.unwrap_or(self.uid);
+        let page = Page::Playlist(owner, p.kind);
+        let active = self.page == page;
+        let cover = p.cover_url.as_deref().filter(|_| self.prefs.show_covers);
+        let response = self.sidebar_cover(ui, &p.title, cover, PLAYLIST, false, active, center);
+        let pin = SidebarPin::playlist(owner, p.kind, &p.title, p.cover_url.as_deref());
+        response.context_menu(|ui| self.sidebar_pin_menu(ui, pin));
+        if response.clicked() {
+            self.open(page, &p.title);
+        }
+    }
+
+    /// A playlist or a pin in the closed sidebar: a cover alone, the title is in the tooltip.
+    #[allow(clippy::too_many_arguments)]
+    fn sidebar_cover(
+        &mut self,
+        ui: &mut Ui,
+        title: &str,
+        cover: Option<&str>,
+        glyph: &str,
+        round: bool,
+        active: bool,
+        center: f32,
+    ) -> Response {
+        let (rect, response) =
+            ui.allocate_exact_size(vec2(ui.available_width(), 40.), Sense::click());
+        if active || response.hovered() {
+            let fill = if active {
+                self.accent().gamma_multiply(0.16)
+            } else {
+                surface_hover()
+            };
+            ui.painter().rect_filled(rect, studio::corners().cards, fill);
+        }
+        let art = Rect::from_center_size(rect.left_center() + vec2(center, 0.), Vec2::splat(32.));
+        let radius = if round {
+            16.
+        } else {
+            (studio::corners().covers as f32).min(16.)
+        };
+        if let Some(texture) = cover.and_then(|url| self.art(url)) {
+            Image::new((texture, art.size()))
+                .corner_radius(radius)
+                .paint_at(ui, art);
+        } else {
+            ui.painter().rect_filled(art, radius, divider());
+            ui.painter().text(
+                art.center(),
+                Align2::CENTER_CENTER,
+                glyph,
+                font(16., false),
+                if active { self.accent() } else { ink_dim() },
+            );
+        }
+        response.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, title));
+        response
+            .on_hover_cursor(CursorIcon::PointingHand)
+            .on_hover_text(title)
     }
 
     fn sidebar_pin_row(

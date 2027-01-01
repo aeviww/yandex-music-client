@@ -289,8 +289,9 @@ impl App {
             self.open(p, title)
         }
     }
-    fn sidebar_extra(&mut self, ui: &mut Ui) {
-        if self.together.active() && !self.prefs.together.show_dock {
+    /// `compact` is the center of the icon column when the panel is closed: only covers fit there.
+    fn sidebar_extra(&mut self, ui: &mut Ui, compact: Option<f32>) {
+        if compact.is_none() && self.together.active() && !self.prefs.together.show_dock {
             let host = self.together.room().is_some_and(|room| room.is_host);
             let title = if host {
                 "Вы хостите комнату"
@@ -304,7 +305,7 @@ impl App {
         }
         let pins = self.sidebar_catalog_pins();
         let track_pins = self.view.track_pins.tracks.len();
-        if self.view.creating && self.prefs.show_playlists {
+        if compact.is_none() && self.view.creating && self.prefs.show_playlists {
             label(ui, format!("{} · сохранение…", self.new_list.trim()), 12., false, ink_dim());
         }
         let visible_playlists = self.playlist_indices(false);
@@ -315,21 +316,23 @@ impl App {
             ui.add_space(6.);
             line(ui);
             ui.add_space(7.);
-            ui.horizontal(|ui| {
-                ui.add_space(12.);
-                label(ui, "Плейлисты", 12., false, ink_muted());
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            if compact.is_none() {
+                ui.horizontal(|ui| {
                     ui.add_space(12.);
-                    label(
-                        ui,
-                        visible_playlists.len().to_string(),
-                        11.,
-                        false,
-                        ink_muted(),
-                    );
+                    label(ui, "Плейлисты", 12., false, ink_muted());
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        ui.add_space(12.);
+                        label(
+                            ui,
+                            visible_playlists.len().to_string(),
+                            11.,
+                            false,
+                            ink_muted(),
+                        );
+                    });
                 });
-            });
-            ui.add_space(4.);
+                ui.add_space(4.);
+            }
             let playlists: Vec<_> = visible_playlists
                 .into_iter()
                 .filter(|&i| {
@@ -343,21 +346,30 @@ impl App {
             ScrollArea::vertical()
                 .id_salt("sidebar-playlists")
                 .auto_shrink([false, false])
+                .scroll_bar_visibility(if compact.is_some() {
+                    egui::scroll_area::ScrollBarVisibility::AlwaysHidden
+                } else {
+                    egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded
+                })
                 .show_rows(ui, 40., pinned + playlists.len(), |ui, rows| {
                     for i in rows {
                         if i < pins.len() {
-                            self.sidebar_catalog_pin(ui, &pins[i]);
+                            self.sidebar_catalog_pin(ui, &pins[i], compact);
                             continue;
                         }
                         if i < pinned {
                             if let Some(track) =
                                 self.view.track_pins.tracks.get(i - pins.len()).cloned()
                             {
-                                self.sidebar_track_pin(ui, &track);
+                                self.sidebar_track_pin(ui, &track, compact);
                             }
                             continue;
                         }
                         let p = self.playlists[playlists[i - pinned]].clone();
+                        if let Some(center) = compact {
+                            self.sidebar_playlist_cover(ui, &p, center);
+                            continue;
+                        }
                         self.nav(
                             ui,
                             Page::Playlist(p.owner_uid.unwrap_or(self.uid), p.kind),
