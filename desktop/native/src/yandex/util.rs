@@ -22,6 +22,18 @@ pub fn val_to_id(v: &serde_json::Value) -> String {
     }
 }
 
+/// The server's own explanation of a failure, ready to append to a message.
+pub fn api_reason(body: &str) -> String {
+    let body: serde_json::Value = serde_json::from_str(body).unwrap_or_default();
+    ["/error/message", "/errorDescription", "/error/name", "/error"]
+        .iter()
+        .filter_map(|path| body.pointer(path)?.as_str())
+        .map(str::trim)
+        .find(|text| !text.is_empty())
+        .map(|text| format!(" · {}", text.chars().take(200).collect::<String>()))
+        .unwrap_or_default()
+}
+
 pub fn img(uri: Option<&str>, size: &str) -> Option<String> {
     uri.filter(|u| !u.is_empty()).map(|u| {
         let replaced = u.replace("%%", size);
@@ -78,11 +90,24 @@ pub fn map_track(t: &YTrack) -> TrackDto {
         || t.special_audio_resources
             .iter()
             .any(|resource| resource == "smart_preview");
+    let id = val_to_id(&t.id);
+    let mut artists: Vec<_> = t.artists.iter().map(map_artist).collect();
+    // Uploaded tracks are identified by UUID; catalog tracks are numeric.
+    let uploaded = id.contains('-') && !id.contains(':');
+    if uploaded {
+        if let Some(name) = t.ugc_artist_name.as_deref().map(str::trim).filter(|n| !n.is_empty()) {
+            if !artists.iter().any(|artist| artist.name == name) {
+                artists = vec![ArtistDto { id: String::new(), name: name.into(), cover_url: None }];
+            }
+        }
+    }
     TrackDto {
-        id: val_to_id(&t.id),
+        uploaded,
+        uploader: t.user_info.as_ref().and_then(|user| user.uid),
+        id,
         title: t.title.clone().unwrap_or_default(),
-        artists: t.artists.iter().map(map_artist).collect(),
-        album_id: album.map(|a| val_to_id(&a.id)),
+        artists,
+        album_id: album.map(|a| val_to_id(&a.id)).filter(|id| !id.is_empty()),
         album_title: album.and_then(|a| a.title.clone()),
         cover_url: cover_url(&cover_uri),
         video_url: t

@@ -44,6 +44,16 @@ impl CatalogCache {
         self.playlists.get(&key).map(Vec::as_slice)
     }
 
+    /// Updates a track in every cached playlist that is loaded in memory.
+    pub(super) fn update_tracks(&mut self, change: impl Fn(&mut [TrackDto]) -> bool) {
+        let keys: Vec<_> = self.playlists.keys().copied().collect();
+        for key in keys {
+            if self.playlists.get_mut(&key).is_some_and(|tracks| change(tracks)) {
+                self.write(&playlist_file(key), &self.playlists[&key]);
+            }
+        }
+    }
+
     pub(super) fn save_playlist(&mut self, key: (i64, i64), tracks: &[TrackDto]) {
         if self.playlists.get(&key).map(Vec::as_slice) == Some(tracks) {
             return;

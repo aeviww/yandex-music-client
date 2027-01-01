@@ -38,6 +38,8 @@ mod stats;
 mod theme;
 mod toasts;
 pub(crate) use toasts::{Notices, Tone};
+mod track_edit;
+pub(crate) use track_edit::TrackEdit;
 mod track_list;
 mod wave_home;
 
@@ -296,6 +298,7 @@ impl eframe::App for App {
         self.room_chat(ctx);
         self.incoming_invites(ctx);
         self.catalog_dialogs(ctx);
+        self.track_edit_dialog(ctx);
         self.export_dialog(ctx);
         self.share_dialog(ctx);
         self.playlist_upload_dialog(ctx);

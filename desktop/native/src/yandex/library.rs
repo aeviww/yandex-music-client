@@ -263,7 +263,10 @@ impl Yandex {
         match resp.status().as_u16() {
             200..=299 => Ok(true),
             409 | 412 => Err("Плейлист изменился. Обнови его и повтори действие".into()),
-            status => Err(format!("Не удалось изменить плейлист: {status}")),
+            status => {
+                let reason = api_reason(&resp.text().await.unwrap_or_default());
+                Err(format!("Не удалось изменить плейлист: {status}{reason}"))
+            }
         }
     }
 
@@ -325,7 +328,6 @@ impl Yandex {
         kind: i64,
         from: i64,
         track_id: &str,
-        album_id: &str,
     ) -> Result<bool, String> {
         let snapshot = self
             .get_result(&format!("/users/{uid}/playlists/{kind}"))
@@ -342,12 +344,8 @@ impl Yandex {
         if !matches {
             return Err("Плейлист изменился. Обнови его перед удалением".into());
         }
-        let diff = serde_json::json!([{
-            "op": "delete",
-            "from": from,
-            "to": from + 1,
-            "tracks": [{ "id": track_id, "albumId": album_id }],
-        }]);
+        // Positions only, as the API documents: uploaded tracks have no album to send.
+        let diff = serde_json::json!([{ "op": "delete", "from": from, "to": from + 1 }]);
         self.commit_change(uid, kind, revision, &diff.to_string())
             .await
     }
@@ -496,7 +494,7 @@ impl Yandex {
 fn move_diff(from: usize, to: usize, id: &str, album: &str) -> serde_json::Value {
     let tracks = serde_json::json!([{ "id": id, "albumId": album }]);
     serde_json::json!([
-        { "op": "delete", "from": from, "to": from + 1, "tracks": tracks },
+        { "op": "delete", "from": from, "to": from + 1 },
         { "op": "insert", "at": to, "tracks": tracks }
     ])
 }

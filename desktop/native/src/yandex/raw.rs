@@ -40,6 +40,8 @@ pub struct YTrack {
     pub available: Option<bool>,
     pub special_audio_resources: Vec<String>,
     pub smart_preview_params: Option<YSmartPreviewParams>,
+    pub ugc_artist_name: Option<String>,
+    pub user_info: Option<YOwner>,
 }
 
 #[derive(Deserialize, Default)]

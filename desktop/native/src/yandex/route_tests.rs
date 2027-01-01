@@ -137,8 +137,8 @@ async fn playlist_snapshot_and_conflicts() {
             api.playlist_rename(1, 9, "Test2").await.unwrap();
             api.playlist_set_visibility(1, 9, false).await.unwrap();
             api.playlist_insert(1, 9, 0, "3", "2").await.unwrap();
-            api.playlist_delete(1, 9, 0, "3", "2").await.unwrap();
-            assert!(api.playlist_delete(1, 9, 0, "4", "2").await.is_err());
+            api.playlist_delete(1, 9, 0, "3").await.unwrap();
+            assert!(api.playlist_delete(1, 9, 0, "4").await.is_err());
             api.playlist_move(1, 9, 0, 1, &["3".into(), "4".into()])
                 .await
                 .unwrap();
@@ -277,4 +277,82 @@ async fn limited_responses_do_not_echo_error_pages() {
             .unwrap(),
         "1234"
     );
+}
+
+const UPLOADED: &str = "7c1f6a52-0b7e-4f0e-9d53-2b8f1a6c9e10";
+
+/// Documented contract: a delete carries only positions, and a track that
+/// belongs to no album has no usable `albumId`.
+fn uploaded_fixture(req: &reqwest::Request) -> reqwest::Response {
+    let body = req.body().and_then(|b| b.as_bytes()).unwrap_or_default();
+    let (status, value) = match (req.method().as_str(), req.url().path()) {
+        ("GET", "/users/1/playlists/9") => (200, json!({"result":{
+            "revision": 17, "trackCount": 1,
+            "tracks": [{"track": {"id": UPLOADED, "title": "Демо", "artists": [], "albums": []}}]
+        }})),
+        ("POST", "/users/1/playlists/9/change-relative") => {
+            let params: std::collections::HashMap<_, _> =
+                url::form_urlencoded::parse(body).collect();
+            let diff: serde_json::Value = serde_json::from_str(&params["diff"]).unwrap();
+            if diff == json!([{"op":"delete","from":0,"to":1}]) {
+                (200, json!({"result":{"revision":18}}))
+            } else {
+                (400, json!({"error":{"name":"validate","message":"bad albumId"}}))
+            }
+        }
+        (method, path) => panic!("Unexpected route {method} {path}"),
+    };
+    hyper::Response::builder().status(status).body(value.to_string()).unwrap().into()
+}
+
+#[tokio::test]
+async fn uploaded_track_is_deleted_by_position() {
+    ROUTE_FIXTURE.scope(uploaded_fixture, async {
+        let api = Yandex::new("fixture");
+        api.playlist_delete(1, 9, 0, UPLOADED).await.unwrap();
+        let error = api.playlist_insert(1, 9, 0, UPLOADED, UPLOADED).await.unwrap_err();
+        assert_eq!(error, "Не удалось изменить плейлист: 400 · bad albumId");
+    }).await;
+}
+
+fn change_fixture(req: &reqwest::Request) -> reqwest::Response {
+    assert_eq!(req.method(), "POST");
+    assert_eq!(req.headers()["authorization"], "OAuth fixture");
+    assert_eq!(req.headers()["content-type"], "application/json");
+    let body: serde_json::Value =
+        serde_json::from_slice(req.body().unwrap().as_bytes().unwrap()).unwrap();
+    assert_eq!(body, json!({"artist":"Север","title":"Гроза"}));
+    let (status, text) = match req.url().path().split('/').nth(3).unwrap() {
+        UPLOADED => (200, ""),
+        "foreign" => (403, "{}"),
+        "missing" => (404, "{}"),
+        _ => (400, r#"{"error":{"name":"validate","message":"bad title"}}"#),
+    };
+    assert!(req.url().path().starts_with("/ugc/tracks/") && req.url().path().ends_with("/change"));
+    hyper::Response::builder().status(status).body(text.to_owned()).unwrap().into()
+}
+
+#[tokio::test]
+async fn uploaded_track_details_are_changed() {
+    ROUTE_FIXTURE.scope(change_fixture, async {
+        let api = Yandex::new("fixture");
+        api.ugc_track_change(UPLOADED, " Север ", "Гроза ").await.unwrap();
+        assert!(api.ugc_track_change(UPLOADED, " ", "Гроза").await.is_err());
+        for (id, text) in [("foreign", "только свой"), ("missing", "не найден"), ("bad", "400 · bad title")] {
+            let error = api.ugc_track_change(id, "Север", "Гроза").await.unwrap_err();
+            assert!(error.contains(text), "{error}");
+        }
+    }).await;
+}
+
+#[test]
+fn uploaded_track_mapping() {
+    let map = |value| map_track(&serde_json::from_value::<YTrack>(value).unwrap());
+    let own = map(json!({"id":UPLOADED,"title":"Гроза","artists":[],"albums":[{"title":"Демо"}],
+        "ugcArtistName":"Север","userInfo":{"uid":1}}));
+    assert!(own.uploaded);
+    assert_eq!(own.uploader, Some(1));
+    assert_eq!(own.artists[0].name, "Север");
+    assert_eq!(own.album_id, None);
+    assert!(!map(json!({"id":3,"artists":[{"id":5,"name":"А"}]})).uploaded);
 }

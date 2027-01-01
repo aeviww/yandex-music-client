@@ -22,6 +22,10 @@ pub struct TrackDto {
     pub preview_duration_ms: Option<i64>,
     pub smart_preview: bool,
     pub available: bool,
+    /// A user's own file rather than a catalog track.
+    pub uploaded: bool,
+    /// Account that uploaded the file, when Yandex reports it.
+    pub uploader: Option<i64>,
 }
 
 #[derive(Serialize, Clone, Default)]

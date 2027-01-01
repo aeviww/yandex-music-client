@@ -65,7 +65,7 @@ impl Yandex {
                     "op": "insert", "at": 0, "tracks": [{ "id": id, "albumId": album }]
                 }])),
                 (Some(i), false) => Some(serde_json::json!([{
-                    "op": "delete", "from": i, "to": i+1, "tracks": [{ "id": id, "albumId": album }]
+                    "op": "delete", "from": i, "to": i+1
                 }])),
                 _ => None,
             };

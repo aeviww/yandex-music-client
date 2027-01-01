@@ -16,6 +16,7 @@ impl App {
         oauth::oauth_cancel();
         self.view.catalog_cache = Default::default();
         self.view.playlist_edits.clear();
+        self.view.track_edit = None;
         self.view.pending_tracks.clear();
         self.view.pending_actions.clear();
         self.view.creating = false;

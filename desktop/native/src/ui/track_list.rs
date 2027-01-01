@@ -175,6 +175,10 @@ impl App {
             if !rateable {
                 return;
             }
+            if self.can_edit_track(t) && menu_item(ui, PENCIL, "Изменить название и исполнителя") {
+                self.view.track_edit = Some(TrackEdit::new(t));
+                ui.close_menu();
+            }
 
             if let Some((key, _)) = playlist_row {
                 let pinned = self.playlist_track_pins(key).is_some_and(|pins| pins.contains(&t.id));
@@ -483,7 +487,7 @@ impl App {
                         api.playlist_insert(owner, kind, 0, &track.id, &album).await
                     }
                     PlaylistEdit::Remove(index) => {
-                        api.playlist_delete(owner, kind, index as i64, &track.id, &album)
+                        api.playlist_delete(owner, kind, index as i64, &track.id)
                             .await
                     }
                     PlaylistEdit::Move(from, to) => {

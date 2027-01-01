@@ -460,6 +460,7 @@ impl App {
 
     pub(super) fn catalog_dialog_open(&self) -> bool {
         self.view.catalog_actions.rename.is_some()
+            || self.view.track_edit.is_some()
             || self.view.catalog_actions.trailer.is_some()
             || self.view.catalog_actions.playlist_confirmation.is_some()
     }

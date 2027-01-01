@@ -1,4 +1,5 @@
 use super::*;
+use crate::network::CheckedRequest;
 use reqwest::multipart::{Form, Part};
 use serde::Deserialize;
 use std::path::PathBuf;
@@ -122,6 +123,38 @@ impl Yandex {
             request: self.upload_file_request(&ticket, name, data),
             id: ticket.ugc_track_id,
         })
+    }
+
+    /// Changes the artist and title of the user's own uploaded track.
+    pub(crate) async fn ugc_track_change(
+        &self,
+        track_id: &str,
+        artist: &str,
+        title: &str,
+    ) -> Result<(), String> {
+        let (artist, title) = (artist.trim(), title.trim());
+        if track_id.is_empty() || artist.is_empty() || title.is_empty() {
+            return Err("Укажи название и исполнителя".into());
+        }
+        let resp = self
+            .http
+            .post(format!("{BASE}/ugc/tracks/{}/change", urlencode(track_id)))
+            .header("Authorization", self.auth())
+            .header("X-Yandex-Music-Client", MUSIC_CLIENT)
+            .header("Accept-Language", "ru")
+            .json(&serde_json::json!({ "artist": artist, "title": title }))
+            .send_checked("Данные Яндекс Музыки")
+            .await?;
+        match resp.status().as_u16() {
+            200..=299 => Ok(()),
+            401 => Err("Невалидный токен Яндекс Музыки".into()),
+            403 => Err("Изменить можно только свой загруженный трек".into()),
+            404 => Err("Трек не найден в Яндекс Музыке".into()),
+            status => {
+                let reason = api_reason(&resp.text().await.unwrap_or_default());
+                Err(format!("Не удалось изменить трек: {status}{reason}"))
+            }
+        }
     }
 
     pub(crate) async fn upload_user_track(

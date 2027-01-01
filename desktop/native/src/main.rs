@@ -212,6 +212,7 @@ struct View {
     spectrum: [f32; 32],
     pending_tracks: HashMap<(i64, i64), Vec<TrackDto>>,
     playlist_edits: HashSet<(i64, i64)>,
+    track_edit: Option<ui::TrackEdit>,
     rating_pending: HashSet<String>,
     artist_menu_art: HashMap<String, Option<String>>,
     catalog_cache: catalog_cache::CatalogCache,
