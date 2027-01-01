@@ -8,8 +8,8 @@ body:
     attributes:
       label: версия клиента
       options:
-        - native (noweb)
-        - tauri (web)
+        - native (main)
+        - tauri (ветка tauri)
     validations:
       required: true
 

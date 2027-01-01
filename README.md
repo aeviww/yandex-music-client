@@ -1,6 +1,6 @@
 # mashiro native
 
-неофициальный клиент яндекс музыки на rust и egui, без webview. ветка `noweb-dev`.
+неофициальный клиент яндекс музыки на rust и egui, без webview.
 
 > версия не закончена, пользоваться ей каждый день пока не советуем.
 
@@ -66,7 +66,7 @@ MASHIRO_LIVE_RELAY=ws://127.0.0.1:7332/ws MASHIRO_LIVE_SITE=http://127.0.0.1:300
 | `desktop/native/src/music` | воспроизведение, очередь, локальные файлы |
 | `desktop/native/src/together` | комнаты: сеть, релей, аккаунты |
 | `desktop/native/src/yandex` | запросы к яндекс музыке |
-| `desktop/src-tauri/crates` | общие библиотеки, например шифрование комнат |
+| `desktop/crates` | общие библиотеки, например шифрование комнат |
 
 настройки хранятся в `%APPDATA%\.mashiro`, на linux и macos в `~/.mashiro`.
 

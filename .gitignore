@@ -10,12 +10,7 @@ build/
 out/
 target/
 
-# quasar / vite
-.quasar/
-quasar.config.*.temporary.compiled*
-*.local
-
-# rust / tauri
+# rust
 debug/
 **/*.rs.bk
 *.pdb
