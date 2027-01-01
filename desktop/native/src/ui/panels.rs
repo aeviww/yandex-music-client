@@ -38,9 +38,17 @@ impl App {
         true
     }
     pub(super) fn links(&mut self, ui: &mut Ui, t: &TrackDto, title_size: f32, by_size: f32) {
-        self.styled_links(ui,t,title_size,by_size,None)
+        self.styled_links(ui, t, title_size, by_size, None, false)
     }
-    pub(super) fn styled_links(&mut self,ui:&mut Ui,t:&TrackDto,title_size:f32,by_size:f32,style:Option<(FontFamily,Option<Color32>)>){
+    pub(super) fn styled_links(
+        &mut self,
+        ui: &mut Ui,
+        t: &TrackDto,
+        title_size: f32,
+        by_size: f32,
+        style: Option<(FontFamily, Option<Color32>)>,
+        show_menu_button: bool,
+    ) {
         let link = |ui: &mut Ui, text: &str, size: f32, heavy: bool, c: Color32| {
             let face=style.as_ref().map_or_else(||font(size,heavy),|(f,_)|FontId::new(size,f.clone()));
             let c=style.as_ref().and_then(|v|v.1).unwrap_or(c);
@@ -55,21 +63,42 @@ impl App {
                 ui.painter()
                     .line_segment([r.rect.left_bottom(), r.rect.right_bottom()], (1., c));
             }
-            r.clicked()
+            r
+        };
+        let title = |app: &mut Self, ui: &mut Ui| {
+            let response = link(ui, &t.title, title_size, true, ink());
+            if response.clicked() {
+                app.route_text(t, true);
+            }
+            if !t.id.is_empty() {
+                app.track_menu(response, t, None);
+            }
         };
         let ai = slopless::is_ai(t);
-        if ai {
+        if ai || show_menu_button {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.;
-                let badge_width = 25.;
-                let title_width = (ui.available_width() - badge_width).max(1.);
-                let title_width = title_width.min(ui.painter().layout_no_wrap(t.title.clone(), font(title_size, true), ink()).size().x);
-                let clicked = ui.allocate_ui_with_layout(vec2(title_width.max(1.), ui.fonts(|f| f.row_height(&font(title_size, true)))), Layout::left_to_right(Align::Center), |ui| link(ui, &t.title, title_size, true, ink())).inner;
-                if clicked { self.route_text(t, true); }
-                ui.label(RichText::new("AI").font(font(10., true)).color(ink_dim())).on_hover_text("Помечено как AI-музыка (данные Slopless)");
+                let reserved = if ai { 25. } else { 0. } + if show_menu_button { 25. } else { 0. };
+                let face = style.as_ref().map_or_else(
+                    || font(title_size, true),
+                    |(family, _)| FontId::new(title_size, family.clone()),
+                );
+                let size = ui.painter().layout_no_wrap(t.title.clone(), face, ink()).size();
+                ui.allocate_ui_with_layout(
+                    vec2(size.x.min(ui.available_width() - reserved).max(1.), size.y),
+                    Layout::left_to_right(Align::Center),
+                    |ui| title(self, ui),
+                );
+                if show_menu_button {
+                    self.track_menu_button(ui, t);
+                }
+                if ai {
+                    ui.label(RichText::new("AI").font(font(10., true)).color(ink_dim()))
+                        .on_hover_text("Помечено как AI-музыка (данные Slopless)");
+                }
             });
-        } else if link(ui, &t.title, title_size, true, ink()) {
-            self.route_text(t, true);
+        } else {
+            title(self, ui);
         }
         let centered = ui.layout().horizontal_align() == Align::Center;
         ui.horizontal(|ui| {
@@ -92,7 +121,7 @@ impl App {
                 if i > 0 {
                     label(ui, ", ", by_size, false, ink_dim());
                 }
-                if link(ui, &ar.name, by_size, false, ink_dim()) && !ar.id.is_empty() {
+                if link(ui, &ar.name, by_size, false, ink_dim()).clicked() && !ar.id.is_empty() {
                     self.open(Page::Artist(ar.id.clone()), &ar.name);
                     self.view.drawer = false;
                 }

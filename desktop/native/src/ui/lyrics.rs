@@ -157,6 +157,8 @@ impl App {
         let motion = s.motion && self.prefs.motion;
         CentralPanel::default().frame(panel()).show(ctx, |ui| {
             let rect = ui.max_rect();
+            let mut menu_response =
+                ui.interact(rect, ui.id().with("lyrics-track-menu"), Sense::click());
             ui.set_opacity(self.transition(0.2));
             self.lyrics_backdrop(ui, &t);
             if s.viz && self.prefs.motion {
@@ -205,7 +207,10 @@ impl App {
                 |ui| {
                     ui.spacing_mut().item_spacing.x = 2.;
                     ui.add_space(22.);
-                    self.cover(ui, t.cover_url.as_deref(), 36., false);
+                    let cover = self.cover(ui, t.cover_url.as_deref(), 36., false);
+                    if !t.id.is_empty() {
+                        self.track_menu(cover, &t, None);
+                    }
                     ui.add_space(8.);
                     ui.allocate_ui_with_layout(
                         vec2(300., 34.),
@@ -372,7 +377,8 @@ impl App {
                             action = Some(5);
                         }
                     }
-                    if res.on_hover_cursor(CursorIcon::PointingHand).clicked() {
+                    let res = res.on_hover_cursor(CursorIcon::PointingHand);
+                    if res.clicked() {
                         match action {
                             Some(0) => self.player.shuffle ^= true,
                             Some(1) => self.play(self.player.index.saturating_sub(1)),
@@ -382,6 +388,9 @@ impl App {
                             Some(5) => self.rate(t.id.clone(), false),
                             _ => self.fullscreen(),
                         }
+                    }
+                    if !t.id.is_empty() {
+                        self.track_menu(res, &t, None);
                     }
                     ui.add_space(14.);
                     ui.spacing_mut().item_spacing.y = 1.;
@@ -470,6 +479,9 @@ impl App {
                                 let mut r = draw_line(
                                     ui, &s, text, size, distance, progress, a, synced, motion,
                                 );
+                                if r.secondary_clicked() || r.context_menu_opened() {
+                                    menu_response = r.clone();
+                                }
                                 if let Some(tr) = tr.filter(|_| s.mode == 0) {
                                     let sub =
                                         ui.add(
@@ -487,6 +499,9 @@ impl App {
                                             .wrap()
                                             .sense(Sense::click()),
                                         );
+                                    if sub.secondary_clicked() || sub.context_menu_opened() {
+                                        menu_response = sub.clone();
+                                    }
                                     r = r.union(sub);
                                     ui.add_space(size * 0.22);
                                 }
@@ -537,6 +552,9 @@ impl App {
             }
             if let Some(ms) = seek {
                 self.seek_to(ms);
+            }
+            if !t.id.is_empty() {
+                self.track_menu(menu_response, &t, None);
             }
             if self.view.lyrics_options {
                 let popup = Area::new(Id::new("lyric-options"))
