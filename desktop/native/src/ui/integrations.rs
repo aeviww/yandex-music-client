@@ -44,110 +44,131 @@ impl App {
         let bottom = if mini || self.page == Page::Lyrics {
             10.
         } else {
-            self.prefs.design().layout.player.height.map_or(self.prefs.player_height, f32::from) + 12.
+            self.prefs.design().layout.player.height.map_or(self.prefs.player_height, f32::from) + 20.
         };
         let screen = ctx.screen_rect();
-        let title = room_title(room);
-        let width = if mini { 216. } else { 270. };
-        let area_id = Id::new(("together-room-dock", mini));
-        let mut settings = false;
-        let mut hide = false;
-        let mut chat = false;
+        let width = if mini { 216. } else { 292. };
+        let (mut settings, mut hide, mut chat) = (false, false, false);
         let chat_title = room_chat::chat_title(room, self.together.chat.unread).filter(|_| !mini);
-        let area = egui::Area::new(area_id)
+        let area = egui::Area::new(Id::new(("together-room-dock", mini)))
             .order(egui::Order::Foreground)
-            .default_pos(pos2(screen.left() + 12., screen.bottom() - bottom - 46.))
+            .pivot(Align2::LEFT_BOTTOM)
+            .default_pos(pos2(screen.left() + 12., screen.bottom() - bottom))
+            .default_size(vec2(width, 52.))
             .movable(true)
             .constrain(true)
             .show(ctx, |ui| {
-                ui.set_width(width);
+                ui.style_mut().interaction.selectable_labels = false;
                 egui::Frame::new()
-                    .fill(surface())
+                    .fill(blend(surface(), raised(), 0.55))
                     .stroke(Stroke::new(1_f32, divider()))
                     .corner_radius(studio::corners().cards)
-                    .inner_margin(egui::Margin::symmetric(8, 5))
+                    .shadow(shadow())
+                    .inner_margin(8)
                     .show(ui, |ui| {
+                        ui.set_width(width - 18.);
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 2.;
-                            ui.add(Label::new(
-                                RichText::new(DOTS_SIX_VERTICAL)
-                                    .font(font(16., false))
-                                    .color(ink_muted()),
-                            ))
-                            .on_hover_cursor(CursorIcon::Grab)
-                            .on_hover_text("Перетащить плашку");
-                            let (dot, _) = ui.allocate_exact_size(vec2(12., 22.), Sense::hover());
-                            ui.painter().circle_filled(dot.center(), 3., self.accent());
-                            let title_width = (ui.available_width() - if chat_title.is_some() { 132. } else { 70. }).max(40.);
-                            if ui
-                                .add_sized(
-                                    vec2(title_width, 29.),
-                                    Label::new(RichText::new(&title).font(font(12., true)))
-                                        .truncate()
-                                        .sense(Sense::click()),
-                                )
-                                .on_hover_text(&title)
-                                .on_hover_cursor(CursorIcon::PointingHand)
-                                .clicked()
-                            {
-                                self.view.room_dock_expanded ^= true;
-                            }
-                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                hide = btn(ui, X, 24., 26., Color32::TRANSPARENT, ink_dim(), 14.)
-                                    .on_hover_text("Скрыть плашку")
+                            let chat_width = if self.together.chat.unread > 0 { 64. } else { 44. };
+                            let buttons = 28. + if chat_title.is_some() { chat_width + 4. } else { 0. };
+                            self.dock_header(ui, room, ui.available_width() - buttons);
+                            if let Some(title) = &chat_title {
+                                let (fill, color) = if self.together.chat.unread > 0 {
+                                    (self.accent().gamma_multiply(0.16), self.accent())
+                                } else {
+                                    (Color32::TRANSPARENT, ink_dim())
+                                };
+                                chat = btn(ui, title, chat_width, 28., fill, color, 12.5)
+                                    .on_hover_text("Открыть или закрыть чат")
                                     .clicked();
-                                if btn(
-                                    ui,
-                                    if self.view.room_dock_expanded {
-                                        MINUS
-                                    } else {
-                                        CARET_RIGHT
-                                    },
-                                    22.,
-                                    26.,
-                                    Color32::TRANSPARENT,
-                                    ink_dim(),
-                                    13.,
-                                )
-                                .on_hover_text("Участники комнаты")
-                                .clicked()
-                                {
-                                    self.view.room_dock_expanded ^= true;
-                                }
-                                if let Some(title) = &chat_title {
-                                    let color = if self.together.chat.unread > 0 { self.accent() } else { ink_dim() };
-                                    chat = btn(ui, title, 58., 26., Color32::TRANSPARENT, color, 12.)
-                                        .on_hover_text("Открыть или закрыть чат")
-                                        .clicked();
-                                }
-                            });
+                            }
+                            hide = btn(ui, X, 26., 28., Color32::TRANSPARENT, ink_dim(), 13.)
+                                .on_hover_text("Скрыть плашку")
+                                .clicked();
                         });
                         if self.view.room_dock_expanded {
+                            ui.add_space(6.);
                             line(ui);
-                            ui.add_space(4.);
+                            ui.add_space(6.);
                             ScrollArea::vertical()
                                 .id_salt("dock-peers")
-                                .max_height(90.)
-                                .show(ui, |ui| {
-                                    for peer in &room.peers {
-                                        ui.horizontal(|ui| {
-                                            label(ui, &peer.nick, 12., true, ink());
-                                            if peer.id == room.host {
-                                                label(ui, "Ведущий", 11., false, ink_dim());
-                                            }
-                                        });
-                                    }
-                                });
-                            if !mini && ui.link("Настройки комнаты").clicked() {
-                                settings = true;
+                                .max_height(150.)
+                                .show(ui, |ui| self.dock_peers(ui, room));
+                            if !mini {
+                                ui.add_space(6.);
+                                settings = btn(ui, "Настройки комнаты", ui.available_width(), 30., raised(), ink_dim(), 12.5)
+                                    .clicked();
                             }
                         }
                     });
             });
+        if area.response.dragged() {
+            ctx.set_cursor_icon(CursorIcon::Grabbing);
+        }
         if chat {
             self.toggle_chat();
         }
         (area.response.rect, hide, settings)
+    }
+
+    fn dock_header(&mut self, ui: &mut Ui, room: &crate::together::RoomInfo, width: f32) {
+        let (rect, response) = ui.allocate_exact_size(vec2(width, 34.), Sense::click());
+        let host = room.peers.iter().find(|peer| peer.id == room.host);
+        let (title, role) = match host.filter(|_| !room.is_host) {
+            Some(host) => (host.nick.as_str(), "ведёт · "),
+            None => ("Ваша комната", ""),
+        };
+        let detail = format!("{role}{} в комнате", room.peers.len());
+        let accent = self.accent();
+        let painter = ui.painter();
+        let badge = Rect::from_min_size(rect.min, Vec2::splat(34.));
+        painter.rect_filled(badge, 10., accent.gamma_multiply(0.16));
+        painter.text(badge.center(), Align2::CENTER_CENTER, USERS_THREE, font(18., false), accent);
+        let left = badge.right() + 10.;
+        let place = |text: &str, size: f32, heavy: bool, color: Color32, y: f32| {
+            let mut job = egui::text::LayoutJob::simple(text.to_owned(), font(size, heavy), color, rect.right() - left - 20.);
+            job.wrap.max_rows = 1;
+            job.wrap.break_anywhere = true;
+            let galley = painter.layout_job(job);
+            let end = left + galley.size().x;
+            painter.galley(pos2(left, rect.center().y + y - galley.size().y / 2.), galley, color);
+            end
+        };
+        let end = place(title, 13., true, ink(), -8.);
+        place(&detail, 11.5, false, ink_dim(), 9.);
+        let open = ui.ctx().animate_bool(response.id.with("open"), self.view.room_dock_expanded);
+        let turn = egui::emath::Rot2::from_angle(open * std::f32::consts::FRAC_PI_2);
+        let center = pos2(end + 11., rect.center().y - 7.5);
+        let caret = [vec2(-1.5, -3.5), vec2(2., 0.), vec2(-1.5, 3.5)].map(|point| center + turn * point);
+        let color = if response.hovered() { ink() } else { ink_dim() };
+        painter.line(caret.to_vec(), Stroke::new(1.5_f32, color));
+        response.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, format!("{title}, {detail}")));
+        if response
+            .on_hover_cursor(CursorIcon::PointingHand)
+            .on_hover_text("Нажми, чтобы увидеть участников. Потяни, чтобы переместить.")
+            .clicked()
+        {
+            self.view.room_dock_expanded ^= true;
+        }
+    }
+
+    fn dock_peers(&mut self, ui: &mut Ui, room: &crate::together::RoomInfo) {
+        for peer in &room.peers {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 8.;
+                let (avatar, _) = ui.allocate_exact_size(Vec2::splat(24.), Sense::hover());
+                let picture = peer.account.as_ref().and_then(|person| person.avatar.as_deref());
+                self.paint_avatar(ui, avatar, picture, &peer.nick);
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if peer.id == room.host {
+                        label(ui, "Ведущий", 11.5, false, self.accent());
+                    }
+                    ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                        label(ui, &peer.nick, 12.5, true, ink());
+                    });
+                });
+            });
+        }
     }
 
     fn active_room_card(&mut self, ui: &mut Ui, room: &crate::together::RoomInfo) {

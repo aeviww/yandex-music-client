@@ -38,6 +38,7 @@ impl App {
             .movable(true)
             .constrain(true)
             .show(ctx, |ui| {
+                ui.style_mut().interaction.selectable_labels = false;
                 egui::Frame::new()
                     .fill(surface())
                     .stroke(Stroke::new(1_f32, divider()))
