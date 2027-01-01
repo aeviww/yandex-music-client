@@ -25,6 +25,41 @@ fn filtered_rows(content: &Content, query: &str) -> Vec<usize> {
     ids
 }
 
+fn topic_chip(ui: &mut Ui, title: &str, selected: bool, accent: Color32) -> bool {
+    let response = ui.add(
+        Button::new(RichText::new(title).font(font(13., true)).color(ink()))
+            .min_size(vec2(0., 34.))
+            .corner_radius(17)
+            .fill(if selected {
+                Color32::TRANSPARENT
+            } else {
+                surface_hover()
+            })
+            .stroke(if selected {
+                Stroke::new(1.5_f32, accent)
+            } else {
+                Stroke::NONE
+            }),
+    );
+    response.widget_info(|| {
+        WidgetInfo::selected(
+            WidgetType::SelectableLabel,
+            ui.is_enabled(),
+            selected,
+            title,
+        )
+    });
+    if response.has_focus() {
+        ui.painter().rect_stroke(
+            response.rect.expand(2.),
+            19.,
+            Stroke::new(1.0_f32, accent),
+            StrokeKind::Outside,
+        );
+    }
+    response.on_hover_cursor(CursorIcon::PointingHand).clicked()
+}
+
 impl App {
     pub(crate) fn request_genres(&mut self) {
         self.view.genres_loading = true;
@@ -44,10 +79,11 @@ impl App {
     }
 
     pub(crate) fn request_topics(&mut self) {
-        if self.content.tracks.is_empty() {
+        if self.content.tracks.is_empty() || self.content.topics_loading {
             return;
         }
         self.content.topics_loading = true;
+        self.content.topics_failed = false;
         let ids = self.content.tracks.iter().map(|t| t.id.clone()).collect();
         let api = self.api.clone();
         let rev = self.rev;
@@ -56,8 +92,14 @@ impl App {
                 return;
             }
             a.content.topics_loading = false;
-            if let Ok(topics) = r {
-                a.content.topics = topics;
+            match r {
+                Ok(topics) => {
+                    a.content
+                        .topic_selection
+                        .retain(|title| topics.iter().any(|topic| &topic.title == title));
+                    a.content.topics = topics;
+                }
+                Err(_) => a.content.topics_failed = true,
             }
         });
     }
@@ -68,8 +110,14 @@ impl App {
 
     pub(super) fn liked_filters(&mut self, ui: &mut Ui) {
         let accent = self.accent();
+        let show_reset = !self.filter.is_empty();
         ui.horizontal(|ui| {
-            let w = (ui.available_width() - 100.).max(60.);
+            let reserved = if show_reset {
+                90. + ui.spacing().item_spacing.x
+            } else {
+                0.
+            };
+            let w = (ui.available_width() - reserved).max(60.);
             field(
                 ui,
                 &mut self.filter,
@@ -77,40 +125,37 @@ impl App {
                 w,
                 false,
             );
-            if !self.filter.is_empty() || !self.content.topic_selection.is_empty() {
-                if outline_button(ui, "Сбросить", 90.) {
-                    self.filter.clear();
-                    self.content.topic_selection.clear();
-                }
+            if show_reset && outline_button(ui, "Сбросить", 90.) {
+                self.filter.clear();
+                self.content.topic_selection.clear();
             }
         });
-        ui.add_space(6.);
-        // The topic filters are optional. Without them the search still works, so stay quiet.
-        if !self.content.topics.is_empty() {
-            ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing = vec2(6., 6.);
+        ui.add_space(10.);
+        let retry = ui
+            .horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing = vec2(7., 7.);
+                ui.spacing_mut().button_padding = vec2(14., 4.);
+                if topic_chip(ui, "Всё", self.content.topic_selection.is_empty(), accent) {
+                    self.content.topic_selection.clear();
+                }
                 for topic in &self.content.topics {
-                    let chosen = self.content.topic_selection.contains(&topic.title);
-                    let width = ui
-                        .painter()
-                        .layout_no_wrap(topic.title.clone(), font(13., true), ink())
-                        .size()
-                        .x
-                        + 28.;
-                    let (bg, fg) = if chosen {
-                        (accent, accent_text(accent))
-                    } else {
-                        (surface(), ink())
-                    };
-                    if btn(ui, &topic.title, width, 31., bg, fg, 13.).clicked() {
-                        if chosen {
+                    let selected = self.content.topic_selection.contains(&topic.title);
+                    if topic_chip(ui, &topic.title, selected, accent) {
+                        if selected {
                             self.content.topic_selection.remove(&topic.title);
                         } else {
                             self.content.topic_selection.insert(topic.title.clone());
                         }
                     }
                 }
-            });
+                if self.content.topics_loading {
+                    ui.spinner();
+                }
+                self.content.topics_failed && outline_button(ui, "Загрузить темы снова", 156.)
+            })
+            .inner;
+        if retry {
+            self.request_topics();
         }
         ui.add_space(10.);
         let rows = self.liked_rows();
@@ -316,5 +361,86 @@ mod tests {
         c.topic_selection.clear();
         assert_eq!(filtered_rows(&c, "Рок"), [1]);
         assert_eq!(normalized("Металл"), normalized("Метал"));
+    }
+
+    #[test]
+    fn liked_topic_chips_combine_and_all_clears_only_topics() {
+        use egui::{epaint::Shape, Event, PointerButton, RawInput};
+
+        let ctx = Context::default();
+        crate::ui::style(&ctx);
+        let logo = ctx.load_texture(
+            "test-logo",
+            ColorImage::new([1, 1], Color32::WHITE),
+            Default::default(),
+        );
+        let (tx, rx) = std::sync::mpsc::channel();
+        let mut app = App::from_prefs(ctx.clone(), Prefs::default(), logo, tx, rx);
+        app.page = Page::Liked;
+        app.filter = "море".into();
+        app.content.tracks = [
+            ("1", "Море"),
+            ("2", "Море утром"),
+            ("3", "Море ночью"),
+            ("4", "Лес"),
+        ]
+        .map(|(id, title)| TrackDto {
+            id: id.into(),
+            title: title.into(),
+            ..Default::default()
+        })
+        .into();
+        app.content.topics = [("Рок", ["1", "2"]), ("Бодрое", ["2", "3"])]
+            .map(|(title, ids)| TrackTopic {
+                title: title.into(),
+                tracks: ids.map(String::from).into(),
+            })
+            .into();
+
+        let frame = |app: &mut App, events| {
+            ctx.run(
+                RawInput {
+                    events,
+                    ..Default::default()
+                },
+                |ctx| {
+                    CentralPanel::default().show(ctx, |ui| app.liked_filters(ui));
+                },
+            )
+        };
+        for (title, expected) in [
+            ("Рок", &[0, 1][..]),
+            ("Бодрое", &[1][..]),
+            ("Всё", &[0, 1, 2][..]),
+        ] {
+            frame(&mut app, vec![]);
+            let pos = frame(&mut app, vec![])
+                .shapes
+                .iter()
+                .find_map(|shape| match &shape.shape {
+                    Shape::Text(label) if label.galley.text() == title => {
+                        Some(label.pos + label.galley.size() / 2.)
+                    }
+                    _ => None,
+                })
+                .unwrap_or_else(|| panic!("Missing {title}"));
+            for pressed in [true, false] {
+                frame(
+                    &mut app,
+                    vec![
+                        Event::PointerMoved(pos),
+                        Event::PointerButton {
+                            pos,
+                            button: PointerButton::Primary,
+                            pressed,
+                            modifiers: Modifiers::NONE,
+                        },
+                    ],
+                );
+            }
+            assert_eq!(app.liked_rows(), expected);
+        }
+        assert_eq!(app.filter, "море");
+        assert!(app.content.topic_selection.is_empty());
     }
 }
