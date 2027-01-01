@@ -25,12 +25,15 @@ jobs:
         include:
           - platform: windows-latest
             artifact: windows-x64
+            filename: mashiro-native-windows-x64.exe
             executable: mashiro.exe
           - platform: macos-latest
             artifact: macos-arm64
+            filename: mashiro-native-macos-arm64.dmg
             executable: mashiro
           - platform: ubuntu-22.04
             artifact: linux-x64
+            filename: mashiro-native-linux-x64.tar.gz
             executable: mashiro
     steps:
       - uses: actions/checkout@v4
@@ -40,7 +43,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config libasound2-dev libudev-dev libdbus-1-dev libgtk-3-dev libayatana-appindicator3-dev
+          sudo apt-get install -y build-essential pkg-config libasound2-dev libpulse-dev libudev-dev libdbus-1-dev libgtk-3-dev libayatana-appindicator3-dev
       - uses: dtolnay/rust-toolchain@stable
       - uses: swatinem/rust-cache@v2
         with:
@@ -53,16 +56,28 @@ jobs:
       - name: package native application
         shell: bash
         run: |
-          mkdir -p package
-          cp "desktop/native/target/release/${{ matrix.executable }}" "package/${{ matrix.executable }}"
-          if [[ "$RUNNER_OS" == Windows ]]; then
-            7z a "mashiro-native-${{ matrix.artifact }}.zip" ./package/*
-          else
-            tar -czf "mashiro-native-${{ matrix.artifact }}.tar.gz" -C package .
-          fi
-      - uses: actions/upload-artifact@v4
+          binary="desktop/native/target/release/${{ matrix.executable }}"
+          file="${{ matrix.filename }}"
+          case "$RUNNER_OS" in
+            Windows)
+              cp "$binary" "$file"
+              ;;
+            macOS)
+              bundle="package/mashiro.app/Contents"
+              mkdir -p "$bundle/MacOS"
+              install -m 755 "$binary" "$bundle/MacOS/mashiro"
+              cp desktop/native/Info.plist "$bundle/Info.plist"
+              plutil -lint "$bundle/Info.plist"
+              ln -s /Applications package/Applications
+              hdiutil create -srcfolder package -volname mashiro -format UDZO "$file"
+              ;;
+            Linux)
+              tar -czf "$file" -C "$(dirname "$binary")" "$(basename "$binary")"
+              ;;
+          esac
+      - uses: actions/upload-artifact@v7
         with:
-          name: mashiro-native-${{ matrix.artifact }}
-          path: mashiro-native-${{ matrix.artifact }}.*
+          path: ${{ matrix.filename }}
+          archive: false
           if-no-files-found: error
           retention-days: 30

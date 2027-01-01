@@ -113,6 +113,31 @@ fn platform() -> Option<&'static str> {
         _ => None,
     }
 }
+fn select_asset(assets: &[Asset], platform: &str) -> Option<Asset> {
+    let formats = match platform {
+        "windows-x64" => &["exe", "zip", "tar.gz"][..],
+        "macos-arm64" => &["dmg", "tar.gz", "zip"][..],
+        "linux-x64" => &["tar.gz", "zip"][..],
+        _ => return None,
+    };
+    formats.iter().find_map(|extension| {
+        let name = format!("mashiro-native-{platform}.{extension}");
+        assets
+            .iter()
+            .find(|asset| {
+                asset.name == name
+                    && asset
+                        .digest
+                        .as_deref()
+                        .and_then(|digest| digest.strip_prefix("sha256:"))
+                        .is_some_and(|digest| {
+                            digest.len() == 64 && digest.bytes().all(|c| c.is_ascii_hexdigit())
+                        })
+            })
+            .cloned()
+    })
+}
+
 fn latest(list: Vec<Release>, branch: Branch, current: &Version) -> Option<Update> {
     list.into_iter()
         .filter(|r| !r.draft)
@@ -121,18 +146,7 @@ fn latest(list: Vec<Release>, branch: Branch, current: &Version) -> Option<Updat
             if branch != channel || version.cmp_precedence(current).is_le() {
                 return None;
             }
-            let asset = platform().and_then(|platform| {
-                r.assets.into_iter().find(|a| {
-                    let base = format!("mashiro-native-{platform}");
-                    (a.name == format!("{base}.zip") || a.name == format!("{base}.tar.gz"))
-                        && a.digest
-                            .as_deref()
-                            .and_then(|d| d.strip_prefix("sha256:"))
-                            .is_some_and(|s| {
-                                s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit())
-                            })
-                })
-            });
+            let asset = platform().and_then(|platform| select_asset(&r.assets, platform));
             Some(Update {
                 version,
                 tag: r.tag_name,
@@ -188,7 +202,63 @@ fn unpack(data: &[u8], asset: &Asset, mut output: impl std::io::Write) -> Result
     if asset.digest.as_deref() != Some(&digest) {
         return Err("Контрольная сумма не совпала".into());
     }
+    if asset.name.ends_with(".exe") {
+        return copy_executable(data, &mut output);
+    }
+    #[cfg(target_os = "macos")]
+    if asset.name.ends_with(".dmg") {
+        return unpack_disk_image(data, &mut output);
+    }
     extract(data, asset.name.ends_with(".zip"), true, &mut output)
+}
+
+fn copy_executable(input: impl Read, output: &mut dyn std::io::Write) -> Result<(), String> {
+    let size = std::io::copy(&mut input.take(MAX + 1), output).map_err(|e| e.to_string())?;
+    if size == 0 || size > MAX {
+        return Err("Неверный размер программы".into());
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn unpack_disk_image(data: &[u8], output: &mut dyn std::io::Write) -> Result<(), String> {
+    use std::process::{Command, Stdio};
+
+    let staging = tempfile::tempdir().map_err(|e| e.to_string())?;
+    let image = staging.path().join("mashiro.dmg");
+    let mount = staging.path().join("volume");
+    std::fs::write(&image, data).map_err(|e| e.to_string())?;
+    std::fs::create_dir(&mount).map_err(|e| e.to_string())?;
+    let attached = Command::new("/usr/bin/hdiutil")
+        .args([
+            "attach",
+            "-readonly",
+            "-nobrowse",
+            "-noautoopen",
+            "-mountpoint",
+        ])
+        .arg(&mount)
+        .arg(&image)
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|e| e.to_string())?;
+    if !attached.status.success() {
+        return Err("Не удалось открыть образ обновления".into());
+    }
+
+    let result = std::fs::File::open(mount.join("mashiro.app/Contents/MacOS/mashiro"))
+        .map_err(|_| "В образе нет приложения mashiro".to_string())
+        .and_then(|file| copy_executable(file, output));
+    let detached = Command::new("/usr/bin/hdiutil")
+        .arg("detach")
+        .arg(&mount)
+        .output();
+    if !detached.is_ok_and(|result| result.status.success()) {
+        // Avoid recursively cleaning up a mounted volume.
+        let _ = staging.keep();
+        return Err("Не удалось отключить образ обновления".into());
+    }
+    result
 }
 
 // GitHub Actions artifacts may wrap the platform archive in a second ZIP.
@@ -204,13 +274,6 @@ fn extract(
     } else {
         "mashiro"
     };
-    let mut copy = |input: &mut dyn Read| -> Result<(), String> {
-        let size = std::io::copy(&mut input.take(MAX + 1), output).map_err(|e| e.to_string())?;
-        if size == 0 || size > MAX {
-            return Err("Неверный размер программы".into());
-        }
-        Ok(())
-    };
     let valid =
         |name: &str| name == exe || name == format!("./{exe}") || name == format!("package/{exe}");
     if zip_format {
@@ -218,7 +281,7 @@ fn extract(
         for i in 0..archive.len() {
             let mut file = archive.by_index(i).map_err(|e| e.to_string())?;
             if file.is_file() && valid(file.name()) {
-                return copy(&mut file);
+                return copy_executable(&mut file, output);
             }
             if wrapped && file.is_file() {
                 let base = format!(
@@ -246,7 +309,7 @@ fn extract(
             if file.header().entry_type().is_file()
                 && valid(&String::from_utf8_lossy(&file.path_bytes()))
             {
-                return copy(&mut file);
+                return copy_executable(&mut file, output);
             }
         }
     }
@@ -456,6 +519,65 @@ mod tests {
         assert_eq!(saved.automatic, Some(false));
         assert_eq!(saved.branch, Branch::V2);
     }
+    fn checked_asset(name: &str, data: &[u8]) -> Asset {
+        Asset {
+            name: name.into(),
+            digest: Some(format!("sha256:{:x}", Sha256::digest(data))),
+        }
+    }
+
+    #[test]
+    fn prefers_direct_platform_downloads_and_keeps_archive_fallback() {
+        for (platform, direct, legacy) in [
+            ("windows-x64", "exe", "zip"),
+            ("macos-arm64", "dmg", "tar.gz"),
+        ] {
+            let direct = format!("mashiro-native-{platform}.{direct}");
+            let legacy = format!("mashiro-native-{platform}.{legacy}");
+            let mut assets = [
+                checked_asset(&legacy, b"old"),
+                checked_asset(&direct, b"new"),
+            ];
+            assert_eq!(select_asset(&assets, platform).unwrap().name, direct);
+            assets[1].digest = None;
+            assert_eq!(select_asset(&assets, platform).unwrap().name, legacy);
+        }
+    }
+
+    #[test]
+    fn copies_executable_only_after_verifying_checksum() {
+        let data = b"MZ test executable";
+        let asset = checked_asset("mashiro-native-windows-x64.exe", data);
+        let mut out = Vec::new();
+        assert!(unpack(b"MZ invalid", &asset, &mut out).is_err());
+        assert!(out.is_empty());
+        unpack(data, &asset, &mut out).unwrap();
+        assert_eq!(out, data);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn unpacks_application_from_disk_image() {
+        let dir = tempfile::tempdir().unwrap();
+        let package = dir.path().join("package");
+        let binary = package.join("mashiro.app/Contents/MacOS/mashiro");
+        std::fs::create_dir_all(binary.parent().unwrap()).unwrap();
+        std::fs::write(binary, b"test executable").unwrap();
+        let image = dir.path().join("mashiro.dmg");
+        assert!(std::process::Command::new("/usr/bin/hdiutil")
+            .args(["create", "-quiet", "-format", "UDZO", "-srcfolder"])
+            .arg(package)
+            .arg(&image)
+            .status()
+            .unwrap()
+            .success());
+        let data = std::fs::read(image).unwrap();
+        let asset = checked_asset("mashiro-native-macos-arm64.dmg", &data);
+        let mut out = Vec::new();
+        unpack(&data, &asset, &mut out).unwrap();
+        assert_eq!(out, b"test executable");
+    }
+
     #[test]
     fn nested_zip_and_checksum() {
         use std::io::Write;
