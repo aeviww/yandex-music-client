@@ -48,7 +48,7 @@ fn is_local_host(host: &str) -> bool {
     false
 }
 
-fn clean_address(address: &str) -> Result<String, String> {
+pub fn clean_address(address: &str) -> Result<String, String> {
     let trimmed = address.trim().trim_end_matches('/');
     if trimmed.is_empty() {
         return Err(String::from("адрес сервера не задан"));

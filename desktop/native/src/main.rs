@@ -43,6 +43,7 @@ mod together;
 mod track_pins;
 mod tray;
 mod ui;
+use ui::Tone;
 mod wave;
 mod web_login;
 mod theme_link;
@@ -233,6 +234,7 @@ struct App {
     discord: discord::Discord,
     analytics: analytics::Analytics,
     together: together::Together,
+    invites: together::invites::Invites,
     native_window: bool,
     view: View,
     meter: Arc<audio::Meter>,

@@ -43,6 +43,8 @@ pub struct RelayStatus {
 
     pub ping: u64,
     #[serde(skip)]
+    pub chat_readers: Option<usize>,
+    #[serde(skip)]
     media_token: String,
 }
 
@@ -56,6 +58,8 @@ pub enum Outgoing {
     Payload(Box<Value>),
 
     Handoff(u64),
+
+    Chat(String),
 
     Leave,
 }

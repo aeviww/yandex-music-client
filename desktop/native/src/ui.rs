@@ -18,6 +18,7 @@ mod catalog_pages;
 mod catalog_actions;
 mod discord_settings;
 mod integrations;
+mod invites;
 mod library_search;
 mod loading;
 mod lyrics;
@@ -28,6 +29,7 @@ mod playback;
 mod player_bar;
 mod queue_drawer;
 mod queues;
+mod room_chat;
 mod settings;
 mod shell;
 mod shelves;
@@ -291,6 +293,8 @@ impl eframe::App for App {
         self.ducking.sync(&self.prefs.ducking, &self.meter);
         self.draw(ctx);
         self.together_dock(ctx);
+        self.room_chat(ctx);
+        self.incoming_invites(ctx);
         self.catalog_dialogs(ctx);
         self.export_dialog(ctx);
         self.share_dialog(ctx);
@@ -304,6 +308,7 @@ impl eframe::App for App {
             self.update_dialog(ctx);
         }
         self.tick_social(ctx);
+        self.tick_invites(ctx);
         let free = !waiting && self.web_login.is_none() && !self.updates.show
             && self.prefs.updates.automatic.is_some();
         self.social_ui(ctx, free);

@@ -113,6 +113,11 @@ impl App {
                     return;
                 }
                 "together://joined" | "together://relay-joined" => self.together.sent = None,
+                "together://relay-chat" => {
+                    if let (Some(from), Some(text)) = (event.payload["from"].as_u64(), event.payload["text"].as_str()) {
+                        self.receive_chat(from, text);
+                    }
+                }
                 "together://message" | "together://relay-message" => {
                     if let Some(room) = self.together.room().filter(|room| room.connected) {
                         let from = event.payload["from"].as_u64();

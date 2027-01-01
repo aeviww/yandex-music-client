@@ -160,6 +160,10 @@ impl App {
         self.ctx.request_repaint();
     }
 
+    pub(super) fn drop_notice(&mut self, title: &str) {
+        self.view.notices.list.retain(|notice| notice.title != title);
+    }
+
     pub(super) fn toasts(&mut self, ctx: &Context) {
         let now = Instant::now();
         self.send_due_actions(now);

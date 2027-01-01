@@ -384,7 +384,7 @@ impl App {
     }
 
     /// Answers are kept per Yandex account, and a local site never shares them with the real one.
-    fn social_account(&self) -> Option<String> {
+    pub(crate) fn social_account(&self) -> Option<String> {
         (self.uid > 0).then(|| {
             if site_origin() == crate::web_login::ORIGIN {
                 self.uid.to_string()

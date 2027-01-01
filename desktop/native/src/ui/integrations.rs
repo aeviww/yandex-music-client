@@ -52,6 +52,8 @@ impl App {
         let area_id = Id::new(("together-room-dock", mini));
         let mut settings = false;
         let mut hide = false;
+        let mut chat = false;
+        let chat_title = room_chat::chat_title(room, self.together.chat.unread).filter(|_| !mini);
         let area = egui::Area::new(area_id)
             .order(egui::Order::Foreground)
             .default_pos(pos2(screen.left() + 12., screen.bottom() - bottom - 46.))
@@ -76,7 +78,7 @@ impl App {
                             .on_hover_text("Перетащить плашку");
                             let (dot, _) = ui.allocate_exact_size(vec2(12., 22.), Sense::hover());
                             ui.painter().circle_filled(dot.center(), 3., self.accent());
-                            let title_width = (ui.available_width() - 70.).max(40.);
+                            let title_width = (ui.available_width() - if chat_title.is_some() { 132. } else { 70. }).max(40.);
                             if ui
                                 .add_sized(
                                     vec2(title_width, 29.),
@@ -112,6 +114,12 @@ impl App {
                                 {
                                     self.view.room_dock_expanded ^= true;
                                 }
+                                if let Some(title) = &chat_title {
+                                    let color = if self.together.chat.unread > 0 { self.accent() } else { ink_dim() };
+                                    chat = btn(ui, title, 58., 26., Color32::TRANSPARENT, color, 12.)
+                                        .on_hover_text("Открыть или закрыть чат")
+                                        .clicked();
+                                }
                             });
                         });
                         if self.view.room_dock_expanded {
@@ -136,13 +144,18 @@ impl App {
                         }
                     });
             });
+        if chat {
+            self.toggle_chat();
+        }
         (area.response.rect, hide, settings)
     }
 
-    fn active_room_card(&mut self, ui: &mut Ui, room: crate::together::RoomInfo) {
+    fn active_room_card(&mut self, ui: &mut Ui, room: &crate::together::RoomInfo) {
         let accent = self.accent();
         let mut handoff = None;
         let mut leave = false;
+        let mut chat = false;
+        let chat_title = room_chat::chat_title(room, self.together.chat.unread);
         settings_card(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
                 let (badge, _) = ui.allocate_exact_size(vec2(30., 30.), Sense::hover());
@@ -156,7 +169,7 @@ impl App {
                     accent,
                 );
                 ui.vertical(|ui| {
-                    label(ui, room_title(&room), 16., true, ink());
+                    label(ui, room_title(room), 16., true, ink());
                     let count = room.peers.len();
                     let detail = match room.ping.filter(|ping| *ping != 0) {
                         Some(ping) => format!("{count} в комнате  ·  {ping} мс"),
@@ -167,6 +180,9 @@ impl App {
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     if outline_button(ui, "Выйти", 68.) {
                         leave = true;
+                    }
+                    if let Some(title) = &chat_title {
+                        chat = outline_button(ui, title, 78.);
                     }
                     if room.is_host {
                         let invite = room.invite.as_deref().unwrap_or(&room.address);
@@ -219,6 +235,10 @@ impl App {
                     }
                 });
             }
+            if room.invite.is_some() && chat_title.is_none() {
+                ui.add_space(5.);
+                note(ui, "Чат доступен тем, кто вошёл в комнату с аккаунтом mashiro.");
+            }
             if self.together.mp3.downloading() {
                 ui.add_space(5.);
                 label(ui, "Загружаем MP3 комнаты…", 12., false, ink_dim());
@@ -232,6 +252,9 @@ impl App {
         });
         if let Some(peer) = handoff {
             self.handoff_together(peer);
+        }
+        if chat {
+            self.toggle_chat();
         }
         if leave {
             self.leave_together();
@@ -265,6 +288,7 @@ impl App {
             }
             self.save_prefs();
         }
+        self.invite_settings(ui);
         if !self.prefs.together.enabled {
             return;
         }
@@ -274,7 +298,8 @@ impl App {
         ui.add_space(8.);
         if let Some(room) = self.together.room() {
             if room.connected {
-                self.active_room_card(ui, room);
+                self.active_room_card(ui, &room);
+                self.invite_friends(ui, &room);
             } else {
                 settings_card(ui, |ui| {
                     ui.horizontal(|ui| {

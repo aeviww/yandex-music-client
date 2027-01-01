@@ -1,8 +1,11 @@
 pub(crate) mod account;
+pub(crate) mod chat;
 mod fallback;
+pub(crate) mod invites;
 mod lan;
 pub(crate) mod mp3;
 pub(crate) mod relay;
+mod sealed;
 mod sync;
 
 use crate::App;
@@ -61,6 +64,9 @@ pub(crate) struct TogetherPrefs {
     /// Join relay rooms with the mashiro account when it is linked.
     pub account: bool,
     pub share_local_mp3: bool,
+    pub invites: bool,
+    pub invites_published: bool,
+    pub chat_notices: bool,
     pub nick: String,
     pub server: String,
     pub address: String,
@@ -75,6 +81,9 @@ impl Default for TogetherPrefs {
             relay: false,
             account: true,
             share_local_mp3: false,
+            invites: true,
+            invites_published: false,
+            chat_notices: true,
             nick: String::new(),
             server: "relay.aevi.lol".into(),
             address: String::new(),
@@ -105,6 +114,7 @@ pub(crate) struct Together {
     pub short_code: bool,
     pub logs: VecDeque<String>,
     pub mp3: mp3::Mp3Sync,
+    pub chat: ChatLog,
     fallback: fallback::Fallback,
     epoch: u64,
     sent: Option<sync::Sent>,
@@ -112,6 +122,41 @@ pub(crate) struct Together {
     ready: Option<(String, bool)>,
     lookup: Option<String>,
     lookup_failed: Option<(String, Instant)>,
+}
+
+pub(crate) const CHAT_NOTICE: &str = "Сообщение в чате комнаты";
+
+const CHAT_HISTORY: usize = 200;
+
+pub(crate) struct ChatLine {
+    pub own: bool,
+    pub name: String,
+    pub avatar: Option<String>,
+    pub text: String,
+    pub time: String,
+}
+
+#[derive(Default)]
+pub(crate) struct ChatLog {
+    pub open: bool,
+    pub draft: String,
+    pub unread: usize,
+    pub lines: VecDeque<ChatLine>,
+}
+
+impl ChatLog {
+    fn add(&mut self, own: bool, person: &account::Person, text: String) {
+        if self.lines.len() == CHAT_HISTORY {
+            self.lines.pop_front();
+        }
+        self.lines.push_back(ChatLine {
+            own,
+            name: person.name.clone(),
+            avatar: person.avatar.clone(),
+            text,
+            time: chrono::Local::now().format("%H:%M").to_string(),
+        });
+    }
 }
 
 pub(crate) struct RoomInfo {
@@ -124,6 +169,7 @@ pub(crate) struct RoomInfo {
     pub peers: Vec<PeerInfo>,
     pub ping: Option<u64>,
     pub lan_port: Option<u16>,
+    pub chat_readers: Option<usize>,
 }
 
 impl Together {
@@ -151,6 +197,7 @@ impl Together {
                     peers: info.peers,
                     ping: None,
                     lan_port: Some(info.port),
+                    chat_readers: None,
                 })
             }
             Transport::Relay(relay) => {
@@ -173,6 +220,7 @@ impl Together {
                         .collect(),
                     ping: Some(info.ping),
                     lan_port: None,
+                    chat_readers: info.chat_readers,
                 })
             }
         }
@@ -223,6 +271,7 @@ impl Together {
         self.lookup = None;
         self.lookup_failed = None;
         self.mp3 = Default::default();
+        self.chat = Default::default();
         self.fallback = Default::default();
         self.epoch += 1;
     }
@@ -272,6 +321,10 @@ impl App {
     }
 
     pub(crate) fn start_together(&mut self, host: bool) {
+        self.connect_room(host, self.prefs.together.server.clone());
+    }
+
+    fn connect_room(&mut self, host: bool, server: String) {
         if !self.prefs.together.enabled || self.together.active() {
             return;
         }
@@ -295,7 +348,7 @@ impl App {
                 relay::commands::together_relay_create(
                     events,
                     &relay,
-                    p.server.clone(),
+                    server,
                     nick,
                     invite,
                     site,
@@ -304,7 +357,7 @@ impl App {
                 relay::commands::together_relay_join(
                     events,
                     &relay,
-                    p.server.clone(),
+                    server,
                     nick,
                     self.together.invite.clone(),
                     site,
@@ -350,6 +403,52 @@ impl App {
                 }
             },
         );
+    }
+
+    pub(crate) fn send_chat(&mut self) {
+        let text = chat::clean(&self.together.chat.draft);
+        let Some(room) = self.together.room().filter(|room| room.connected && room.chat_readers.is_some_and(|n| n > 0)) else {
+            return;
+        };
+        let person = room
+            .peers
+            .into_iter()
+            .find(|peer| peer.id == room.self_id)
+            .and_then(|peer| peer.account);
+        let (Some(person), Some(Transport::Relay(relay)), false) = (person, &self.together.transport, text.is_empty()) else {
+            return;
+        };
+        match relay.send(relay::Outgoing::Chat(text.clone())) {
+            Ok(()) => {
+                self.together.chat.draft.clear();
+                self.together.chat.add(true, &person, text);
+            }
+            Err(error) => self.together.error = Some(error),
+        }
+    }
+
+    fn receive_chat(&mut self, from: u64, text: &str) {
+        let Some(person) = self
+            .together
+            .room()
+            .and_then(|room| room.peers.into_iter().find(|peer| peer.id == from))
+            .and_then(|peer| peer.account)
+        else {
+            return;
+        };
+        self.together.chat.add(false, &person, text.to_owned());
+        if self.together.chat.open {
+            return;
+        }
+        self.together.chat.unread += 1;
+        if self.prefs.together.chat_notices {
+            self.notify_with(
+                crate::Tone::Info,
+                CHAT_NOTICE,
+                format!("{}: {text}", person.name),
+                Some(("Открыть", Box::new(|app| app.together.chat.open = true))),
+            );
+        }
     }
 
     pub(crate) fn handoff_together(&mut self, to: u64) {

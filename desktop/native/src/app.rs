@@ -50,6 +50,7 @@ impl App {
             discord: Default::default(),
             analytics: Default::default(),
             together: Default::default(),
+            invites: Default::default(),
             native_window: false,
             ctx,
             tx,
