@@ -21,7 +21,7 @@
 [![downloads](https://img.shields.io/github/downloads/aeviww/yandex-music-client/total?style=flat-square&color=ff0085)](https://github.com/aeviww/yandex-music-client/releases)
 [![issues](https://img.shields.io/github/issues/aeviww/yandex-music-client?style=flat-square)](https://github.com/aeviww/yandex-music-client/issues)
 
-[сайт](https://themashiro.cv) · [скачать](#установка) · [возможности](#возможности) · [темы](https://themashiro.cv/theme) · [сборка](#сборка)
+[сайт](https://themashiro.cv) · [скачать](https://github.com/aeviww/yandex-music-client/releases/latest) · [все релизы](https://github.com/aeviww/yandex-music-client/releases) · [возможности](#возможности) · [темы](https://themashiro.cv/theme) · [сборка](#сборка)
 
 <img src="assets/screenshots/native-01.png" alt="главная страница mashiro" width="100%" />
 
@@ -32,18 +32,6 @@
 mashiro - кастомный клиент яндекс музыки с открытым исходным кодом, написанный на rust и egui. для работы не нужны node.js и webview.
 
 код старой версии на tauri находится в ветке [`tauri`](https://github.com/aeviww/yandex-music-client/tree/tauri), её релизы помечены тегами `b1.x`. актуальные релизы native выходят под тегами `noweb-v*`.
-
-## установка
-
-сборки можно скачать в [релизах](https://github.com/aeviww/yandex-music-client/releases). актуальный релиз - [native 0.3.0](https://github.com/aeviww/yandex-music-client/releases/tag/noweb-v0.3.0).
-
-| система | сборка |
-| :--- | :--- |
-| windows x64 | [exe](https://github.com/aeviww/yandex-music-client/releases/download/noweb-v0.3.0/mashiro-native-windows-x64.exe) |
-| linux x64 | [tar.gz](https://github.com/aeviww/yandex-music-client/releases/download/noweb-v0.3.0/mashiro-native-linux-x64.tar.gz) |
-| macos arm64 | [сборка из исходников](#сборка) (dmg в этом релизе отсутствует) |
-
-на windows достаточно запустить exe, на linux - распаковать архив и запустить `mashiro`. для стриминга нужен свой аккаунт яндекс музыки; доступ к трекам зависит от подписки и доступности в сервисе.
 
 ## возможности
 
