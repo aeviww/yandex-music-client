@@ -1,5 +1,10 @@
 use super::*;
-use lofty::{prelude::*, probe::Probe};
+use lofty::{file::TaggedFile, prelude::*, probe::Probe};
+use std::path::Path;
+
+fn read_tags(path: &Path) -> lofty::error::Result<TaggedFile> {
+    Probe::open(path)?.guess_file_type()?.read()
+}
 
 pub fn scan_folder(path: String) -> Result<Vec<TrackDto>, String> {
     if !std::path::Path::new(&path).is_dir() {
@@ -18,7 +23,7 @@ pub fn scan_folder(path: String) -> Result<Vec<TrackDto>, String> {
                 .unwrap_or("")
                 .to_lowercase()
                 .as_str(),
-            "mp3" | "wav" | "ogg" | "flac" | "m4a" | "aac"
+            "mp3" | "wav" | "ogg" | "opus" | "flac" | "m4a" | "aac"
         ) {
             continue;
         }
@@ -32,7 +37,7 @@ pub fn scan_folder(path: String) -> Result<Vec<TrackDto>, String> {
             available: true,
             ..Default::default()
         };
-        if let Ok(file) = Probe::open(p).and_then(|r| r.read()) {
+        if let Ok(file) = read_tags(p) {
             t.duration_ms = Some(file.properties().duration().as_millis() as _);
             if let Some(tag) = file.primary_tag().or_else(|| file.first_tag()) {
                 if let Some(title) = tag.title() {
@@ -57,9 +62,7 @@ pub fn scan_folder(path: String) -> Result<Vec<TrackDto>, String> {
     Ok(tracks)
 }
 pub(crate) fn embedded_cover(path: &str) -> Result<Vec<u8>, String> {
-    let file = Probe::open(path)
-        .and_then(|p| p.read())
-        .map_err(|error| error.to_string())?;
+    let file = read_tags(Path::new(path)).map_err(|error| error.to_string())?;
     let picture = file
         .primary_tag()
         .or_else(|| file.first_tag())
@@ -195,4 +198,49 @@ fn local_search_matches_all_words_and_preserves_catalog_tracks() {
     assert_eq!(c.tracks[0].id,"local:file.mp3");
     c.include_local_tracks(&[]);
     assert_eq!(c.tracks[0].id,"7");
+}
+
+#[tokio::test]
+async fn local_opus_scans_plays_seeks_and_reaches_eof() {
+    let directory = tempfile::tempdir().unwrap();
+    let fixture = include_bytes!("../../tests/fixtures/japanese.opus");
+    for name in ["最初.OPUS", "次の曲.ogg"] {
+        std::fs::write(directory.path().join(name), fixture).unwrap();
+    }
+    std::fs::write(
+        directory.path().join("短い曲.opus"),
+        include_bytes!("../../tests/fixtures/short.opus"),
+    ).unwrap();
+    let tracks = scan_folder(directory.path().to_str().unwrap().into()).unwrap();
+    assert_eq!(tracks.len(), 3);
+    for track in &tracks {
+        assert_eq!(track.title, "日本語の曲");
+        assert_eq!(track.artists[0].name, "テスト");
+        let path = track.id.strip_prefix("local:").unwrap();
+        let duration_ms = if path.ends_with("短い曲.opus") { 350 } else { 1_250 };
+        for offset in [Duration::ZERO, Duration::from_millis(duration_ms / 2)] {
+            let started = media::local_file(path, offset).await.unwrap();
+            assert!(started.seeked);
+            let mut sound = started.sound;
+            let state = started.state.unwrap();
+            assert_eq!(sound.sample_rate(), 48_000);
+            assert_eq!(sound.channels(), 2);
+            let expected = 2 * 48 * (duration_ms as usize - offset.as_millis() as usize);
+            let mut count = 0;
+            let mut audible = false;
+            let deadline = std::time::Instant::now() + Duration::from_secs(5);
+            for sample in sound.by_ref() {
+                assert!(std::time::Instant::now() < deadline, "Opus source never ended");
+                if state.buffering() {
+                    std::thread::sleep(Duration::from_millis(1));
+                } else {
+                    count += 1;
+                    audible |= sample != 0;
+                }
+            }
+            assert!(audible);
+            assert_eq!(state.take_error(), None);
+            assert_eq!(count, expected);
+        }
+    }
 }

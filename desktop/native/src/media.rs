@@ -4,7 +4,7 @@ pub(crate) use streaming::Status as StreamStatus;
 use super::*;
 use crate::network::CheckedRequest;
 use std::{
-    io::Read,
+    io::{BufRead, BufReader, Read, Seek},
     process::{Child, Command, Stdio},
     sync::{Mutex, OnceLock},
 };
@@ -355,6 +355,32 @@ impl Started {
             seeked,
         }
     }
+}
+
+pub(crate) async fn local_file(path: &str, offset: Duration) -> Result<Started, String> {
+    let file = std::fs::File::open(path).map_err(|error| error.to_string())?;
+    let mut input = BufReader::new(file);
+    let header = input.fill_buf().map_err(|error| error.to_string())?;
+    // Ogg's segment table precedes the first packet, which identifies Opus
+    // independently of whether the file is named .opus or .ogg.
+    let ogg_opus = header.starts_with(b"OggS")
+        && header
+            .get(26)
+            .and_then(|segments| header.get(27 + usize::from(*segments)..))
+            .is_some_and(|packet| packet.starts_with(b"OpusHead"));
+    let label = "Локальный файл";
+    if !ogg_opus {
+        return guarded(input).map(|sound| Started::local(sound, label, offset));
+    }
+    input.rewind().map_err(|error| error.to_string())?;
+    let (sound, state) = streaming::decode_file(input.into_inner(), offset).await?;
+    Ok(Started {
+        sound,
+        label: label.into(),
+        state: Some(state),
+        cached: None,
+        seeked: true,
+    })
 }
 
 pub(crate) async fn source(

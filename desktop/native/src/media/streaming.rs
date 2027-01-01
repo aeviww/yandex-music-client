@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use symphonia::core::{
     audio::SampleBuffer,
-    codecs::{Decoder as PacketDecoder, DecoderOptions},
+    codecs::{CodecParameters, Decoder as PacketDecoder, DecoderOptions, CODEC_TYPE_OPUS},
     errors::Error as DecodeError,
     formats::{FormatOptions, FormatReader, SeekMode, SeekTo},
     io::{MediaSource, MediaSourceStream},
@@ -410,9 +410,70 @@ impl Source for Buffered {
 
 struct Decode {
     format: Box<dyn FormatReader>,
-    decoder: Box<dyn PacketDecoder>,
+    decoder: Codec,
     id: u32,
     skip: u64,
+}
+
+enum Codec {
+    Symphonia(Box<dyn PacketDecoder>),
+    Opus {
+        decoder: opus::MSDecoder,
+        pcm: Vec<i16>,
+        channels: usize,
+        start_frame: u64,
+        end_frame: Option<u64>,
+        demux_delay: u64,
+        granule_offset: u64,
+    },
+}
+
+const OPUS_RATE: u32 = 48_000;
+
+impl Codec {
+    fn open(params: &CodecParameters) -> Result<Self, String> {
+        if params.codec != CODEC_TYPE_OPUS {
+            return symphonia::default::get_codecs()
+                .make(params, &DecoderOptions::default())
+                .map(Self::Symphonia)
+                .map_err(|error| error.to_string());
+        }
+        let header = params
+            .extra_data
+            .as_deref()
+            .filter(|header| header.len() >= 19 && header.starts_with(b"OpusHead"))
+            .ok_or("Неверный заголовок Opus")?;
+        let channels = usize::from(header[9]);
+        let (streams, coupled, mapping) = match header[18] {
+            0 if channels == 1 => (1, 0, &[0][..]),
+            0 if channels == 2 => (1, 1, &[0, 1][..]),
+            1 if (1..=8).contains(&channels) && header.len() >= 21 + channels => {
+                (header[19], header[20], &header[21..21 + channels])
+            }
+            _ => return Err("Неподдерживаемая конфигурация каналов Opus".into()),
+        };
+        let mut decoder = opus::MSDecoder::new(OPUS_RATE, streams, coupled, mapping)
+            .map_err(|error| error.to_string())?;
+        let gain = i16::from_le_bytes([header[16], header[17]]);
+        decoder
+            .set_gain(i32::from(gain))
+            .map_err(|error| error.to_string())?;
+        let start_frame = u64::from(u16::from_le_bytes([header[10], header[11]]));
+        let demux_delay = u64::from(params.delay.unwrap_or(0));
+        Ok(Self::Opus {
+            decoder,
+            pcm: vec![0; 5_760 * channels], // Up to 120 ms per Opus packet.
+            channels,
+            start_frame,
+            end_frame: params.n_frames.map(|frames| frames + params.start_ts),
+            demux_delay,
+            granule_offset: if demux_delay != start_frame {
+                demux_delay
+            } else {
+                0
+            },
+        })
+    }
 }
 
 impl Decode {
@@ -430,21 +491,63 @@ impl Decode {
             if packet.track_id() != self.id {
                 continue;
             }
-            let decoded = match self.decoder.decode(&packet) {
-                Ok(decoded) => decoded,
-                Err(DecodeError::DecodeError(_)) => continue,
-                Err(error) => return Err(error.to_string()),
+            let mut buffer;
+            let (samples, channels, rate) = match &mut self.decoder {
+                Codec::Symphonia(decoder) => {
+                    let decoded = match decoder.decode(&packet) {
+                        Ok(decoded) => decoded,
+                        Err(DecodeError::DecodeError(_)) => continue,
+                        Err(error) => return Err(error.to_string()),
+                    };
+                    let spec = *decoded.spec();
+                    buffer = SampleBuffer::<i16>::new(decoded.frames() as u64, spec);
+                    buffer.copy_interleaved_ref(decoded);
+                    (buffer.samples(), spec.channels.count(), spec.rate)
+                }
+                Codec::Opus {
+                    decoder,
+                    pcm,
+                    channels,
+                    start_frame,
+                    end_frame,
+                    demux_delay,
+                    granule_offset,
+                } => {
+                    let frames = decoder
+                        .decode(&packet.data, pcm, false)
+                        .map_err(|error| error.to_string())?;
+                    // Recover the raw Ogg timeline before applying Opus pre-skip.
+                    // On single-page audio Symphonia can infer end padding as start delay.
+                    let trim_start = u64::from(packet.trim_start());
+                    if trim_start != 0 {
+                        *granule_offset = *demux_delay;
+                    }
+                    // The initial packet may already be buffered with a zero
+                    // timestamp before the demuxer has calculated its delay.
+                    let timestamp = if packet.ts() == 0 && trim_start == 0 {
+                        0
+                    } else {
+                        packet.ts() + granule_offset.saturating_sub(trim_start)
+                    };
+                    let start = start_frame.saturating_sub(timestamp).min(frames as u64) as usize;
+                    let end = end_frame
+                        .map_or_else(
+                            || frames.saturating_sub(packet.trim_end() as usize),
+                            |end| end.saturating_sub(timestamp).min(frames as u64) as usize,
+                        )
+                        .max(start);
+                    (
+                        &pcm[start * *channels..end * *channels],
+                        *channels,
+                        OPUS_RATE,
+                    )
+                }
             };
-            let spec = *decoded.spec();
-            let channels = spec.channels.count();
-            let mut buffer = SampleBuffer::<i16>::new(decoded.frames() as u64, spec);
-            buffer.copy_interleaved_ref(decoded);
-            let samples = buffer.samples();
             let skip = self.skip.min((samples.len() / channels) as u64);
             self.skip -= skip;
             let samples = &samples[skip as usize * channels..];
             if !samples.is_empty() {
-                return Ok(Some((samples.to_vec(), channels as u16, spec.rate)));
+                return Ok(Some((samples.to_vec(), channels as u16, rate)));
             }
         }
     }
@@ -452,12 +555,28 @@ impl Decode {
 
 pub(super) async fn decode(input: Input, offset: Duration) -> Result<(Sound, Arc<Status>), String> {
     let handle = Handle::current();
+    decode_source(offset, move |status| {
+        Reader::new(input, handle, status).map(|reader| Box::new(reader) as Box<dyn MediaSource>)
+    })
+    .await
+}
+
+pub(super) async fn decode_file(
+    file: std::fs::File,
+    offset: Duration,
+) -> Result<(Sound, Arc<Status>), String> {
+    decode_source(offset, |_| Ok(Box::new(file))).await
+}
+
+async fn decode_source(
+    offset: Duration,
+    open_reader: impl FnOnce(Arc<Status>) -> io::Result<Box<dyn MediaSource>> + Send + 'static,
+) -> Result<(Sound, Arc<Status>), String> {
     let (ready, result) = tokio::sync::oneshot::channel();
     tokio::task::spawn_blocking(move || {
         let status = Arc::new(Status::default());
         let open = || -> Result<_, String> {
-            let reader =
-                Reader::new(input, handle, status.clone()).map_err(|error| error.to_string())?;
+            let reader = open_reader(status.clone()).map_err(|error| error.to_string())?;
             let options = FormatOptions {
                 enable_gapless: true,
                 ..Default::default()
@@ -465,7 +584,7 @@ pub(super) async fn decode(input: Input, offset: Duration) -> Result<(Sound, Arc
             let mut format = symphonia::default::get_probe()
                 .format(
                     &Hint::new(),
-                    MediaSourceStream::new(Box::new(reader), Default::default()),
+                    MediaSourceStream::new(reader, Default::default()),
                     &options,
                     &MetadataOptions::default(),
                 )
@@ -476,28 +595,37 @@ pub(super) async fn decode(input: Input, offset: Duration) -> Result<(Sound, Arc
             let params = &track.codec_params;
             let base = params.time_base;
             let sample_rate = params.sample_rate;
+            let mut decoder = Codec::open(params)?;
+            let delay = match &decoder {
+                Codec::Opus { start_frame, .. } => *start_frame,
+                Codec::Symphonia(_) => 0,
+            };
             let duration = base.zip(params.n_frames).and_then(|(base, frames)| {
-                let time = base.calc_time(frames);
+                let time = base.calc_time(frames.saturating_sub(delay));
                 Duration::try_from_secs_f64(time.seconds as f64 + time.frac).ok()
             });
-            let decoder = symphonia::default::get_codecs()
-                .make(params, &DecoderOptions::default())
-                .map_err(|error| error.to_string())?;
             let mut skip = 0;
             if !offset.is_zero() {
                 let target = duration.map_or(offset, |duration| {
                     offset.min(duration.saturating_sub(Duration::from_millis(1)))
                 });
+                let seek_target = if matches!(decoder, Codec::Opus { .. }) {
+                    target.saturating_sub(Duration::from_millis(80))
+                } else {
+                    target
+                };
                 let seek = format
                     .seek(
                         SeekMode::Accurate,
                         SeekTo::Time {
-                            time: Time::from(target.as_secs_f64()),
+                            time: Time::from(seek_target.as_secs_f64()),
                             track_id: Some(id),
                         },
                     )
                     .map_err(|error| format!("Перемотка недоступна: {error}"))?;
-                if let Some((base, rate)) = base.zip(sample_rate) {
+                if let Codec::Opus { start_frame, .. } = &mut decoder {
+                    *start_frame += (target.as_secs_f64() * f64::from(OPUS_RATE)).round() as u64;
+                } else if let Some((base, rate)) = base.zip(sample_rate) {
                     let time = base.calc_time(seek.required_ts.saturating_sub(seek.actual_ts));
                     skip = ((time.seconds as f64 + time.frac) * rate as f64).round() as u64;
                 }
