@@ -177,7 +177,11 @@ impl App {
         };
         let website = profile_action(ui, radius, glyph, text);
         if website {
-            let _ = webbrowser::open(&format!("{}{path}", crate::web_login::site_origin()));
+            if person.is_some() {
+                let _ = webbrowser::open(&format!("{}{path}", crate::web_login::site_origin()));
+            } else {
+                self.open_site_pairing(path);
+            }
         }
         line(ui);
         ui.add_space(3.);

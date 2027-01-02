@@ -18,12 +18,14 @@ pub(crate) struct Request {
     result: Option<oneshot::Sender<u16>>,
     expires: Instant,
     stage: Stage,
+    profile: Option<approval::PairProfile>,
 }
 
 /// Where the request is: the person sees the outcome in the app, not only in the browser.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Stage {
     Confirm,
+    CheckingProfile,
     Sending,
     Done,
     Failed(&'static str),
@@ -47,6 +49,7 @@ impl Request {
             result,
             expires: Instant::now() + Duration::from_secs(120),
             stage: Stage::Confirm,
+            profile: None,
         }
     }
 }
@@ -54,9 +57,6 @@ impl Request {
 impl Request {
     fn finished(&self) -> bool {
         matches!(self.stage, Stage::Done | Stage::Failed(_))
-    }
-    pub(crate) fn waiting(&self) -> bool {
-        self.stage == Stage::Confirm
     }
 }
 
@@ -69,4 +69,14 @@ fn valid_ticket(ticket: &[u8]) -> bool {
         && ticket
             .iter()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
+}
+
+/// Site-only keys are opaque 32-byte random values, distinct from music credentials.
+pub(crate) fn site_bearer(token: &str) -> Option<reqwest::header::HeaderValue> {
+    if !valid_ticket(token.as_bytes()) {
+        return None;
+    }
+    let mut value = reqwest::header::HeaderValue::from_str(&format!("Bearer {token}")).ok()?;
+    value.set_sensitive(true);
+    Some(value)
 }

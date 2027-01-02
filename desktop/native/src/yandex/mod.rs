@@ -67,7 +67,7 @@ impl Yandex {
         }
     }
 
-    pub(crate) fn auth(&self) -> reqwest::header::HeaderValue {
+    fn auth(&self) -> reqwest::header::HeaderValue {
         let mut value = reqwest::header::HeaderValue::from_str(&format!("OAuth {}", self.token))
             .unwrap_or_else(|_| reqwest::header::HeaderValue::from_static("OAuth invalid"));
         value.set_sensitive(true);

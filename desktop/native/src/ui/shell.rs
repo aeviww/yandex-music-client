@@ -89,10 +89,6 @@ impl App {
             |ui| {
                 label(ui, "Войти в mashiro", 28., true, ink());
                 ui.add_space(18.);
-                if self.web_login.as_ref().is_some_and(|request| request.waiting()) {
-                    note(ui, "Сайт ждёт подтверждения. Войди в Яндекс, и mashiro сразу предложит войти на сайт.");
-                    ui.add_space(12.);
-                }
                 if self.busy {
                     if self.code.is_empty() {
                         ui.spinner();

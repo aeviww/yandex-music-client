@@ -1,14 +1,16 @@
 //! The profile on the mashiro site. Nothing is sent until the person allows a kind of data
 //! by name, for this Yandex account on this computer. The site decides who sees it.
-use crate::{music::artist, web_login::site_origin, App, Update};
+use crate::{music::artist, web_login::{site_bearer, site_origin}, App, Update};
 use eframe::egui::Context;
 use reqwest::header::HeaderValue;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
+use sha2::{Digest, Sha256};
 use std::time::{Duration, Instant};
 
 const HEARTBEAT: Duration = Duration::from_secs(60);
 const QUIET: Duration = Duration::from_secs(600);
+const LINK_WINDOW: Duration = Duration::from_secs(600);
 /// A track counts as listened after this many seconds.
 const COUNTED: f64 = 30.;
 
@@ -209,7 +211,9 @@ impl Meter {
 pub(crate) struct Social {
     account: String,
     token: Option<String>,
+    login_token: Option<String>,
     token_read: bool,
+    link_until: Option<Instant>,
     busy: bool,
     pub(crate) linking: bool,
     pub(crate) offer_link: bool,
@@ -235,15 +239,29 @@ pub(crate) struct Social {
 #[derive(Default, Deserialize)]
 pub(crate) struct Reply {
     token: Option<String>,
+    #[serde(rename = "loginToken")]
+    login_token: Option<String>,
     #[serde(default)]
     collected: Collected,
     profile: Option<Person>,
 }
 
+impl Reply {
+    pub(crate) fn paired(&self) -> bool {
+        self.token.as_deref().and_then(site_bearer).is_some()
+            && self.login_token.as_deref().and_then(site_bearer).is_some()
+            && self.token != self.login_token
+            && self.profile.as_ref().is_some_and(|profile| !profile.handle.is_empty())
+    }
+
+    pub(crate) fn belongs_to(&self, handle: &str) -> bool {
+        self.profile.as_ref().is_some_and(|profile| profile.handle == handle)
+    }
+}
+
 struct Job {
     origin: &'static str,
-    token: Option<String>,
-    yandex: HeaderValue,
+    token: String,
     changes: Map<String, Value>,
     activity: Option<Value>,
     refresh: bool,
@@ -275,102 +293,193 @@ async fn call(client: &reqwest::Client, method: reqwest::Method, url: String, au
     }
 }
 
-/// Returns the token even when a later step fails, so the site is not asked for another one.
-async fn deliver(job: Job) -> (Option<String>, Result<Reply, Failure>) {
-    let Job { origin, mut token, yandex, changes, activity, refresh, disconnect } = job;
+async fn deliver(job: Job) -> Result<Reply, Failure> {
+    let Job { origin, token, changes, activity, refresh, disconnect } = job;
     let mut builder = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
         .timeout(Duration::from_secs(15));
     if origin != crate::web_login::ORIGIN {
         builder = builder.no_proxy();
     }
-    let Ok(client) = builder.build() else {
-        return (token, Err(Failure::Offline));
-    };
-    let result = async {
-        let mut answer = Reply::default();
-        let mut fresh = false;
-        if token.is_none() {
-            if disconnect {
-                return Ok(answer);
-            }
-            let device = match std::env::consts::OS {
-                "windows" => "Windows",
-                "macos" => "macOS",
-                _ => "Linux",
-            };
-            answer = call(&client, reqwest::Method::POST, format!("{origin}/auth/app/connect"), yandex, &json!({ "device": device }))
-                .await
-                .map_err(|failure| if failure == Failure::Revoked { Failure::Rejected } else { failure })?;
-            token = Some(answer.token.take().ok_or(Failure::Offline)?);
-            fresh = true;
-        }
-        let mut bearer = HeaderValue::from_str(&format!("Bearer {}", token.as_deref().unwrap_or_default()))
-            .map_err(|_| Failure::Revoked)?;
-        bearer.set_sensitive(true);
-        if !changes.is_empty() {
-            answer = call(&client, reqwest::Method::POST, format!("{origin}/auth/app/collect"), bearer.clone(), &Value::Object(changes)).await?;
-        } else if refresh && !fresh && !disconnect {
-            // No changes, only the name and the picture.
-            answer = call(&client, reqwest::Method::POST, format!("{origin}/auth/app/collect"), bearer.clone(), &json!({})).await?;
-        }
-        if disconnect {
-            call(&client, reqwest::Method::DELETE, format!("{origin}/auth/app"), bearer, &json!({})).await?;
-            token = None;
-        } else if let Some(activity) = activity {
-            answer = call(&client, reqwest::Method::POST, format!("{origin}/auth/app/activity"), bearer, &activity).await?;
-        }
-        Ok(answer)
+    let client = builder.build().map_err(|_| Failure::Offline)?;
+    let bearer = site_bearer(&token).ok_or(Failure::Revoked)?;
+    let mut answer = Reply::default();
+    if !changes.is_empty() {
+        answer = call(&client, reqwest::Method::POST, format!("{origin}/auth/app/collect"), bearer.clone(), &Value::Object(changes)).await?;
+    } else if refresh && !disconnect {
+        // No changes, only the name and the picture.
+        answer = call(&client, reqwest::Method::POST, format!("{origin}/auth/app/collect"), bearer.clone(), &json!({})).await?;
     }
-    .await;
-    (token, result)
+    if disconnect {
+        return call(&client, reqwest::Method::DELETE, format!("{origin}/auth/app"), bearer, &json!({})).await;
+    } else if let Some(activity) = activity {
+        answer = call(&client, reqwest::Method::POST, format!("{origin}/auth/app/activity"), bearer, &activity).await?;
+    }
+    Ok(answer)
 }
 
 fn keyring(account: &str) -> Result<keyring::Entry, keyring::Error> {
     keyring::Entry::new("mashiro.music", &format!("site-{account}"))
 }
 
+fn login_keyring(account: &str) -> Result<keyring::Entry, keyring::Error> {
+    keyring::Entry::new("mashiro.music", &format!("site-login-{account}"))
+}
+
+#[derive(Deserialize, Serialize)]
+struct BrowserKey {
+    app_fingerprint: String,
+    login_token: String,
+}
+
+fn app_fingerprint(token: &str) -> String {
+    hex::encode(Sha256::digest(token.as_bytes()))
+}
+
+fn load_login_key(account: &str, app_token: &str) -> Option<String> {
+    let json = login_keyring(account).and_then(|entry| entry.get_password()).ok()?;
+    let key: BrowserKey = serde_json::from_str(&json).ok()?;
+    (key.app_fingerprint == app_fingerprint(app_token)
+        && key.login_token != app_token
+        && site_bearer(&key.login_token).is_some()).then_some(key.login_token)
+}
+
+fn clear_keys(account: &str) {
+    let _ = keyring(account).and_then(|entry| entry.delete_credential());
+    let _ = login_keyring(account).and_then(|entry| entry.delete_credential());
+}
+
 impl App {
+    /// Opening a pairing link is explicitly initiated on this computer.
+    pub(crate) fn open_site_pairing(&mut self, path: &str) -> bool {
+        let Some(account) = self.social_account() else { return false };
+        if self.social.account != account {
+            self.social = Social { account, ..Default::default() };
+        }
+        if webbrowser::open(&format!("{}{path}", site_origin())).is_err() {
+            self.social.message = "Не удалось открыть сайт в браузере.".into();
+            return false;
+        }
+        self.social.link_until = Some(Instant::now() + LINK_WINDOW);
+        true
+    }
+
+    pub(crate) fn pairing_armed(&self) -> bool {
+        self.social_account().is_some_and(|account| account == self.social.account)
+            && self.social.link_until.is_some_and(|until| until > Instant::now())
+    }
+
+    pub(crate) fn cancel_site_pairing(&mut self) {
+        self.social.link_until = None;
+    }
+
     pub(crate) fn begin_site_link(&mut self) -> Option<(String, Option<String>)> {
         let account = self.social_account()?;
-        if self.social.busy {
+        if !self.pairing_armed() || self.social.busy {
             return None;
         }
         let previous = self.social.token.clone()
             .or_else(|| keyring(&account).and_then(|entry| entry.get_password()).ok());
+        self.social.link_until = None;
         self.social.busy = true;
         self.social.linking = true;
         Some((account, previous))
     }
 
-    pub(crate) fn end_site_link(&mut self, account: String, reply: Option<Reply>) {
+    pub(crate) fn end_site_link(&mut self, account: String, handle: &str, reply: Option<Reply>) -> Result<(), &'static str> {
         if self.social_account().as_deref() != Some(account.as_str()) {
-            return;
+            if let Some(token) = reply.and_then(|reply| reply.token) {
+                self.discard_site_key(token);
+            }
+            return Err("Аккаунт в приложении изменился. Начните привязку заново.");
         }
         self.social.busy = false;
         self.social.linking = false;
-        let Some(reply) = reply else { return };
-        let Some(token) = reply.token else { return };
-        let saved = keyring(&account).and_then(|entry| entry.set_password(&token));
+        if self.social.leaving {
+            if let Some(token) = reply.and_then(|reply| reply.token) {
+                self.discard_site_key(token);
+            }
+            return Err("Привязка отменена.");
+        }
+        let Some(reply) = reply else { return Err("Сайт не выдал ключи приложения.") };
+        if !reply.belongs_to(handle) {
+            if let Some(token) = reply.token {
+                self.discard_site_key(token);
+            }
+            return Err("Профиль изменился во время привязки. Начните заново.");
+        }
+        let Some(token) = reply.token else { return Err("Сайт не выдал ключ приложения.") };
+        let Some(login_token) = reply.login_token else {
+            self.discard_site_key(token);
+            return Err("Сайт не выдал ключ входа.");
+        };
+        let previous = self.bound_site_token().filter(|old| old != &token);
+        // Persist an opt-out before installing the new app key. A crash or
+        // failed preference write must not carry old consent to a new profile.
+        self.prefs.social.insert(account.clone(), Consent { answered: true, ..Default::default() });
+        self.prefs.site_people.remove(&account);
+        if self.try_save_prefs().is_err() {
+            clear_keys(&account);
+            self.discard_site_key(token);
+            self.social = Social { account, token_read: true, ..Default::default() };
+            return Err("Не удалось сохранить настройки приватности. Привязка отменена.");
+        }
+        // Write the login key with the fingerprint of its matching app key. An
+        // interruption between writes cannot cross-bind keys from two profiles.
+        let browser_key = BrowserKey { app_fingerprint: app_fingerprint(&token), login_token: login_token.clone() };
+        let saved = serde_json::to_string(&browser_key).ok().is_some_and(|encoded| {
+            login_keyring(&account).and_then(|entry| entry.set_password(&encoded)).is_ok()
+                && keyring(&account).and_then(|entry| entry.set_password(&token)).is_ok()
+        });
+        if !saved {
+            clear_keys(&account);
+            self.discard_site_key(token);
+            self.social = Social { account, token_read: true, ..Default::default() };
+            return Err("Не удалось сохранить ключи в системном хранилище. Проверьте его и повторите привязку.");
+        }
         self.prefs.social.insert(account.clone(), Consent {
             answered: true,
             account: true,
             ..Default::default()
         });
-        self.prefs.site_people.remove(&account);
+        if let Some(person) = reply.profile {
+            self.prefs.site_people.insert(account.clone(), person);
+        }
+        if self.try_save_prefs().is_err() {
+            clear_keys(&account);
+            self.discard_site_key(token);
+            self.prefs.site_people.remove(&account);
+            self.prefs.social.insert(account.clone(), Consent { answered: true, ..Default::default() });
+            self.social = Social { account, token_read: true, ..Default::default() };
+            return Err("Не удалось сохранить привязку. Проверьте настройки приложения и повторите попытку.");
+        }
         self.social = Social {
             account,
             token: Some(token),
+            login_token: Some(login_token),
             token_read: true,
             refreshed: Some(Instant::now()),
             ..Default::default()
         };
-        if saved.is_err() {
-            self.social.message = "Не удалось сохранить привязку после перезапуска.".into();
-        }
-        self.meet(reply.profile);
         self.social_requests(&reply.collected);
-        self.save_prefs();
+        if let Some(previous) = previous {
+            // The new web session must not delete another profile's device.
+            // Explicit replacement lets the prior device key revoke itself.
+            self.discard_site_key(previous);
+        }
+        Ok(())
+    }
+
+    fn discard_site_key(&self, token: String) {
+        let job = Job {
+            origin: site_origin(),
+            token,
+            changes: Map::new(),
+            activity: None,
+            refresh: false,
+            disconnect: true,
+        };
+        self.task(async move { let _ = deliver(job).await; Ok(()) }, |_, _| {});
     }
 
     pub(crate) fn disconnect_site(&mut self) {
@@ -381,6 +490,7 @@ impl App {
         self.social.asked.clear();
         self.social.draft = None;
         self.social.retry = None;
+        self.social.link_until = None;
         self.social.leaving = true;
         self.social.message = "Отвязываем приложение…".into();
         self.save_prefs();
@@ -406,6 +516,9 @@ impl App {
     /// The profile on the site, if the person joined it with this app.
     pub(crate) fn site_person(&self) -> Option<&Person> {
         let account = self.social_account()?;
+        if self.social.account == account && self.social.token_read && self.social.token.is_none() {
+            return None;
+        }
         self.prefs.social.get(&account).filter(|consent| consent.account)?;
         self.prefs.site_people.get(&account).filter(|person| !person.handle.is_empty())
     }
@@ -413,8 +526,38 @@ impl App {
     /// The key of this computer at the site, for passes to rooms.
     pub(crate) fn site_token(&self) -> Option<String> {
         self.site_person()?;
-        let token = self.social.token.clone();
-        token.or_else(|| keyring(&self.social_account()?).and_then(|entry| entry.get_password()).ok())
+        self.bound_site_token()
+    }
+
+    pub(crate) fn bound_site_token(&self) -> Option<String> {
+        let account = self.social_account()?;
+        if self.social.account == account && self.social.token_read {
+            return self.social.token.clone();
+        }
+        keyring(&account).and_then(|entry| entry.get_password()).ok()
+            .filter(|token| site_bearer(token).is_some())
+    }
+
+    pub(crate) fn site_login_token(&self) -> Option<String> {
+        if !self.social_consent().is_some_and(|consent| consent.connected()) || self.social.leaving {
+            return None;
+        }
+        let app_token = self.bound_site_token()?;
+        let account = self.social_account()?;
+        if self.social.account == account && self.social.token_read {
+            return self.social.login_token.clone();
+        }
+        load_login_key(&account, &app_token)
+    }
+
+    /// A failed browser sign-in need not interrupt valid access to activity/profile endpoints.
+    pub(crate) fn clear_site_login_token(&mut self, account: &str, rejected: &str) {
+        if self.social_account().as_deref() == Some(account)
+            && self.site_login_token().as_deref() == Some(rejected)
+        {
+            self.social.login_token = None;
+            let _ = login_keyring(account).and_then(|entry| entry.delete_credential());
+        }
     }
 
     /// The person allowed or stopped something. The site hears about it at once.
@@ -464,6 +607,24 @@ impl App {
             }
         }
         let consent = self.social_consent().unwrap_or_default();
+        if !self.social.token_read {
+            self.social.token_read = true;
+            self.social.token = keyring(&account).and_then(|entry| entry.get_password()).ok()
+                .filter(|token| site_bearer(token).is_some());
+            self.social.login_token = self.social.token.as_deref().and_then(|app_token| load_login_key(&account, app_token));
+        }
+        let Some(token) = self.social.token.clone() else {
+            // Opt-in settings are not permission to authenticate as this device. Pairing is
+            // required and no activity is buffered or sent before the site issues a key.
+            if self.social.leaving {
+                clear_keys(&account);
+                self.social.leaving = false;
+                self.social.message.clear();
+            } else if consent.connected() && !self.social.linking && self.social.message.is_empty() {
+                self.social.message = "Чтобы включить связь с сайтом, привяжите приложение по одноразовому коду.".into();
+            }
+            return;
+        };
         let playing = self.playing() && !self.preview_active();
         let track = if playing { self.current().and_then(Track::new) } else { None };
 
@@ -496,18 +657,11 @@ impl App {
         if !due && !refresh && self.social.changes.is_empty() && !self.social.leaving {
             return;
         }
-        if !self.social.token_read {
-            self.social.token_read = true;
-            self.social.token = keyring(&account).and_then(|entry| entry.get_password()).ok();
-        }
-
         let listened = if disconnect { vec![] } else { self.social.meter.take() };
         let changes = std::mem::take(&mut self.social.changes);
-        let had_token = self.social.token.clone();
         let job = Job {
             origin: site_origin(),
-            token: had_token.clone(),
-            yandex: self.api.auth(),
+            token: token.clone(),
             changes: changes.clone(),
             activity: (due && !disconnect).then(|| json!({ "playing": shown, "listened": listened })),
             refresh: refresh && !due,
@@ -516,22 +670,15 @@ impl App {
         let sent_activity = job.activity.is_some();
         self.social.busy = true;
         self.task(async move { Ok(deliver(job).await) }, move |app, result| {
-            let Ok((token, result)) = result else { return };
-            if token != had_token {
-                let saved = keyring(&account).and_then(|entry| match &token {
-                    Some(token) => entry.set_password(token),
-                    None => entry.delete_credential(),
-                });
-                if let Err(error) = saved {
-                    eprintln!("Не удалось сохранить связь с сайтом: {error}");
-                }
-            }
-            // Another account may be open by now.
-            if app.social.account != account {
+            let Ok(result) = result else { return };
+            // Never mutate a newer binding or another account from an earlier request.
+            if app.social_account().as_deref() != Some(account.as_str())
+                || app.social.account != account
+                || app.social.token.as_deref() != Some(token.as_str())
+            {
                 return;
             }
             app.social.busy = false;
-            app.social.token = token;
             if app.social.leaving && !disconnect {
                 return;
             }
@@ -539,7 +686,11 @@ impl App {
             match result {
                 Ok(reply) => {
                     if disconnect {
+                        clear_keys(&account);
                         app.social.leaving = false;
+                        app.social.token = None;
+                        app.social.login_token = None;
+                        app.social.meter = Meter::default();
                     }
                     app.social.refreshed = Some(now);
                     app.meet(reply.profile);
@@ -553,11 +704,11 @@ impl App {
                     app.social_requests(&reply.collected);
                 }
                 Err(Failure::Revoked) => {
-                    let _ = keyring(&account).and_then(|entry| entry.delete_credential());
+                    clear_keys(&account);
                     app.social = Social {
                         account: account.clone(),
                         token_read: true,
-                        message: "Этот компьютер отключён от профиля на сайте. Разреши отправку заново, если нужно.".into(),
+                        message: "Этот компьютер отключён от профиля на сайте. При необходимости привяжите его заново.".into(),
                         ..Default::default()
                     };
                     app.prefs.site_people.remove(&account);
