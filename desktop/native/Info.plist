@@ -6,8 +6,8 @@
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleName</key><string>mashiro</string>
   <key>CFBundleIdentifier</key><string>lol.aevi.mashiro.native</string>
-  <key>CFBundleShortVersionString</key><string>0.3.2</string>
-  <key>CFBundleVersion</key><string>0.3.2</string>
+  <key>CFBundleShortVersionString</key><string>0.4.0</string>
+  <key>CFBundleVersion</key><string>0.4.0</string>
   <key>NSMicrophoneUsageDescription</key><string>mashiro приглушает музыку, когда слышит твой голос.</string>
   <key>NSScreenCaptureUsageDescription</key><string>mashiro отслеживает громкость выбранного приложения для приглушения музыки.</string>
   <key>NSAudioCaptureUsageDescription</key><string>mashiro измеряет уровень звука выбранного приложения.</string>
