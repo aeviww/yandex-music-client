@@ -10,6 +10,7 @@ impl App {
                 "Альбомы"
             },
         );
+        let show_wave = artists && self.page != Page::Search;
         let mut open = None;
         let mut wave = None;
         ScrollArea::horizontal()
@@ -40,7 +41,7 @@ impl App {
                             )
                         };
                         ui.allocate_ui_with_layout(
-                            vec2(142., if artists { 211. } else { 190. }),
+                            vec2(142., if show_wave { 211. } else if artists { 170. } else { 190. }),
                             Layout::top_down(Align::Min),
                             |ui| {
                                 if self
@@ -52,7 +53,7 @@ impl App {
                                 }
                                 label(ui, &name, 13., true, ink());
                                 if let Page::Artist(id) = &page {
-                                    if artist_wave_button(ui, id) {
+                                    if show_wave && artist_wave_button(ui, id) {
                                         wave = Some((format!("artist:{id}"), name));
                                     }
                                 } else {
