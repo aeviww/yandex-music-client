@@ -1,6 +1,7 @@
 use super::*;
 use eframe::{egui_glow, glow};
 use glow::HasContext as _;
+pub(crate) mod signal;
 pub type Palette = [[f32; 3]; 3];
 const BASE: Palette = [[82., 72., 255.], [240., 52., 164.], [255., 133., 52.]];
 pub fn palette(img: &ColorImage) -> Palette {
@@ -20,41 +21,15 @@ pub fn palette(img: &ColorImage) -> Palette {
         [0, 1, 2].map(|k| slice.iter().map(|p| p[k]).sum::<f32>() / slice.len() as f32)
     })
 }
+#[derive(Default)]
 pub struct Wave {
-    /// Seconds since the last three beats: each one is a ripple.
-    rings: [f32; 3],
-    ring: usize,
     colors: Option<Palette>,
-    phase: f32,
-    energy: f32,
-    kick: f32,
-    mids: f32,
-    air: f32,
-    baseline: f32,
-    last: f32,
-    impulse: f32,
-    beat: f64,
-    dropped: f64,
-    previous: f64,
+    motion: signal::Motion,
 }
-impl Default for Wave {
-    fn default() -> Self {
-        Self {
-            rings: [9.; 3],
-            ring: 0,
-            colors: None,
-            phase: 0.,
-            energy: 0.,
-            kick: 0.,
-            mids: 0.,
-            air: 0.,
-            baseline: 0.,
-            last: 0.,
-            impulse: 0.,
-            beat: 0.,
-            dropped: 0.,
-            previous: 0.,
-        }
+
+impl Wave {
+    pub fn shake(&mut self) {
+        self.motion.ripple(0.90);
     }
 }
 
@@ -64,7 +39,9 @@ struct Frame {
     colors: Palette,
     phase: f32,
     sound: [f32; 4],
+    climax: f32,
     rings: [f32; 3],
+    weights: [f32; 3],
     strength: f32,
 }
 
@@ -84,7 +61,9 @@ IN vec2 v_uv;
 uniform vec2 u_size;
 uniform float u_phase;
 uniform vec4 u_sound;
+uniform float u_climax;
 uniform vec3 u_rings;
+uniform vec3 u_weights;
 uniform float u_strength;
 uniform vec3 u_low;
 uniform vec3 u_mid;
@@ -111,38 +90,45 @@ void main() {
     float t = u_phase;
     float energy = u_sound.x;
     float kick = u_sound.y;
+    float mids = u_sound.z;
+    float air = u_sound.w;
+    float swell = smoothstep(0.0, 1.0, u_climax);
 
     float crest = 0.0;
-    float far = length(p * vec2(0.8, 1.0)) + 0.001;
+    float far = length(p * vec2(0.78, 1.0)) + 0.001;
     for (int i = 0; i < 3; i++) {
         float age = i == 0 ? u_rings.x : (i == 1 ? u_rings.y : u_rings.z);
-        float reach = age * 1.9;
-        float d = (far - reach) / (0.20 + age * 0.16);
-        crest += exp(-d * d) * exp(-age * 1.7) * smoothstep(0.0, 0.12, age);
+        float weight = i == 0 ? u_weights.x : (i == 1 ? u_weights.y : u_weights.z);
+        float reach = 0.06 + age * 2.2;
+        float d = (far - reach) / (0.22 + age * 0.24);
+        crest += weight * exp(-d * d - age * 2.7) * smoothstep(0.0, 0.22, age)
+                 * (1.0 - smoothstep(0.65, 0.90, age));
     }
-    p += p / far * crest * -0.17;
-
+    p *= 1.0 - 0.035 * kick;
+    p -= p / far * min(crest, 1.1) * 0.15;
+    // At the high point of a phrase the larger folds open as one smooth swell.
+    p.x *= 1.0 - 0.10 * swell;
     vec2 q = vec2(cloud(p * 0.72 + vec2(t * 0.16, t * 0.05)),
                   cloud(p * 0.72 + vec2(5.2 - t * 0.11, 1.3 + t * 0.09))) - 0.5;
     vec2 r = vec2(cloud(p * 0.74 + q * 1.9 + vec2(1.7 - t * 0.07, 9.2)),
                   cloud(p * 0.74 + q * 1.9 + vec2(8.3, 2.8 + t * 0.12))) - 0.5;
     float ink = cloud(p * vec2(0.55, 0.75) + r * 1.8 + vec2(t * 0.05, 0.0));
 
-    float current = 0.26 * sin(p.x * 0.85 + t * 0.34) + 0.14 * sin(p.x * 1.7 - t * 0.47 + 1.9);
+    float current = (0.26 + 0.11 * swell) * sin(p.x * 0.85 + t * 0.34) + 0.14 * sin(p.x * 1.7 - t * 0.47 + 1.9);
     float side = 1.0 - v_uv.x * v_uv.x;
-    float body = (p.y - current * (0.5 + 0.5 * energy) + r.y * 1.15) / (0.40 + 0.17 * energy + 0.10 * kick);
+    float body = (p.y - current * (0.54 + 0.55 * mids) + r.y * 1.15) / (0.35 + 0.17 * energy + 0.085 * kick + 0.26 * swell);
     float mist = exp(-body * body * 0.55);
     float heart = exp(-body * body * 2.3) * smoothstep(0.26, 0.74, ink);
     float amount = mist * (0.24 + 0.58 * smoothstep(0.24, 0.80, ink)) + heart * (0.62 + 0.40 * energy);
-    amount += crest * mist * 0.55;
-    amount *= 1.0 + 0.30 * kick + 0.18 * u_sound.w * noise(p * 1.6 - t * 0.6);
+    amount += crest * (0.08 + 0.48 * mist) + swell * (0.32 * mist + 0.32 * heart);
+    amount *= 1.0 + 0.20 * kick + 0.12 * air * noise(p * 2.1 - t * 0.6);
 
     // Colours run into each other where the ink folds.
-    float hue = clamp(0.5 + r.x * 2.1 + v_uv.x * 0.22 + 0.16 * sin(t * 0.21), 0.0, 1.0);
+    float hue = clamp(0.5 + r.x * (2.1 + 0.75 * swell) + v_uv.x * 0.22 + 0.16 * sin(t * 0.21), 0.0, 1.0);
     vec3 tint = mix(mix(u_low, u_mid, smoothstep(0.0, 0.55, hue)), u_high, smoothstep(0.42, 1.0, hue));
-    tint = mix(tint, vec3(1.0), clamp(heart * 0.20 + crest * 0.14, 0.0, 0.4));
+    tint = mix(tint, vec3(1.0), clamp(heart * (0.16 + air * 0.12) + crest * 0.12, 0.0, 0.4));
 
-    float fade = smoothstep(0.0, 0.62, side) * smoothstep(1.0, 0.30, abs(v_uv.y));
+    float fade = smoothstep(0.0, 0.62, side) * (1.0 - smoothstep(0.30, 1.0, abs(v_uv.y)));
     // The title sits in the middle and has to stay readable.
     vec2 c = vec2(v_uv.x * wide * 0.62, v_uv.y * 1.7);
     float calm = 1.0 - 0.42 * exp(-dot(c, c) * 1.6);
@@ -158,6 +144,7 @@ void main() {
 struct Program {
     program: glow::Program,
     array: glow::VertexArray,
+    uniforms: [Option<glow::UniformLocation>; 10],
 }
 impl Program {
     fn new(gl: &glow::Context) -> Result<Self, String> {
@@ -218,23 +205,31 @@ impl Program {
             gl.vertex_attrib_pointer_f32(0, 2, glow::FLOAT, false, 8, 0);
             gl.bind_vertex_array(None);
             gl.bind_buffer(glow::ARRAY_BUFFER, None);
-            Ok(Self { program, array })
+            let uniforms = [
+                "u_size", "u_phase", "u_strength", "u_sound", "u_climax", "u_rings", "u_weights",
+                "u_low", "u_mid", "u_high",
+            ].map(|name| gl.get_uniform_location(program, name));
+            Ok(Self { program, array, uniforms })
         }
     }
     fn paint(&self, gl: &glow::Context, size: [f32; 2], frame: Frame) {
         unsafe {
             gl.use_program(Some(self.program));
-            let at = |name| gl.get_uniform_location(self.program, name);
-            gl.uniform_2_f32(at("u_size").as_ref(), size[0], size[1]);
-            gl.uniform_1_f32(at("u_phase").as_ref(), frame.phase);
-            gl.uniform_1_f32(at("u_strength").as_ref(), frame.strength);
+            let [viewport, phase, strength, sound, climax, rings, weights, low, mid, high] =
+                &self.uniforms;
+            gl.uniform_2_f32(viewport.as_ref(), size[0], size[1]);
+            gl.uniform_1_f32(phase.as_ref(), frame.phase);
+            gl.uniform_1_f32(strength.as_ref(), frame.strength);
             let [a, b, c, d] = frame.sound;
-            gl.uniform_4_f32(at("u_sound").as_ref(), a, b, c, d);
+            gl.uniform_4_f32(sound.as_ref(), a, b, c, d);
+            gl.uniform_1_f32(climax.as_ref(), frame.climax);
             let [a, b, c] = frame.rings;
-            gl.uniform_3_f32(at("u_rings").as_ref(), a, b, c);
-            for (name, color) in ["u_low", "u_mid", "u_high"].into_iter().zip(frame.colors) {
+            gl.uniform_3_f32(rings.as_ref(), a, b, c);
+            let [a, b, c] = frame.weights;
+            gl.uniform_3_f32(weights.as_ref(), a, b, c);
+            for (location, color) in [low, mid, high].into_iter().zip(frame.colors) {
                 let [r, g, b] = color.map(|v| v / 255.);
-                gl.uniform_3_f32(at(name).as_ref(), r, g, b);
+                gl.uniform_3_f32(location.as_ref(), r, g, b);
             }
             gl.enable(glow::BLEND);
             gl.blend_equation(glow::FUNC_ADD);
@@ -289,7 +284,8 @@ impl App {
             return;
         }
         let now = ui.input(|i| i.time);
-        let running = self.playing() && self.prefs.motion;
+        let motion = self.prefs.motion;
+        let audible = motion && self.playing() && !self.player.muted && self.prefs.volume > 0.;
         let target = self
             .current()
             .and_then(|t| t.cover_url.as_deref())
@@ -305,51 +301,21 @@ impl App {
                     [r, g, b * 0.52],
                 ]
             });
-        let [low, mids, air, level] = [0, 1, 2, 3].map(|k| {
-            if running {
-                f32::from_bits(self.meter.bands[k].load(std::sync::atomic::Ordering::Relaxed))
-            } else {
-                0.
-            }
-        });
         let w = &mut self.wave_fx;
-        let dt = ((now - w.previous) as f32).min(0.08);
-        w.previous = now;
-        let blend = |speed: f32| 1. - (-dt * speed).exp();
-        w.mids += (mids - w.mids) * blend(6.);
-        w.air += (air - w.air) * blend(9.);
-        w.baseline += (low - w.baseline) * blend(1.7);
-        if low > 0.1
-            && low > w.baseline * 1.16 + 0.02
-            && low - w.last > 0.015
-            && now - w.beat > 0.24
-        {
-            w.impulse = w
-                .impulse
-                .max(((low - w.baseline) * 3.4 + level * 0.3).min(1.));
-            // Ripples closer than this would merge into a flicker.
-            if now - w.dropped > 0.42 {
-                w.rings[w.ring] = 0.;
-                w.ring = (w.ring + 1) % 3;
-                w.dropped = now;
-            }
-            w.beat = now
-        }
-        w.last = low;
-        w.rings = w.rings.map(|age| (age + dt).min(9.));
-        w.impulse *= (-dt * 6.).exp();
-        w.kick += (w.impulse - w.kick) * blend(22.);
-        w.energy += (low * 0.65 + level * 0.35 - w.energy) * blend(5.);
-        if self.prefs.motion {
-            w.phase += dt * (0.29 + w.energy * 0.86 + w.kick * 1.6 + w.mids * 0.5)
+        let dt = w.motion.dt(now);
+        if motion {
+            w.motion.update(dt, self.meter.wave.sample(), audible, self.player.serial);
+        } else {
+            w.motion.reset();
         }
         let mut colors = w.colors.unwrap_or(target);
         let mut settling = false;
+        let color_step = 1. - (-dt / 0.40).exp();
         for i in 0..3 {
             for k in 0..3 {
                 let delta = target[i][k] - colors[i][k];
-                if self.prefs.motion && delta.abs() > 0.4 {
-                    colors[i][k] += delta * blend(2.4);
+                if motion && delta.abs() > 0.4 {
+                    colors[i][k] += delta * color_step;
                     settling = true
                 } else {
                     colors[i][k] = target[i][k]
@@ -357,22 +323,26 @@ impl App {
             }
         }
         w.colors = Some(colors);
-        let active = running || settling || w.energy > 0.003 || w.kick > 0.003 || w.rings.iter().any(|age| *age < 3.);
+        let moving = w.motion.moving();
         let frame = Frame {
             colors: vivid(colors),
-            phase: w.phase,
-            sound: [w.energy, w.kick, w.mids, w.air].map(|v| v.clamp(0., 1.)),
-            rings: w.rings,
+            phase: w.motion.phase,
+            sound: w.motion.sound,
+            climax: w.motion.climax,
+            rings: w.motion.rings,
+            weights: w.motion.weights,
             strength: 1.,
         };
         ui.painter().add(paint(r, frame));
-        if active {
-            // Behind another window half of the frames is enough.
-            let frame = if ui.input(|i| i.focused) { 16 } else { 33 };
+        if motion && (audible || settling || moving) {
+            // Poll for a new onset on quiet sections too, but avoid running at
+            // 60 FPS when nothing is moving or the window is unfocused.
+            let frame = match (ui.input(|i| i.focused), moving || settling) {
+                (true, true) => 16,
+                (false, false) => 50,
+                _ => 33,
+            };
             ui.ctx().request_repaint_after(Duration::from_millis(frame));
-        } else if self.prefs.motion && ui.input(|i| i.focused) {
-            // The wave keeps breathing while the music is paused.
-            ui.ctx().request_repaint_after(Duration::from_millis(33));
         }
     }
 }

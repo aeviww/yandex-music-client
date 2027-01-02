@@ -10,6 +10,7 @@ pub struct Meter {
     pub bands: [AtomicU32; 4],
     pub quiet_ms: AtomicU32,
     pub spectrum: [AtomicU32; 32],
+    pub(crate) wave: crate::wave::signal::Meter,
     pub eq: std::sync::Mutex<[i8; 10]>,
 }
 // Hann-windowed FFT on actual post-EQ audio, one mono frame per sample time.
@@ -22,6 +23,7 @@ struct Spectrum {
     twiddle: [(f32, f32); FFT / 2],
     len: usize,
     channel_sum: f32,
+    wave: crate::wave::signal::Detector,
 }
 impl Spectrum {
     fn new() -> Self {
@@ -38,6 +40,7 @@ impl Spectrum {
             }),
             len: 0,
             channel_sum: 0.,
+            wave: Default::default(),
         }
     }
     fn push(&mut self, sample: f32, channel: usize, channels: usize, rate: u32, meter: &Meter) {
@@ -81,6 +84,7 @@ impl Spectrum {
                 .clamp(1., (FFT / 2 - 1) as f32)
         };
         let magnitude = |i: usize| (self.re[i].hypot(self.im[i]) * 4. / FFT as f32).max(1e-8);
+        let mut amplitudes = [0.; 32];
         for (i, target) in meter.spectrum.iter().enumerate() {
             let lo = bin(i as f32 / 32.);
             let hi = bin((i + 1) as f32 / 32.);
@@ -96,9 +100,11 @@ impl Spectrum {
                     mid.fract(),
                 );
             }
+            amplitudes[i] = amplitude;
             let db = 20. * amplitude.max(1e-8).log10();
             target.store(((db + 66.) / 56.).clamp(0., 1.).to_bits(), Relaxed);
         }
+        self.wave.update(amplitudes, (FFT / 2) as f32 / rate as f32, &meter.wave);
         self.samples.copy_within(FFT / 2..FFT, 0);
         self.len = FFT / 2;
     }
@@ -289,6 +295,8 @@ impl<S: Source<Item = i16>> Source for Audio<S> {
         self.seek_frames = self.seek_length;
         self.spectrum.len = 0;
         self.spectrum.channel_sum = 0.;
+        self.spectrum.wave = Default::default();
+        self.meter.wave.reset_levels();
         self.n = 0;
         self.quiet_samples = 0;
         self.meter.quiet_ms.store(0, Relaxed);
