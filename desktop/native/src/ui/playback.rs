@@ -1,40 +1,34 @@
 use super::*;
 impl App {
     pub(super) fn station_name(&self) -> &str {
-        self.view
-            .stations
-            .iter()
+        self.wave_station_choices()
             .find(|(id, _)| *id == self.view.station)
-            .map_or("Моя волна", |(_, name)| name.as_str())
+            .map_or("Моя волна", |(_, name)| name)
     }
     pub(super) fn wave_page(&mut self, ui: &mut Ui) {
         self.wave(ui);
         ui.add_space(9.);
         let mut selected = None;
-        if !self.loading {
-            ui.horizontal(|ui| {
-                self.catalog_pin_button(ui);
-                if self.view.station != "user:onyourwave"
-                    && pill(ui, &format!("{X}  Убрать тему"), false)
-                {
-                    selected = Some("user:onyourwave".to_owned());
-                }
-            });
-        }
+        let mut visible = Vec::new();
         ScrollArea::horizontal()
             .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
             .id_salt("radio")
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    for (id, name) in &self.view.stations {
-                        let active = *id == self.view.station;
+                    for (id, name) in self.wave_station_choices() {
+                        let active = id == self.view.station;
                         let width = ui
                             .painter()
-                            .layout_no_wrap(name.clone(), font(13., active), ink())
+                            .layout_no_wrap(name.to_owned(), font(13., active), ink())
                             .size()
                             .x
                             + 28.;
                         let (r, res) = ui.allocate_exact_size(vec2(width, 32.), Sense::click());
+                        if ui.is_rect_visible(r) {
+                            if let Some(reference) = self.view.wheel.items.iter().find(|item| item.station.as_deref() == Some(id)).and_then(|item| item.feedback.clone()) {
+                                visible.push(reference);
+                            }
+                        }
                         ui.painter().rect_filled(
                             r,
                             16.,
@@ -54,15 +48,25 @@ impl App {
                             if active { background() } else { ink_dim() },
                         );
                         if res.on_hover_cursor(CursorIcon::PointingHand).clicked() {
-                            selected = Some(id.clone())
+                            selected = Some(id.to_owned())
                         }
                     }
                 });
             });
+        for reference in visible {
+            self.view.wheel.feedback(Some(&reference), false);
+        }
+        if let Some(notice) = self.view.wheel.notice {
+            label(ui, notice, 12., false, ink_dim());
+        }
         if let Some(id) = selected {
-            self.view.station = id;
-            self.load(Page::Wave, "Моя волна");
-            self.auto_wave = true;
+            let reference = self.view.wheel.items.iter().find(|item| item.station.as_ref() == Some(&id)).and_then(|item| item.feedback.clone());
+            self.view.wheel.feedback(reference.as_ref(), true);
+            let name = self
+                .wave_station_choices()
+                .find(|(station, _)| *station == id)
+                .map_or_else(|| "Моя волна".to_owned(), |(_, name)| name.to_owned());
+            self.open_station(id, &name);
             return;
         }
         ui.add_space(16.);

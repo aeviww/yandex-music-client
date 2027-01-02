@@ -391,6 +391,16 @@ impl App {
                         ui.close_menu();
                     }
                 }
+                if let Some(station) = t.album_id.as_deref().and_then(super::catalog_actions::album_wave_station) {
+                    if menu_item(ui, WAVE_SINE, "Волна по альбому") {
+                        menu_action = Some((
+                            Page::Wave,
+                            station,
+                            t.album_title.clone().unwrap_or_else(|| "Альбом".into()),
+                        ));
+                        ui.close_menu();
+                    }
+                }
                 if menu_item(ui, SPARKLE, "Похожие треки") {
                     menu_action = Some((
                         Page::Similar(t.id.clone()),

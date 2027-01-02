@@ -129,6 +129,14 @@ pub(super) struct PlaybackSession {
     pub station: String,
     pub wave: Option<String>,
     pub batches: HashMap<String, String>,
+    #[serde(default)]
+    pub wave_seeds: Vec<String>,
+    #[serde(default)]
+    pub wave_seen: Vec<String>,
+    #[serde(default)]
+    pub wave_played: HashSet<String>,
+    #[serde(default)]
+    pub wave_sessions: HashMap<String, String>,
 }
 
 impl Default for Prefs {

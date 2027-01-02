@@ -13,6 +13,8 @@ mod pins;
 mod playback;
 mod queues;
 mod radio;
+mod wheel;
+pub(crate) use wheel::{wave_seeds, WheelItemRef, WheelLoad, WheelSource};
 mod raw;
 mod util;
 mod upload;
@@ -165,35 +167,11 @@ impl Yandex {
         if status.as_u16() == 401 {
             return Err("Невалидный токен Яндекс Музыки".to_string());
         }
-        let val: serde_json::Value = resp.json().await.map_err(|e| e.to_string())?;
         if !status.is_success() {
             return Err(format!("Ошибка API Яндекса: {status}"));
         }
+        let val: serde_json::Value = resp.json().await.map_err(|e| e.to_string())?;
         Ok(val)
-    }
-
-    async fn post_json(&self, path: &str) -> Result<serde_json::Value, String> {
-        let resp = self
-            .http
-            .post(format!("{BASE}{path}"))
-            .header("Authorization", self.auth())
-            .header("Content-Type", "application/json")
-            .body("{}")
-            .send_checked("Данные Яндекс Музыки")
-            .await
-            .map_err(|e| e.to_string())?;
-        let status = resp.status();
-        if status.as_u16() == 401 {
-            return Err("Невалидный токен Яндекс Музыки".to_string());
-        }
-        let val: serde_json::Value = resp.json().await.map_err(|e| e.to_string())?;
-        if !status.is_success() {
-            return Err(format!("Ошибка API Яндекса: {status}"));
-        }
-        match val.get("result") {
-            Some(inner) if !inner.is_null() => Ok(inner.clone()),
-            _ => Ok(val),
-        }
     }
 
     async fn get_json(&self, path: &str) -> Result<serde_json::Value, String> {

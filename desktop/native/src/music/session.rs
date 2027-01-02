@@ -30,6 +30,17 @@ impl App {
             station: self.player.station.clone(),
             wave: self.player.wave.clone(),
             batches,
+            wave_seeds: self.player.wave.as_ref().map(|_| self.player.wave_seeds.clone()).unwrap_or_default(),
+            wave_seen: self.player.wave.as_ref().map(|_| self.player.wave_seen.clone()).unwrap_or_default(),
+            wave_played: self.player.wave.as_ref().map(|_| self.player.wave_played.clone()).unwrap_or_default(),
+            wave_sessions: if self.player.wave.is_some() {
+                self.player.wave_sessions.iter()
+                    .filter(|(id, _)| self.player.queue[start..end].iter().any(|t| &t.id == *id))
+                    .map(|(id, session)| (id.clone(), session.clone()))
+                    .collect()
+            } else {
+                HashMap::new()
+            },
         };
         if self.prefs.sessions.get(&self.uid) == Some(&snapshot) { return false; }
         self.prefs.sessions.insert(self.uid, snapshot);
@@ -56,6 +67,20 @@ impl App {
         self.player.station = snapshot.station;
         self.player.wave = snapshot.wave;
         self.player.wave_batches = snapshot.batches;
+        self.player.wave_sessions = snapshot.wave_sessions;
+        self.player.wave_seeds = snapshot.wave_seeds;
+        self.player.wave_seen = snapshot.wave_seen;
+        self.player.wave_played = snapshot.wave_played;
+        if self.player.wave.is_some() {
+            let session = self.player.wave.as_ref().unwrap();
+            for track in &self.player.queue {
+                if self.player.wave_batches.contains_key(&track.id) {
+                    self.player.wave_sessions.entry(track.id.clone()).or_insert_with(|| session.clone());
+                }
+            }
+            self.player.wave_played.extend(self.player.queue[..snapshot.index].iter()
+                .map(|track| rating_key(&track.id).to_owned()));
+        }
         self.play_at(snapshot.index, snapshot.progress.max(0), !self.prefs.resume_autoplay);
     }
 
@@ -66,6 +91,7 @@ impl App {
         let Some(total) = self.current().and_then(|t| t.duration_ms) else { return; };
         if should_trim_tail(total, self.pos(), self.meter.quiet_ms.load(std::sync::atomic::Ordering::Relaxed)) {
             self.meter.quiet_ms.store(0, std::sync::atomic::Ordering::Relaxed);
+            self.wave_end_feedback(true);
             self.player.sink = None;
             self.next(true);
         }

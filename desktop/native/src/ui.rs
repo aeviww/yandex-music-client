@@ -123,6 +123,9 @@ impl App {
                 .stream_status
                 .take()
                 .and_then(|state| state.take_error());
+            if stream_error.is_none() {
+                self.wave_end_feedback(true);
+            }
             self.player.sink = None;
             self.player.position_bias = 0;
             if let Some(error) = stream_error {

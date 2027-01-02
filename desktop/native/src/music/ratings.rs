@@ -40,13 +40,7 @@ impl App {
             };
         let serial = self.player.serial;
         let wave = if advance {
-            self.player.wave.clone().map(|session| {
-                (
-                    self.player.station.clone(),
-                    session,
-                    self.player.wave_batches.get(&id).cloned(),
-                )
-            })
+            self.wave_origin(&id).map(|(session, batch)| (self.player.station.clone(), session, batch))
         } else {
             None
         };

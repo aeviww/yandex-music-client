@@ -29,6 +29,7 @@ impl App {
                     .is_ok()
             {
                 self.player.position_bias = 0;
+                self.player.wave_start_pos = None;
             } else {
                 self.play_at(self.player.index, ms.max(0), paused);
             }
@@ -54,7 +55,8 @@ impl App {
         if let Some(s) = &self.player.sink {
             if !s.empty() {
                 if s.is_paused() {
-                    s.play()
+                    s.play();
+                    self.wave_start_feedback();
                 } else {
                     s.pause()
                 }
@@ -136,7 +138,15 @@ impl App {
     }
     pub(crate) fn play_at(&mut self, mut i: usize, mut resume: i64, paused: bool) {
         if self.prefs.auto_skip_disliked && !self.together.guest() && !self.preview_active() {
-            let next = next_allowed_track(&self.player.queue, &self.disliked, i);
+            let next = if self.player.wave.is_some() && self.player.queue.get(i).is_some_and(|t| self.is_disliked(&t.id)) {
+                let Some(next) = self.wave_next_index(i + 1) else {
+                    self.request_wave_batch(true);
+                    return;
+                };
+                next
+            } else {
+                next_allowed_track(&self.player.queue, &self.disliked, i)
+            };
             if next != i {
                 i = next;
                 resume = 0;
@@ -146,6 +156,10 @@ impl App {
             return;
         };
         let id = track.id.clone();
+        let same_wave_track = resume > 0 && self.player.wave_started == Some(self.player.serial)
+            && self.player.wave_ended != Some(self.player.serial)
+            && self.current().is_some_and(|track| track.id == id);
+        self.wave_mark_attempt(&id);
         let request = self.track_request(&id);
         let cached = self
             .player
@@ -173,7 +187,10 @@ impl App {
         self.player.position_bias = resume.max(0);
         self.player.stream_status = None;
         self.player.shuffle_next = None;
-        self.player.fetching = false;
+        if self.player.wave_job_session.is_none() || self.player.wave_job_session != self.player.wave {
+            self.player.wave_job_session = None;
+            self.player.fetching = false;
+        }
         self.player.wave_advance = false;
         self.player.stream_label.clear();
         for b in &self.meter.spectrum {
@@ -182,6 +199,10 @@ impl App {
         self.player.index = i;
         self.player.sink = None;
         self.player.serial += 1;
+        if same_wave_track {
+            self.player.wave_started = Some(self.player.serial);
+            self.player.wave_start_pos = None;
+        }
         self.player.loading = true;
         let serial = self.player.serial;
         let api = self.api.clone();
@@ -258,6 +279,7 @@ impl App {
                     let source = if resume > 0 { source.fade_in() } else { source };
                     a.player.sink.as_ref().unwrap().append(source);
                     if !a.preview_active() { a.begin_stats(); }
+                    if !paused { a.wave_start_feedback(); }
                     Ok(())
                 });
                 if let Err(e) = result {

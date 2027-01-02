@@ -22,6 +22,9 @@ impl App {
         self.view.creating = false;
         self.view.rating_pending.clear();
         self.view.favourites = Default::default();
+        self.view.wheel = Default::default();
+        self.view.wave_recent.clear();
+        self.player.wave_feedback = None;
         self.disliked.clear();
         self.auth_rev += 1;
         self.social.offer_link = false;

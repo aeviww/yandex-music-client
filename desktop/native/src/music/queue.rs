@@ -119,14 +119,37 @@ impl App {
             Page::Playlist(owner, kind) => self.order_playlist_tracks((owner, kind), tracks, i),
             _ => (tracks, i),
         };
+        if matches!(self.page, Page::Wave | Page::Queue) && self.content.session.is_some()
+            && self.player.wave == self.content.session
+        {
+            // The Wave and Queue pages mirror the live queue; don't restart the rotor.
+            self.play(index);
+            return;
+        }
+        let same_station = self.page == Page::Wave && self.player.wave.is_some()
+            && self.player.station == self.view.station;
+        self.wave_end_feedback(false);
+        if !same_station {
+            self.player.wave_seen.clear();
+            self.player.wave_played.clear();
+        }
         self.player.queue = queue;
+        self.player.wave = self.content.session.clone();
+        self.player.wave_seeds = self.content.wave_seeds.clone();
+        self.player.wave_batches = self.content.wave_batches.clone();
+        self.player.wave_sessions.clear();
         if self.page == Page::Wave {
             self.player.station = self.view.station.clone();
+            self.player.shuffle = false;
+            if let Some(session) = self.player.wave.clone() {
+                for track in &self.player.queue {
+                    self.player.wave_seen.push(track.id.clone());
+                    self.player.wave_sessions.insert(track.id.clone(), session.clone());
+                }
+            }
         }
-        self.player.wave = self.content.session.clone();
-        self.player.wave_batches = self.content.wave_batches.clone();
         self.player.fetching = false;
-        self.play(index)
+        self.play(index);
     }
     /// Takes one track out of the queue; the one playing now stays.
     pub(crate) fn remove_from_queue(&mut self, index: usize) {
@@ -138,7 +161,16 @@ impl App {
             self.player.index -= 1;
         }
         self.player.shuffle_next = None;
+        self.sync_wave_view();
     }
+    pub(super) fn wave_next_index(&self, from: usize) -> Option<usize> {
+        self.player.queue.iter().enumerate().skip(from).find_map(|(index, track)| {
+            let id = rating_key(&track.id);
+            (!self.player.wave_played.contains(id) &&
+                (!self.prefs.auto_skip_disliked || !self.is_disliked(id))).then_some(index)
+        })
+    }
+
     pub(super) fn next_index(&mut self, auto: bool) -> Option<usize> {
         let count = self.player.queue.len();
         if count == 0 {
@@ -147,6 +179,8 @@ impl App {
         let current = self.player.index;
         if auto && self.player.repeat == 2 {
             Some(current)
+        } else if self.player.wave.is_some() && !self.together.guest() {
+            self.wave_next_index(current + 1)
         } else if self.player.shuffle && count > 1 {
             use rand::Rng;
             let index = self
@@ -209,6 +243,7 @@ impl App {
 
     pub fn next(&mut self, auto: bool) {
         if self.preview_active() { self.preview_next(); return; }
+        self.wave_end_feedback(auto);
         if let Some(index) = self.next_index(auto) {
             self.play(index);
         } else {
@@ -220,124 +255,6 @@ impl App {
                 sink.pause();
             }
         }
-    }
-
-    fn request_wave_batch(&mut self, advance: bool) {
-        let Some(session) = self.player.wave.clone() else {
-            return;
-        };
-        let index = self.player.queue.len();
-        if index == 0 {
-            return;
-        }
-        self.player.wave_advance |= advance;
-        if self.player.fetching {
-            return;
-        }
-        self.player.fetching = true;
-        let station = self.player.station.clone();
-        let api = self.api.clone();
-        let ids = self
-            .player
-            .queue
-            .iter()
-            .rev()
-            .take(5)
-            .map(|track| track.id.clone())
-            .collect::<Vec<_>>();
-        let serial = self.player.serial;
-        self.task(
-            async move {
-                api.wave_session(&station, Some(&session), &ids, None, None)
-                    .await
-            },
-            move |app, result| {
-                if serial != app.player.serial {
-                    return;
-                }
-                app.player.fetching = false;
-                let advance = std::mem::take(&mut app.player.wave_advance);
-                match result {
-                    Ok(wave) if !wave.tracks.is_empty() => {
-                        let next = if advance && app.player.index + 1 < app.player.queue.len() {
-                            app.player.index + 1
-                        } else {
-                            app.player.queue.len()
-                        };
-                        if let Some(batch) = wave.batch_id {
-                            for track in &wave.tracks {
-                                app.player.wave_batches.insert(track.id.clone(), batch.clone());
-                            }
-                        }
-                        app.player.queue.extend(wave.tracks);
-                        if matches!(app.page, Page::Wave | Page::Queue) {
-                            app.content.tracks = app.player.queue.clone();
-                            app.content.wave_batches = app.player.wave_batches.clone();
-                        }
-                        if advance {
-                            app.play(next);
-                        }
-                    }
-                    Ok(_) if advance => app.error = "Волна закончилась".into(),
-                    Err(error) if advance => app.error = error,
-                    _ => {}
-                }
-            },
-        );
-    }
-
-    fn continue_with_wave(&mut self) {
-        if self.player.fetching { return; }
-        let Some(seed) = self.player.queue.last().map(|t| t.id.clone()) else { return; };
-        let key = rating_key(&seed);
-        let station = if !key.is_empty() && key.bytes().all(|b| b.is_ascii_digit()) {
-            format!("track:{key}")
-        } else {
-            // Never disclose a local file path as a remote station seed.
-            "user:onyourwave".into()
-        };
-        let serial = self.player.serial;
-        let auth = self.auth_rev;
-        let api = self.api.clone();
-        let existing: HashSet<_> = self.player.queue.iter().map(|track| rating_key(&track.id).to_owned()).collect();
-        self.player.fetching = true;
-        self.task(async move {
-            let wave = api.wave_session(&station, None, &[], None, None).await?;
-            if !wave.tracks.is_empty() {
-                let _ = api.feedback(&station, wave.radio_session_id.as_deref(), "radioStarted", None, wave.batch_id.as_deref(), None, None).await;
-            }
-            Ok((station, wave))
-        }, move |a, result| {
-            if a.auth_rev != auth || a.player.serial != serial { return; }
-            a.player.fetching = false;
-            match result {
-                Ok((station, wave)) => {
-                    let mut seen = HashSet::new();
-                    let all: Vec<_> = wave.tracks.into_iter().filter(|t| rating_key(&t.id) != rating_key(&seed) && seen.insert(rating_key(&t.id).to_owned())).collect();
-                    let fresh: Vec<_> = all.iter().filter(|t| !existing.contains(rating_key(&t.id))).cloned().collect();
-                    let tracks = if fresh.is_empty() { all } else { fresh };
-                    if tracks.is_empty() {
-                        a.error = "Волна не вернула новых треков".into();
-                        return;
-                    }
-                    a.player.station = station;
-                    a.player.wave = wave.radio_session_id;
-                    a.player.wave_batches.clear();
-                    if let Some(batch) = wave.batch_id {
-                        for t in &tracks { a.player.wave_batches.insert(t.id.clone(), batch.clone()); }
-                    }
-                    let next = a.player.queue.len();
-                    a.player.queue.extend(tracks);
-                    if matches!(a.page, Page::Wave | Page::Queue) {
-                        a.content.tracks = a.player.queue.clone();
-                        a.content.session = a.player.wave.clone();
-                        a.content.wave_batches = a.player.wave_batches.clone();
-                    }
-                    a.play(next);
-                }
-                Err(error) => a.error = error,
-            }
-        });
     }
 
 }

@@ -90,7 +90,7 @@ fn fixture(req: &reqwest::Request) -> reqwest::Response {
             | "/rotor/session/mock/feedback"
             | "/rotor/station/artist:5/feedback",
         ) => json!(true),
-        ("POST", "/wheel/new") => json!({"items":[]}),
+        ("POST", "/wheel/new") => json!({"items":[{"type":"WAVE","data":{"wave":{"name":"Fixture","seeds":["artist:5"]}}}]}),
         _ => panic!("Unexpected route {path}"),
     };
     hyper::Response::builder()
@@ -200,7 +200,8 @@ async fn ratings_pins_queue_and_radio() {
                 .unwrap();
             api.update_device_queue("device", &id, 0).await.unwrap();
             api.read_device_queue("device", &id).await.unwrap();
-            api.wheel().await.unwrap();
+            let mixes = api.wheel().await.unwrap();
+            assert_eq!(mixes[0].station.as_deref(), Some("artist:5"));
             for session in [None, Some("mock")] {
                 api.wave_session("artist:5", session, &[], None, None)
                     .await
