@@ -46,6 +46,15 @@ fn playlist_station(owner: i64, kind: i64) -> String {
     }
 }
 
+pub(super) fn album_wave_station(id: &str) -> Option<String> {
+    let id = id.trim();
+    if id.is_empty() || !id.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    let id = id.parse::<u64>().ok().filter(|id| *id != 0)?;
+    Some(format!("album:{id}"))
+}
+
 impl App {
     pub(super) fn catalog_action_buttons(&mut self, ui: &mut Ui, page: &Page) {
         let title = self.content.title.clone();
@@ -56,6 +65,12 @@ impl App {
         if let Some((owner, kind)) = playlist {
             if outline_button(ui, &format!("{WAVE_SINE}  Волна"), 85.) {
                 self.open_station(playlist_station(owner, kind), &title);
+            }
+        } else if let Page::Album(id) = page {
+            if let Some(station) = album_wave_station(id) {
+                if outline_button(ui, &format!("{WAVE_SINE}  Моя волна"), 119.) {
+                    self.open_station(station, &title);
+                }
             }
         }
         if matches!(page, Page::Playlist(..) | Page::Album(_)) {
@@ -183,6 +198,12 @@ impl App {
                         self.sidebar_pin_menu_items(ui, pin);
                     }
                 } else if let Page::Album(id) = &page {
+                    if let Some(station) = album_wave_station(id) {
+                        if menu_item(ui, WAVE_SINE, "Моя волна по альбому") {
+                            self.open_station(station, &title);
+                            ui.close_menu();
+                        }
+                    }
                     if !self.content.tracks.is_empty()
                         && menu_item(ui, LIST_PLUS, "Добавить всё в очередь")
                     {
@@ -214,9 +235,11 @@ impl App {
         let auth = self.auth_rev;
         let api = self.api.clone();
         let request = title.clone();
+        let artwork = self.playlist_undo_artwork(owner, kind).with_name(title.clone());
         self.apply_playlist_title(owner, kind, &title);
         self.mutation(
             "Плейлист переименован",
+            artwork,
             move |app| {
                 app.view.pending_tracks.remove(&(owner, kind));
                 app.view.playlist_edits.remove(&(owner, kind));
@@ -282,6 +305,7 @@ impl App {
             .iter()
             .position(|p| p.kind == kind && p.owner_uid.unwrap_or(owner) == owner);
         let previous = index.map(|i| (i, self.playlists[i].clone()));
+        let artwork = self.playlist_undo_artwork(owner, kind).with_name(title.clone());
         let mut tracks = None;
         let message = match change {
             PlaylistChange::Clear => {
@@ -307,6 +331,7 @@ impl App {
         };
         self.mutation(
             message,
+            artwork,
             move |app| {
                 app.view.pending_tracks.remove(&(owner, kind));
                 app.view.playlist_edits.remove(&(owner, kind));
@@ -523,7 +548,15 @@ impl App {
         if let Some(saved) = state.saved.take() {
             let serial = self.player.serial + 1;
             self.player = *saved;
+            let previous_serial = self.player.serial;
             self.player.serial = serial;
+            // A request from before the trailer may already have been dropped.
+            self.player.fetching = false;
+            self.player.wave_job_session = None;
+            self.player.wave_advance = false;
+            self.player.wave_prefetch_serial = None;
+            self.player.wave_started = (self.player.wave_started == Some(previous_serial)).then_some(serial);
+            self.player.wave_ended = (self.player.wave_ended == Some(previous_serial)).then_some(serial);
             if state.was_playing {
                 if let Some(sink) = &self.player.sink {
                     sink.play();
@@ -667,7 +700,7 @@ impl App {
                                             if liked { self.accent() } else { ink_dim() },
                                         )
                                     {
-                                        self.rate(t.id.clone(), false);
+                                        self.rate_item(t, false);
                                     }
                                     label(
                                         ui,

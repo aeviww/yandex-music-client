@@ -71,7 +71,25 @@ impl App {
                     let mut remove = false;
                     ui.horizontal(|ui| {
                         remove = icon(ui, X, "Удалить запрос", ink_dim());
-                        if ui.selectable_label(false, &query).clicked() {
+                        let width = ui.available_width().min(300.).max(1.);
+                        let (rect, hit) = ui.allocate_exact_size(vec2(width, 28.), Sense::click());
+                        let hit = hit.on_hover_cursor(CursorIcon::PointingHand);
+                        hit.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, &query));
+                        if hit.hovered() || hit.has_focus() {
+                            ui.painter().rect_filled(rect, 14., surface_hover());
+                        }
+                        let mut job = egui::text::LayoutJob::simple_singleline(
+                            query.clone(), font(13., false), ink(),
+                        );
+                        job.wrap.max_width = (rect.width() - 20.).max(1.);
+                        job.wrap.max_rows = 1;
+                        job.wrap.break_anywhere = true;
+                        let galley = ui.painter().layout_job(job);
+                        let text_pos = pos2(rect.left() + 10., rect.center().y - galley.size().y / 2.);
+                        let truncated = galley.elided;
+                        ui.painter().with_clip_rect(rect).galley(text_pos, galley, ink());
+                        let hit = if truncated { hit.on_hover_text(&query) } else { hit };
+                        if hit.clicked() {
                             self.query = query;
                             self.open(Page::Search, "Поиск");
                         }

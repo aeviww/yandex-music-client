@@ -385,7 +385,7 @@ impl App {
                             let public = self.view.public;
                             self.view.creating = true;
                             self.view.create = false;
-                            self.mutation(format!("Создан плейлист «{title}»"), |app| {
+                            self.mutation("Плейлист создан", undo::Artwork::Playlist(None, title.clone()), |app| {
                                 app.view.creating = false;
                             },
                                 async move { api.playlist_create(uid, &title, public).await },

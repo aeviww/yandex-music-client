@@ -111,6 +111,8 @@ pub struct WheelItemDto {
     pub color: Option<String>,
     pub station: Option<String>,
     pub artists: Vec<ArtistDto>,
+    #[serde(skip)]
+    pub(crate) feedback: Option<super::wheel::WheelItemRef>,
 }
 
 #[derive(Deserialize, Clone, Serialize, PartialEq, Eq)]
@@ -185,6 +187,8 @@ pub struct WaveResponse {
     pub station_id: String,
     pub radio_session_id: Option<String>,
     pub batch_id: Option<String>,
+    #[serde(skip)]
+    pub(crate) stale: bool,
     pub tracks: Vec<TrackDto>,
 }
 

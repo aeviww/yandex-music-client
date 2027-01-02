@@ -30,7 +30,8 @@ impl App {
         self.error.clear();
         self.view.create = false;
         self.mutation(
-            format!("Создан плейлист «{title}»"),
+            "Плейлист создан",
+            crate::undo::Artwork::Playlist(None, title.clone()),
             |app| {
                 app.view.creating = false;
             },

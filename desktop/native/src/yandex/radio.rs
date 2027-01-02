@@ -6,7 +6,9 @@ use crate::network::CheckedRequest;
 struct YRotorSession {
     radio_session_id: Option<String>,
     batch_id: Option<String>,
-    sequence: Vec<YTrackWrap>,
+    sequence: Option<Vec<YTrackWrap>>,
+    terminated: Option<bool>,
+    unknown_session: Option<bool>,
 }
 
 impl Yandex {
@@ -18,185 +20,56 @@ impl Yandex {
         seeds: Option<&[String]>,
         track_to_start_from: Option<&str>,
     ) -> Result<WaveResponse, String> {
-        let (path, body) = match session_id {
-            Some(sid) => (
-                format!("/rotor/session/{sid}/tracks"),
+        if let Some(sid) = session_id {
+            return self.rotor_wave(
+                station, Some(sid), &format!("/rotor/session/{sid}/tracks"),
                 serde_json::json!({ "queue": queue }),
-            ),
-            None => {
-                let mut seeds_vec: Vec<String> = Vec::new();
-                if let Some(custom_seeds) = seeds {
-                    for s in custom_seeds {
-                        let trimmed = s.trim();
-                        if !trimmed.is_empty() && !seeds_vec.contains(&trimmed.to_string()) {
-                            seeds_vec.push(trimmed.to_string());
-                        }
-                    }
-                }
-                if !seeds_vec.iter().any(|s| s == station) {
-                    seeds_vec.insert(0, station.to_string());
-                }
-
-                let mut payload = serde_json::json!({
-                    "seeds": seeds_vec,
-                    "includeTracksInResponse": true,
-                });
-                if let Some(track_from) = track_to_start_from {
-                    let trimmed = track_from.trim();
-                    if !trimmed.is_empty() {
-                        payload["trackToStartFrom"] = serde_json::json!(trimmed);
-                    }
-                }
-                ("/rotor/session/new".to_string(), payload)
+            ).await;
+        }
+        let mut seeds_vec = Vec::new();
+        let fallback = wave_seeds(station);
+        for seed in seeds.unwrap_or(&fallback).iter().map(|seed| seed.trim()) {
+            if !seed.is_empty() && !seeds_vec.contains(&seed) {
+                seeds_vec.push(seed);
             }
-        };
-        let result = self.post_value(&path, body).await?;
+        }
+        if seeds_vec.is_empty() {
+            return Err("Не указана тема волны".into());
+        }
+        let mut payload = serde_json::json!({
+            "seeds": seeds_vec,
+            "queue": queue,
+            "includeTracksInResponse": true,
+        });
+        if let Some(track) = track_to_start_from.map(str::trim).filter(|s| !s.is_empty()) {
+            payload["trackToStartFrom"] = serde_json::json!(track);
+        }
+        self.rotor_wave(station, None, "/rotor/session/new", payload).await
+    }
+
+    async fn rotor_wave(
+        &self, station: &str, session_id: Option<&str>, path: &str, payload: serde_json::Value,
+    ) -> Result<WaveResponse, String> {
+        let result = self.post_value(path, payload).await?;
         let parsed: YRotorSession = serde_json::from_value(result).map_err(|e| e.to_string())?;
-        let tracks = parsed
-            .sequence
-            .iter()
-            .filter_map(|w| w.track.as_ref())
+        let tracks = parsed.sequence.unwrap_or_default().iter()
+            .filter_map(|item| item.track.as_ref())
+            .filter(|track| track.available != Some(false))
             .map(map_track)
             .collect();
         Ok(WaveResponse {
-            station_id: station.to_string(),
-            radio_session_id: parsed
-                .radio_session_id
-                .or_else(|| session_id.map(|s| s.to_string())),
+            station_id: station.to_owned(),
+            radio_session_id: parsed.radio_session_id.filter(|id| !id.is_empty())
+                .or_else(|| session_id.map(str::to_owned)),
             batch_id: parsed.batch_id,
+            stale: parsed.terminated == Some(true) || parsed.unknown_session == Some(true),
             tracks,
         })
     }
 
-    pub async fn wheel(&self) -> Result<Vec<WheelItemDto>, String> {
-        let value = self.post_json("/wheel/new").await?;
-        let mut out = Vec::new();
-        let items = match value.get("items").and_then(|i| i.as_array()) {
-            Some(arr) => arr,
-            None => return Ok(out),
-        };
-
-        for item in items {
-            let kind_raw = item
-                .get("type")
-                .and_then(|v| v.as_str())
-                .unwrap_or("")
-                .to_uppercase();
-            let id = item.get("id").map(val_to_id).unwrap_or_default();
-            let data = item.get("data");
-            let item_desc = item.get("description").and_then(|v| v.as_str());
-
-            match kind_raw.as_str() {
-                "WAVE" => {
-                    let wave = data.and_then(|d| d.get("wave"));
-                    let agent = data.and_then(|d| d.get("agent"));
-                    let seed = wave
-                        .and_then(|w| w.get("seeds"))
-                        .and_then(|s| s.as_array())
-                        .and_then(|a| a.first())
-                        .and_then(|v| v.as_str())
-                        .map(|s| s.to_string())
-                        .unwrap_or_else(|| id.clone());
-                    out.push(WheelItemDto {
-                        id: id.clone(),
-                        kind: "wave".to_string(),
-                        name: wave
-                            .and_then(|w| w.get("name"))
-                            .and_then(|v| v.as_str())
-                            .unwrap_or("Волна")
-                            .to_string(),
-                        description: wave
-                            .and_then(|w| w.get("description"))
-                            .and_then(|v| v.as_str())
-                            .or(item_desc)
-                            .map(|s| s.to_string()),
-                        cover_url: img(
-                            agent.and_then(|a| str_at(a, &["cover", "uri"])).as_deref(),
-                            "400x400",
-                        ),
-                        color: agent.and_then(|a| str_at(a, &["cover", "color"])),
-                        station: Some(seed),
-                        artists: Vec::new(),
-                    });
-                }
-                "ALBUM" => {
-                    let album = data.and_then(|d| d.get("album"));
-                    let artists = data
-                        .and_then(|d| d.get("artists"))
-                        .and_then(|a| a.as_array())
-                        .map(|arr| {
-                            arr.iter()
-                                .map(|a| ArtistDto {
-                                    id: a.get("id").map(val_to_id).unwrap_or_default(),
-                                    name: a
-                                        .get("name")
-                                        .and_then(|v| v.as_str())
-                                        .unwrap_or_default()
-                                        .to_string(),
-                                    cover_url: img(
-                                        str_at(a, &["cover", "uri"])
-                                            .or_else(|| str_at(a, &["ogImage"]))
-                                            .as_deref(),
-                                        "200x200",
-                                    ),
-                                })
-                                .collect()
-                        })
-                        .unwrap_or_default();
-                    let album_id = album
-                        .and_then(|a| a.get("id"))
-                        .map(val_to_id)
-                        .unwrap_or_else(|| id.clone());
-                    out.push(WheelItemDto {
-                        id: album_id,
-                        kind: "album".to_string(),
-                        name: album
-                            .and_then(|a| a.get("title"))
-                            .and_then(|v| v.as_str())
-                            .unwrap_or("Альбом")
-                            .to_string(),
-                        description: item_desc.map(|s| s.to_string()),
-                        cover_url: img(
-                            album.and_then(|a| str_at(a, &["cover", "uri"])).as_deref(),
-                            "400x400",
-                        ),
-                        color: album.and_then(|a| str_at(a, &["cover", "color"])),
-                        station: None,
-                        artists,
-                    });
-                }
-                "ARTIST" => {
-                    let artist = data.and_then(|d| d.get("artist"));
-                    let artist_id = artist
-                        .and_then(|a| a.get("id"))
-                        .map(val_to_id)
-                        .unwrap_or_else(|| id.clone());
-                    out.push(WheelItemDto {
-                        id: artist_id,
-                        kind: "artist".to_string(),
-                        name: artist
-                            .and_then(|a| a.get("name"))
-                            .and_then(|v| v.as_str())
-                            .unwrap_or("Артист")
-                            .to_string(),
-                        description: item_desc.map(|s| s.to_string()),
-                        cover_url: img(
-                            artist.and_then(|a| str_at(a, &["cover", "uri"])).as_deref(),
-                            "400x400",
-                        ),
-                        color: artist.and_then(|a| str_at(a, &["cover", "color"])),
-                        station: None,
-                        artists: Vec::new(),
-                    });
-                }
-                _ => {}
-            }
-        }
-
-        Ok(out)
-    }
-
     pub async fn station_info(&self, station: &str) -> Result<StationInfoDto, String> {
+        let seeds = wave_seeds(station);
+        let station = seeds.first().ok_or("Не указана тема волны")?;
         let result = self
             .get_result(&format!("/rotor/station/{station}/info"))
             .await?;
@@ -260,6 +133,8 @@ impl Yandex {
         mood_energy: Option<&str>,
         diversity: Option<&str>,
     ) -> Result<bool, String> {
+        let seeds = wave_seeds(station);
+        let station = seeds.first().ok_or("Не указана тема волны")?;
         let base_body = serde_json::json!({
             "moodEnergy": mood_energy.unwrap_or("all"),
             "diversity": diversity.unwrap_or("default"),
@@ -326,96 +201,48 @@ impl Yandex {
         total: Option<f64>,
         timestamp: Option<&str>,
     ) -> Result<bool, String> {
-        let (url, is_session) = match session_id {
-            Some(sid) if !sid.trim().is_empty() => {
-                (format!("{BASE}/rotor/session/{sid}/feedback"), true)
-            }
-            _ => (format!("{BASE}/rotor/station/{station}/feedback"), false),
-        };
-
-        let mut final_url = url;
-        if let Some(b) = batch_id {
-            if !b.trim().is_empty() {
-                final_url.push_str(&format!("?batch-id={b}"));
-            }
+        if let Some(session) = session_id.filter(|id| !id.is_empty()) {
+            return self.wave_feedback(session, kind, track_id, batch_id, total, None, timestamp).await;
         }
-
-        let ts = timestamp.map(|s| s.to_string()).unwrap_or_else(|| {
-            let now = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap_or_default();
-            format_iso_timestamp(now.as_secs())
-        });
-
-        let body = if is_session {
-            let mut event = serde_json::json!({
-                "type": kind,
-                "timestamp": ts,
-            });
-            if let Some(t) = track_id {
-                event["trackId"] = serde_json::json!(t);
-            }
-            if let Some(s) = total {
-                event["totalPlayedSeconds"] = serde_json::json!(s);
-            }
-
-            let mut session_body = serde_json::json!({
-                "event": event,
-                "from": "mashiro",
-            });
-            if let Some(b) = batch_id {
-                session_body["batchId"] = serde_json::json!(b);
-            }
-            session_body
-        } else {
-            let mut flat_body = serde_json::json!({
-                "type": kind,
-                "timestamp": ts,
-                "from": "mashiro",
-            });
-            if let Some(t) = track_id {
-                flat_body["trackId"] = serde_json::json!(t);
-            }
-            if let Some(b) = batch_id {
-                flat_body["batchId"] = serde_json::json!(b);
-            }
-            if let Some(s) = total {
-                flat_body["totalPlayedSeconds"] = serde_json::json!(s);
-            }
-            flat_body
-        };
-
-        let resp = self
-            .http
-            .post(&final_url)
+        let timestamp = timestamp.map(str::to_owned).unwrap_or_else(wave_timestamp);
+        let mut event = serde_json::json!({ "type": kind, "timestamp": timestamp, "from": "mashiro" });
+        if let Some(track) = track_id { event["trackId"] = serde_json::json!(track); }
+        if let Some(seconds) = total { event["totalPlayedSeconds"] = serde_json::json!(seconds); }
+        let url = format!("{BASE}/rotor/station/{station}/feedback");
+        let mut request = self.http.post(url);
+        if let Some(batch) = batch_id {
+            request = request.query(&[("batch-id", batch)]);
+        }
+        let response = request
             .header("Authorization", self.auth())
             .header("X-Yandex-Music-Client", MUSIC_CLIENT)
-            .json(&body)
+            .json(&event)
             .send_checked("Данные Яндекс Музыки")
             .await
-            .map_err(|e| e.to_string())?;
+            .map_err(|error| error.to_string())?;
+        Ok(response.status().is_success())
+    }
 
-        // If session feedback failed, and station is not a contextual seed (e.g. user:onyourwave), attempt fallback
-        if !resp.status().is_success()
-            && is_session
-            && !station.contains(':')
-            && !station.is_empty()
-        {
-            let mut fallback_url = format!("{BASE}/rotor/station/{station}/feedback");
-            if let Some(b) = batch_id {
-                fallback_url.push_str(&format!("?batch-id={b}"));
-            }
-            let _ = self
-                .http
-                .post(fallback_url)
-                .header("Authorization", self.auth())
-                .header("X-Yandex-Music-Client", MUSIC_CLIENT)
-                .json(&body)
-                .send_checked("Данные Яндекс Музыки")
-                .await;
-        }
-
-        Ok(resp.status().is_success())
+    pub(crate) async fn wave_feedback(
+        &self,
+        session: &str,
+        kind: &str,
+        track: Option<&str>,
+        batch: Option<&str>,
+        played: Option<f64>,
+        track_length: Option<f64>,
+        timestamp: Option<&str>,
+    ) -> Result<bool, String> {
+        let timestamp = timestamp.map(str::to_owned).unwrap_or_else(wave_timestamp);
+        let mut event = serde_json::json!({ "type": kind, "timestamp": timestamp });
+        if kind == "radioStarted" { event["from"] = serde_json::json!("mashiro"); }
+        if let Some(track) = track { event["trackId"] = serde_json::json!(track); }
+        if let Some(seconds) = played { event["totalPlayedSeconds"] = serde_json::json!(seconds); }
+        if let Some(length) = track_length { event["trackLengthSeconds"] = serde_json::json!(length); }
+        self.post_document(
+            &format!("/rotor/session/{session}/feedback"),
+            serde_json::json!({ "event": event, "batchId": batch, "from": "mashiro" }),
+        ).await.map(|_| true)
     }
 
     pub async fn stations(&self) -> Result<Vec<StationDto>, String> {
@@ -539,4 +366,8 @@ fn format_iso_timestamp(epoch_secs: u64) -> String {
     let y = if m <= 2 { y + 1 } else { y };
 
     format!("{y:04}-{m:02}-{d:02}T{hours:02}:{minutes:02}:{seconds:02}Z")
+}
+
+fn wave_timestamp() -> String {
+    chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
 }

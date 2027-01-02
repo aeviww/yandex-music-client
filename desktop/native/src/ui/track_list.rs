@@ -234,7 +234,7 @@ impl App {
                     },
                 )
             {
-                self.rate(t.id.clone(), false);
+                self.rate_item(t, false);
                 ui.close_menu();
             }
             if rateable
@@ -248,7 +248,7 @@ impl App {
                     },
                 )
             {
-                self.rate(t.id.clone(), true);
+                self.rate_item(t, true);
                 ui.close_menu();
             }
             if menu_item(ui, PLAY_CIRCLE, "Слушать следующим") {
@@ -387,6 +387,16 @@ impl App {
                             Page::Wave,
                             format!("artist:{}", artist.id),
                             artist.name.clone(),
+                        ));
+                        ui.close_menu();
+                    }
+                }
+                if let Some(station) = t.album_id.as_deref().and_then(super::catalog_actions::album_wave_station) {
+                    if menu_item(ui, WAVE_SINE, "Волна по альбому") {
+                        menu_action = Some((
+                            Page::Wave,
+                            station,
+                            t.album_title.clone().unwrap_or_else(|| "Альбом".into()),
                         ));
                         ui.close_menu();
                     }
@@ -562,9 +572,17 @@ impl App {
                 p.track_count = (old + delta).max(0);
                 old
             });
+        let playlist = self.playlist_undo_artwork(owner, kind);
+        let name = match (track.title.trim(), playlist.name()) {
+            ("", playlist) => playlist.to_owned(),
+            (track, "") => track.to_owned(),
+            (track, playlist) => format!("{track} · {playlist}"),
+        };
+        let artwork = undo::Artwork::track(&track).with_name(name);
         let album = track.album_id.unwrap_or_else(|| track.id.clone());
         self.mutation(
             message,
+            artwork,
             move |app| {
                 app.view.pending_tracks.remove(&key);
                 app.view.playlist_edits.remove(&key);

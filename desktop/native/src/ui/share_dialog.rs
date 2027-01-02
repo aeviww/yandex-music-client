@@ -77,6 +77,7 @@ impl App {
         self.view.share.busy = true;
         self.mutation(
             "Публикация MP3",
+            undo::Artwork::track(&track),
             |app| app.view.share.busy = false,
             async move { share::publish(&api, &track, settings).await },
             |app, result| {

@@ -37,6 +37,7 @@ impl App {
                             tint: surface_hover(),
                             art_size: 48.,
                             playlist: None,
+                            wheel: None,
                         },
                     ) {
                         if on_art {
@@ -58,43 +59,48 @@ impl App {
     }
 
     pub(super) fn wheel_shelf(&mut self, ui: &mut Ui, waves: bool) {
+        if self.uid == 0 {
+            return;
+        }
         let items: Vec<_> = self
-            .content
+            .view
             .wheel
+            .items
             .iter()
-            .filter(|item| (item.kind == "wave") == waves)
-            .filter(|item| !waves || item.station.as_ref().is_some_and(|id| !id.is_empty()))
-            .filter(|item| {
-                !waves
-                    || !["встряхнуть", "назад к привычному"]
-                        .iter()
-                        .any(|hidden| item.name.to_lowercase().contains(hidden))
-            })
+            .filter(|item| item.station.is_some() == waves)
             .cloned()
             .collect();
-        if items.is_empty() {
+        if !waves && items.is_empty() {
             return;
         }
         let columns = grid_columns(ui.available_width(), if waves { 196. } else { 142. });
         let width = grid_width(ui.available_width(), columns);
         let (section, title, link, per_page) = if waves {
-            ("mixes", "Миксы", Some("Все миксы"), columns * 2)
+            ("mixes", "Миксы", (!items.is_empty()).then_some("Все миксы"), columns * 2)
         } else {
             ("picks", "Рекомендации", None, columns)
         };
+        let generation_id = ui.id().with(("wheel-generation", section));
+        let changed = ui.data_mut(|data| {
+            let changed = data.get_temp::<u64>(generation_id) != Some(self.view.wheel.revision);
+            data.insert_temp(generation_id, self.view.wheel.revision);
+            changed
+        });
+        if changed {
+            let id = ui.id().with(("home-shelf-page", section));
+            ui.data_mut(|data| data.insert_temp(id, 0usize));
+        }
         let (range, all) = home_shelf(ui, section, title, link, items.len(), per_page);
         if all {
-            for item in &items {
-                if let Some(station) = &item.station {
-                    if !self.view.stations.iter().any(|(id, _)| id == station) {
-                        self.view
-                            .stations
-                            .push((station.clone(), item.name.clone()));
-                    }
-                }
-            }
             self.open(Page::Wave, "Моя волна");
             return;
+        }
+        if waves {
+            if let Some(notice) = self.view.wheel.notice {
+                label(ui, notice, 13., false, ink_dim());
+            } else if items.is_empty() && !self.view.wheel.loading {
+                label(ui, "Миксов пока нет", 13., false, ink_dim());
+            }
         }
         for row in items[range].chunks(columns) {
             ui.horizontal_top(|ui| {
@@ -118,19 +124,17 @@ impl App {
                                 round: true,
                                 art_size: 52.,
                                 playlist: None,
+                                wheel: item.feedback.as_ref(),
                             },
                         )
                         .map(|_| true)
                     } else {
-                        self.home_album_card(
-                            ui,
-                            width,
-                            &item.name,
-                            description,
-                            item.cover_url.as_deref(),
+                        self.home_album_card_with_feedback(
+                            ui, width, &item.name, description, item.cover_url.as_deref(), item.feedback.as_ref(),
                         )
                     };
                     if let Some(play) = clicked {
+                        self.view.wheel.feedback(item.feedback.as_ref(), true);
                         match (item.kind.as_str(), play) {
                             ("album", true) => self.play_home_album(item.id.clone()),
                             ("album", false) => self.open(Page::Album(item.id.clone()), &item.name),
@@ -193,6 +197,7 @@ impl App {
                             round: false,
                             art_size: 52.,
                             playlist: Some((owner, playlist.kind)),
+                            wheel: None,
                         },
                     ) {
                         if on_art {
@@ -258,10 +263,23 @@ impl App {
         subtitle: &str,
         cover: Option<&str>,
     ) -> Option<bool> {
+        self.home_album_card_with_feedback(ui, width, title, subtitle, cover, None)
+    }
+
+    fn home_album_card_with_feedback(
+        &mut self,
+        ui: &mut Ui,
+        width: f32,
+        title: &str,
+        subtitle: &str,
+        cover: Option<&str>,
+        feedback: Option<&WheelItemRef>,
+    ) -> Option<bool> {
         let (rect, response) = ui.allocate_exact_size(vec2(width, width + 44.), Sense::click());
         let art = Rect::from_min_size(rect.min + vec2(4., 4.), Vec2::splat((width - 8.).max(1.)));
         let play = Rect::from_center_size(art.right_bottom() - vec2(25., 25.), Vec2::splat(34.));
         if ui.is_rect_visible(rect) {
+            self.view.wheel.feedback(feedback, false);
             if response.hovered() || response.has_focus() {
                 ui.painter().rect_filled(rect, studio::corners().cards, surface());
             }
@@ -310,6 +328,7 @@ impl App {
             studio::corners().cards as f32
         };
         if ui.is_rect_visible(rect) {
+            self.view.wheel.feedback(item.wheel, false);
             let highlighted = response.hovered() || response.has_focus();
             if highlighted {
                 ui.painter().rect_filled(rect, studio::corners().cards, surface());

@@ -8,7 +8,148 @@ fn keeps(page: &Page) -> bool {
     matches!(page, Page::Home | Page::Liked | Page::Disliked | Page::Collection | Page::Album(_))
 }
 
+/// One recommendation wheel per account, shared by Home and My Wave.
+#[derive(Default)]
+pub(super) struct WheelRecommendations {
+    pub(super) items: Vec<WheelItemDto>,
+    pub(super) loading: bool,
+    pub(super) failed: bool,
+    pub(super) revision: u64,
+    pub(super) notice: Option<&'static str>,
+    pub(super) shake: Option<WheelItemRef>,
+    source: Option<WheelSource>,
+    pending: Vec<serde_json::Value>,
+    viewed: std::collections::VecDeque<(String, String, String)>,
+    requested: bool,
+}
+
+fn mix_set(items: &[WheelItemDto]) -> HashSet<Vec<String>> {
+    items.iter().filter_map(|item| {
+        let station = item.station.as_deref()?;
+        if station == "user:onyourwave" { return None; }
+        let mut seeds = yandex::wave_seeds(station);
+        seeds.sort();
+        (!seeds.is_empty()).then_some(seeds)
+    }).collect()
+}
+
+impl WheelRecommendations {
+    pub(super) fn feedback(&mut self, item: Option<&WheelItemRef>, clicked: bool) {
+        let Some(item) = item else { return; };
+        if !clicked {
+            let key = item.view_key();
+            if self.viewed.contains(&key) { return; }
+            if self.viewed.len() >= 512 { self.viewed.pop_front(); }
+            self.viewed.push_back(key);
+        }
+        // Keep only recent interaction events, never an unbounded analytics queue.
+        if self.pending.len() >= 128 { self.pending.remove(0); }
+        self.pending.push(item.event(clicked));
+    }
+
+    fn accept(&mut self, mut wheel: yandex::WheelLoad, manual: bool, feedback_count: usize) {
+        let old = mix_set(&self.items);
+        let fresh = mix_set(&wheel.items);
+        let distinct = old != fresh;
+        // Only non-sensitive counts and outcome, never the wheel/card IDs,
+        // seeds, track data, account information or request contents.
+        eprintln!("[wheel] source={:?} mixes_before={} mixes_after={} distinct={} feedback_count={}",
+            wheel.source, old.len(), fresh.len(), distinct, feedback_count);
+        if wheel.shake.is_some() {
+            self.shake = wheel.shake.take();
+        } else if wheel.source != WheelSource::Contexts && !fresh.is_empty() {
+            self.shake = None;
+        }
+        if wheel.source == WheelSource::Contexts {
+            self.notice = Some("Яндекс Музыка не вернула новое колесо; доступны контексты");
+            // Do not replace personalized recommendations with a static
+            // settings list when refreshing an already populated wheel.
+            if !old.is_empty() && self.source != Some(WheelSource::Contexts) { return; }
+        } else if fresh.is_empty() {
+            self.failed = true;
+            self.notice = Some("Яндекс Музыка не вернула новых миксов");
+            wheel.items.retain(|item| item.station.is_none());
+            if wheel.items.is_empty() { return; }
+            wheel.items.extend(self.items.iter().filter(|item| item.station.is_some()).cloned());
+        } else if manual && !distinct {
+            self.notice = Some("Яндекс Музыка пока не предложила новых миксов");
+        }
+        self.items = wheel.items;
+        if !fresh.is_empty() { self.source = Some(wheel.source); }
+        self.revision = self.revision.wrapping_add(1);
+    }
+}
+
 impl App {
+    pub(super) fn request_wheel(&mut self) {
+        self.load_wheel(false);
+    }
+
+    pub(super) fn refresh_wheel(&mut self) {
+        if self.uid == 0 || self.view.wheel.loading { return; }
+        let shake = self.view.wheel.shake.clone();
+        self.view.wheel.feedback(shake.as_ref(), true);
+        self.load_wheel(true);
+    }
+
+    fn load_wheel(&mut self, manual: bool) {
+        if self.uid == 0 || self.view.wheel.loading { return; }
+        self.view.wheel.requested = true;
+        self.view.wheel.loading = true;
+        self.view.wheel.failed = false;
+        self.view.wheel.notice = None;
+        let context = if self.player.wave.is_some() && self.current().is_some() && !self.preview_active() {
+            let seeds = if self.player.wave_seeds.is_empty() {
+                yandex::wave_seeds(&self.player.station)
+            } else {
+                self.player.wave_seeds.clone()
+            };
+            if seeds.is_empty() { serde_json::json!({"type": "OTHER"}) }
+            else { serde_json::json!({"type": "WAVE", "data": {"seeds": seeds}}) }
+        } else if self.current().is_some() {
+            serde_json::json!({"type": "OTHER"})
+        } else {
+            serde_json::json!({"type": "EMPTY"})
+        };
+        let feedbacks = std::mem::take(&mut self.view.wheel.pending);
+        let feedback_count = feedbacks.len();
+        let auth = self.auth_rev;
+        let api = self.api.clone();
+        self.task(async move { api.wheel_with_context(context, feedbacks).await }, move |app, result| {
+            if app.auth_rev != auth { return; }
+            app.view.wheel.loading = false;
+            match result {
+                Ok(wheel) => {
+                    app.view.wheel.accept(wheel, manual, feedback_count);
+                    let viewed = &app.view.station;
+                    let playing = app.player.wave.is_some().then_some(app.player.station.as_str());
+                    // Dynamic mixes are owned by the new wheel, not an
+                    // ever-growing list of every station the user once chose.
+                    app.view.stations.retain(|(id, _)| id == "user:onyourwave" || id == viewed || playing == Some(id.as_str()));
+                }
+                Err(_) => {
+                    eprintln!("[wheel] request_failed feedback_count={feedback_count}");
+                    app.view.wheel.failed = true;
+                    app.view.wheel.notice = Some("Не удалось обновить миксы. Попробуйте встряхнуть волну ещё раз.");
+                }
+            }
+        });
+    }
+
+    pub(super) fn wave_station_choices(&self) -> impl Iterator<Item = (&str, &str)> {
+        let wheel_items = &self.view.wheel.items;
+        let local = self.view.stations.iter().filter(move |(id, _)| {
+            id == "user:onyourwave" ||
+                ((id == &self.view.station || (self.player.wave.is_some() && id == &self.player.station))
+                    && !wheel_items.iter().any(|item| item.station.as_ref() == Some(id)))
+        }).map(|(id, name)| (id.as_str(), name.as_str()));
+        let wheel = wheel_items.iter().filter_map(|item| {
+            let station = item.station.as_deref()?;
+            (station != "user:onyourwave").then_some((station, item.name.as_str()))
+        });
+        local.chain(wheel)
+    }
+
     pub(super) fn open(&mut self, page: Page, title: &str) {
         if self.uid == 0 && !matches!(page, Page::Local | Page::Lyrics | Page::Settings) {
             return;
@@ -32,6 +173,14 @@ impl App {
         self.load(page, title);
     }
     pub(super) fn load(&mut self, page: Page, title: &str) {
+        self.load_inner(page, title, false);
+    }
+
+    pub(crate) fn reload_wave_settings(&mut self) {
+        self.load_inner(Page::Wave, "Моя волна", true);
+    }
+
+    fn load_inner(&mut self, page: Page, title: &str, restart_wave: bool) {
         if self.uid == 0 && !matches!(page, Page::Local | Page::Lyrics) {
             return;
         }
@@ -144,21 +293,19 @@ impl App {
         let q = self.query.trim().to_owned();
         let by_line = self.view.by_line;
         let station_id = self.view.station.clone();
-        if page == Page::Wave && self.view.stations.len() == 1 {
-            let y = api.clone();
-            let auth = self.auth_rev;
-            self.task(async move { y.wheel().await }, move |a, r| {
-                if auth == a.auth_rev {
-                    if let Ok(items) = r {
-                        for item in items {
-                            let id = item.station.unwrap_or(item.id);
-                            if !id.is_empty() && !a.view.stations.iter().any(|v| v.0 == id) {
-                                a.view.stations.push((id, item.name));
-                            }
-                        }
-                    }
-                }
-            });
+        let same_wave = page == Page::Wave && self.player.wave.is_some() && self.player.station == station_id;
+        let reuse_wave = same_wave && !restart_wave;
+        let wave_seen = if same_wave && restart_wave {
+            self.wave_known_ids()
+        } else if page == Page::Wave {
+            self.view.wave_recent.iter().cloned().collect()
+        } else {
+            Vec::new()
+        };
+        let wave_excluded = if page == Page::Wave { self.wave_excluded() } else { HashSet::new() };
+        let auth = self.auth_rev;
+        if matches!(page, Page::Home | Page::Wave) && !self.view.wheel.requested {
+            self.request_wheel();
         }
         let track = self.current().cloned().unwrap_or_default();
         let source = self.prefs.text.provider;
@@ -172,15 +319,9 @@ impl App {
                 let mut c = Content::default();
                 match page {
                     Page::Home => {
-                        let (albums, neuro, wheel) =
-                            tokio::join!(api.new_releases(), api.neuro_items(), api.wheel());
-                        c.wheel = wheel.unwrap_or_default();
+                        let (albums, neuro) = tokio::join!(api.new_releases(), api.neuro_items());
                         c.neuro = neuro.unwrap_or_default();
-                        c.albums = if c.neuro.is_empty() && c.wheel.is_empty() {
-                            albums?
-                        } else {
-                            albums.unwrap_or_default()
-                        };
+                        c.albums = albums.unwrap_or_default();
                     }
                     Page::Mix(target) => c.mix_sections = api.mix_sections(target).await?,
                     Page::Search => {
@@ -282,20 +423,20 @@ impl App {
                     }
                     Page::Similar(id) => c.tracks = api.similar_tracks(&id).await?,
                     Page::Wave => {
-                        let (wave, station) = tokio::join!(
-                            api.wave_session(&station_id, None, &[], None, None),
-                            api.station_info(&station_id)
-                        );
-                        c.station = station.ok();
-                        let w = wave?;
-                        if let Some(batch) = w.batch_id {
-                            c.wave_batches = w.tracks
-                                .iter()
-                                .map(|track| (track.id.clone(), batch.clone()))
-                                .collect();
+                        c.station = api.station_info(&station_id).await.ok();
+                        if !reuse_wave {
+                            c.wave_seeds = music::wave_seed_plan(&station_id, c.station.as_ref());
+                            let wave = music::fetch_wave(
+                                &api, &station_id, &c.wave_seeds, music::WaveRequest::New,
+                                &wave_seen, &wave_excluded,
+                            ).await?;
+                            if let Some(batch) = wave.batch_id {
+                                c.wave_batches = wave.tracks.iter()
+                                    .map(|track| (track.id.clone(), batch.clone())).collect();
+                            }
+                            c.tracks = wave.tracks;
+                            c.session = wave.radio_session_id;
                         }
-                        c.tracks = w.tracks;
-                        c.session = w.radio_session_id;
                     }
                     Page::Lyrics => {
                         crate::lyrics::load(&api, &track, source, &mut c).await?;
@@ -305,11 +446,34 @@ impl App {
                 Ok(c)
             },
             move |a, r| {
-                if rev == a.rev {
+                if rev == a.rev && auth == a.auth_rev {
                     a.loading = false;
                     a.view.refreshing_catalog = false;
                     match r {
                         Ok(mut c) => {
+                            if restart_wave && same_wave && a.player.station == a.view.station && a.player.wave.is_some() {
+                                let station = a.view.station.clone();
+                                let wave = WaveResponse {
+                                    station_id: station,
+                                    radio_session_id: c.session.take(),
+                                    batch_id: c.wave_batches.values().next().cloned(),
+                                    stale: false,
+                                    tracks: std::mem::take(&mut c.tracks),
+                                };
+                                let seeds = std::mem::take(&mut c.wave_seeds);
+                                if !a.apply_wave_settings(wave, seeds) {
+                                    a.error = "Волна не нашла новых треков".into();
+                                }
+                            }
+                            if (reuse_wave || (restart_wave && same_wave))
+                                && a.player.station == a.view.station && a.player.wave.is_some()
+                            {
+                                c.tracks = a.player.queue.clone();
+                                c.session = a.player.wave.clone();
+                                c.wave_seeds = a.player.wave_seeds.clone();
+                                c.wave_batches = a.player.wave_batches.clone();
+                                a.auto_wave = false;
+                            }
                             if local_query.is_some() {
                                 c.include_local_tracks(&a.local);
                             }

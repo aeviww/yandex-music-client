@@ -14,6 +14,7 @@ struct HomeRow<'a> {
     round: bool,
     art_size: f32,
     playlist: Option<(i64, i64)>,
+    wheel: Option<&'a WheelItemRef>,
 }
 
 fn grid_columns(width: f32, minimum: f32) -> usize {
@@ -232,43 +233,8 @@ impl App {
         label(ui, greeting, 28., true, ink());
         ui.add_space(18.);
         let recent = self.home_history();
-        let available = ui.available_width();
         let height = (ui.ctx().screen_rect().height() * 0.19).clamp(120., 184.);
-        if self.current().is_some() || !recent.is_empty() {
-            let feature = recent.first();
-            if available >= 640. {
-                let half = (available - 24.) / 2.;
-                ui.horizontal_top(|ui| {
-                    ui.spacing_mut().item_spacing.x = 24.;
-                    ui.allocate_ui_with_layout(
-                        vec2(half, height),
-                        Layout::top_down(Align::Min),
-                        |ui| {
-                            ui.set_width(half);
-                            self.resume_card(ui, feature, height);
-                        },
-                    );
-                    ui.allocate_ui_with_layout(
-                        vec2(half, height),
-                        Layout::top_down(Align::Min),
-                        |ui| {
-                            ui.set_width(half);
-                            self.home_wave(
-                                ui,
-                                height,
-                                feature.and_then(|play| play.cover.as_deref()),
-                            );
-                        },
-                    );
-                });
-            } else {
-                self.resume_card(ui, feature, height);
-                ui.add_space(12.);
-                self.home_wave(ui, height, feature.and_then(|play| play.cover.as_deref()));
-            }
-        } else {
-            self.home_wave(ui, height, None);
-        }
+        self.home_wave(ui, height, recent.first().and_then(|play| play.cover.as_deref()));
         if self.page != Page::Home {
             return;
         }

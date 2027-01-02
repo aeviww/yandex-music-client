@@ -93,6 +93,7 @@ impl App {
             }
             self.mutation(
                 "Настройки волны изменены",
+                undo::Artwork::Wave(self.station_name().to_owned()),
                 move |app| {
                     if app.rev == rev {
                         if let Some(info) = app.content.station.as_mut() {
@@ -112,7 +113,7 @@ impl App {
                 move |a, r| {
                     if a.rev == rev {
                         match r {
-                            Ok(_) => a.load(Page::Wave, "Моя волна"),
+                            Ok(_) => a.reload_wave_settings(),
                             Err(e) => a.error = e,
                         }
                     }
@@ -140,20 +141,29 @@ impl App {
         self.backdrop_with_artwork(ui, r, artwork);
         fx.hero(ui, r);
         let name = if home {
-            "Моя волна"
+            "Моя волна".to_owned()
         } else {
-            self.station_name()
+            self.station_name().to_owned()
         };
         let center = r.center() - vec2(0., if home { 0. } else { 8. });
         let size = if home { 24. } else { 32. };
-        let text_width = ui
-            .painter()
-            .layout_no_wrap(name.to_owned(), font(size, true), ink())
-            .size()
-            .x;
-        let action = Rect::from_center_size(center, vec2((text_width + 54.).min(r.width()), 54.));
+        let title = format!(
+            "{} {}",
+            if self.playing() && self.player.wave.is_some() {
+                if home { WAVE_SINE } else { PAUSE_FILL }
+            } else {
+                PLAY_FILL
+            },
+            name
+        );
+        let has_theme = !home && self.view.station != "user:onyourwave";
+        let close_width = if has_theme { 25. } else { 0. };
+        let text_width = ui.painter().layout_no_wrap(title.clone(), font(size, true), ink()).size().x;
+        let action_width = (text_width * 1.04 + 8.).min((r.width() - close_width - 12.).max(1.));
+        let group = Rect::from_center_size(center, vec2(action_width + close_width, 54.));
+        let action = Rect::from_min_size(group.min, vec2(action_width, group.height()));
         let res = ui.interact(action, ui.id().with("wave-main-action"), Sense::click());
-        res.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, name));
+        res.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, name.as_str()));
         let zoom = ui.ctx().animate_bool_with_time(
             res.id.with("wave"),
             res.hovered(),
@@ -164,25 +174,35 @@ impl App {
         } else {
             1. + 0.035 * zoom
         };
-        ui.painter().text(
-            center,
-            Align2::CENTER_CENTER,
-            format!(
-                "{} {}",
-                if self.playing() && self.player.wave.is_some() {
-                    if home {
-                        WAVE_SINE
-                    } else {
-                        PAUSE_FILL
-                    }
-                } else {
-                    PLAY_FILL
-                },
-                name
-            ),
-            font(size * scale, true),
+        let mut job = egui::text::LayoutJob::simple_singleline(title, font(size * scale, true), ink());
+        job.wrap.max_width = (action.width() - 3.).max(1.);
+        job.wrap.max_rows = 1;
+        job.wrap.break_anywhere = true;
+        let galley = ui.painter().layout_job(job);
+        ui.painter().with_clip_rect(r.intersect(action)).galley(
+            action.center() - galley.size() * 0.5,
+            galley,
             ink(),
         );
+        if has_theme {
+            let close = Rect::from_center_size(
+                pos2(action.right() + close_width * 0.5, action.center().y),
+                vec2(22., 22.),
+            );
+            let close_response = ui.interact(close, ui.id().with("wave-remove-theme"), Sense::click());
+            close_response.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, "Убрать тему"));
+            if close_response.hovered() || close_response.has_focus() {
+                ui.painter().circle_filled(close.center(), 11., surface_hover());
+            }
+            ui.painter().text(close.center(), Align2::CENTER_CENTER, X, font(14., false), ink_dim());
+            if close_response.on_hover_text("Убрать тему").on_hover_cursor(CursorIcon::PointingHand).clicked() {
+                self.open_station("user:onyourwave".into(), "Моя волна");
+                return;
+            }
+        }
+        if !home && r.width() >= 76. {
+            self.wave_header_actions(ui, r, home);
+        }
         if !home && self.player.wave.is_some() {
             if let Some(track) = self.current().cloned() {
                 let area =
@@ -239,6 +259,61 @@ impl App {
                     self.open_station("user:onyourwave".into(), "Моя волна");
                 }
             }
+        }
+    }
+
+    fn wave_header_actions(&mut self, ui: &mut Ui, panel: Rect, home: bool) {
+        let header_y = panel.top() + if home { 4. } else { 12. };
+        // Same centerline, opposite sides of the wave panel.
+        if !home && !self.loading {
+            let bounds = Rect::from_min_size(pos2(panel.left() + 8., header_y), Vec2::splat(33.));
+            let mut pin = ui.new_child(UiBuilder::new()
+                .id_salt("wave-hero-pin")
+                .max_rect(bounds)
+                .layout(Layout::left_to_right(Align::Center)));
+            self.catalog_pin_button(&mut pin);
+        }
+        let busy = self.view.wheel.loading;
+        let enabled = self.uid > 0 && !busy;
+        let title = if busy { "Обновляем…" } else { "Встряхнуть" };
+        let available = (panel.width() - if home { 16. } else { 57. }).max(1.);
+        let width = 130f32.min(available);
+        if width < 22. {
+            return;
+        }
+        let height = 28.;
+        let text = if width < 100. {
+            SHUFFLE.to_owned()
+        } else if busy {
+            title.to_owned()
+        } else {
+            format!("{SHUFFLE}  {title}")
+        };
+        let bounds = Rect::from_min_size(
+            pos2(panel.right() - width - 8., header_y + (33. - height) * 0.5),
+            vec2(width, height),
+        );
+        if enabled && ui.is_rect_visible(bounds) {
+            let shake = self.view.wheel.shake.clone();
+            self.view.wheel.feedback(shake.as_ref(), false);
+        }
+        let mut button = ui.new_child(UiBuilder::new().id_salt("wave-shake").max_rect(bounds));
+        let clicked = button
+            .add_enabled_ui(enabled, |ui| {
+                let response = btn(ui, &text, width, height, surface(), ink(), 13.);
+                response.widget_info(|| WidgetInfo::labeled(WidgetType::Button, enabled, title));
+                response
+                    .on_hover_text(self.view.wheel.notice.unwrap_or("Обновить миксы, не прерывая текущий трек"))
+                    .on_disabled_hover_text(if busy { "Обновляем миксы" } else { "Войдите в аккаунт" })
+                    .clicked()
+            })
+            .inner;
+        if clicked {
+            if self.prefs.motion {
+                self.wave_fx.shake();
+            }
+            self.refresh_wheel();
+            ui.ctx().request_repaint();
         }
     }
 }

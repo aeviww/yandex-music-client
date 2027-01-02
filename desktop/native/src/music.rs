@@ -6,9 +6,11 @@ mod playback;
 mod queue;
 mod ratings;
 mod session;
+mod wave_session;
+pub(crate) use wave_session::{fetch_wave, wave_seed_plan, WaveFeedbackJob, WaveRequest};
 
 pub(crate) use local_media::embedded_cover;
-pub(crate) use ratings::rating_key;
+pub(crate) use ratings::{rating_key, RatingIntent, RatingRow};
 
 pub fn artist(t: &TrackDto) -> String {
     t.artists

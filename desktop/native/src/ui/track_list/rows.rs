@@ -248,7 +248,7 @@ impl App {
                     if liked { a } else { ink_dim() },
                 );
                 if action.clicked() {
-                    self.rate(t.id.clone(), false);
+                    self.rate_item(&t, false);
                     action_used = true;
                 }
             }
