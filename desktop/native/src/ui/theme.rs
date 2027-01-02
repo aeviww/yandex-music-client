@@ -1,5 +1,7 @@
 use super::*;
 
+mod fallback;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub(crate) struct ThemePalette {
@@ -400,58 +402,8 @@ pub(super) fn install_fonts(ctx: &Context, choice: usize, app_custom: &str, lyri
     let heavy = f.families[&FontFamily::Name(format!("{key}-bold").into())].clone();
     f.families.insert(FontFamily::Proportional, normal);
     f.families.insert(bold(), heavy);
-    #[cfg(windows)]
-    add_japanese_fallback(&mut f);
+    fallback::add(&mut f);
     ctx.set_fonts(f);
-}
-
-#[cfg(windows)]
-fn add_japanese_fallback(fonts: &mut FontDefinitions) {
-    static FONT: std::sync::OnceLock<Option<Arc<FontData>>> = std::sync::OnceLock::new();
-    let font = FONT.get_or_init(|| {
-        let directory = std::path::PathBuf::from(std::env::var_os("WINDIR")?).join("Fonts");
-        ["YuGothR.ttc", "meiryo.ttc", "msgothic.ttc"]
-            .into_iter()
-            .find_map(|name| {
-                let bytes = std::fs::read(directory.join(name)).ok()?;
-                ab_glyph::FontRef::try_from_slice(&bytes).ok()?;
-                Some(Arc::new(FontData::from_owned(bytes)))
-            })
-    });
-    if let Some(font) = font {
-        let name = "japanese-fallback";
-        fonts.font_data.insert(name.into(), font.clone());
-        for family in fonts.families.values_mut() {
-            family.push(name.into());
-        }
-    }
-}
-
-#[cfg(all(test, windows))]
-#[test]
-fn windows_japanese_glyphs_are_available_in_text_families() {
-    let mut fonts = FontDefinitions::default();
-    add_japanese_fallback(&mut fonts);
-    // Some Windows Server installations omit Japanese system fonts.
-    if !fonts.font_data.contains_key("japanese-fallback") {
-        return;
-    }
-    let ctx = Context::default();
-    install_fonts(&ctx, 0, "", "");
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        ctx.fonts(|fonts| {
-            for family in [
-                FontFamily::Proportional,
-                bold(),
-                FontFamily::Name("golos-bold".into()),
-            ] {
-                let font = FontId::new(14., family);
-                for character in "日本語の曲テスト".chars() {
-                    assert!(fonts.has_glyph(&font, character), "Missing {character} in {font:?}");
-                }
-            }
-        });
-    });
 }
 
 fn install_style(ctx: &Context) {

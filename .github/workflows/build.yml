@@ -58,26 +58,47 @@ jobs:
         run: |
           binary="desktop/native/target/release/${{ matrix.executable }}"
           file="${{ matrix.filename }}"
+          font_notice="desktop/native/fonts/fallback/OFL.txt"
           case "$RUNNER_OS" in
             Windows)
               cp "$binary" "$file"
+              if [[ -f "$font_notice" ]]; then
+                cp "$font_notice" mashiro-fonts-OFL.txt
+              fi
               ;;
             macOS)
               bundle="package/mashiro.app/Contents"
               mkdir -p "$bundle/MacOS"
               install -m 755 "$binary" "$bundle/MacOS/mashiro"
               cp desktop/native/Info.plist "$bundle/Info.plist"
+              if [[ -f "$font_notice" ]]; then
+                mkdir -p "$bundle/Resources"
+                cp "$font_notice" "$bundle/Resources/mashiro-fonts-OFL.txt"
+                cp "$font_notice" package/mashiro-fonts-OFL.txt
+              fi
               plutil -lint "$bundle/Info.plist"
               ln -s /Applications package/Applications
               hdiutil create -srcfolder package -volname mashiro -format UDZO "$file"
               ;;
             Linux)
-              tar -czf "$file" -C "$(dirname "$binary")" "$(basename "$binary")"
+              if [[ -f "$font_notice" ]]; then
+                cp "$font_notice" "$(dirname "$binary")/mashiro-fonts-OFL.txt"
+                tar -czf "$file" -C "$(dirname "$binary")" "$(basename "$binary")" mashiro-fonts-OFL.txt
+              else
+                tar -czf "$file" -C "$(dirname "$binary")" "$(basename "$binary")"
+              fi
               ;;
           esac
       - uses: actions/upload-artifact@v7
         with:
           path: ${{ matrix.filename }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Windows' && hashFiles('mashiro-fonts-OFL.txt') != ''
+        with:
+          path: mashiro-fonts-OFL.txt
           archive: false
           if-no-files-found: error
           retention-days: 30
