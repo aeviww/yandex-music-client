@@ -23,7 +23,7 @@ impl App {
             (HEART, "Добавить артиста в коллекцию", ink())
         };
         if ui
-            .add_enabled_ui(!fav.pending.contains(id), |ui| tool_button(ui, glyph, tip, color))
+            .add_enabled_ui(!fav.loading || fav.ready, |ui| tool_button(ui, glyph, tip, color))
             .inner
         {
             if !fav.ready {

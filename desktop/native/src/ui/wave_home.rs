@@ -93,6 +93,7 @@ impl App {
             }
             self.mutation(
                 "Настройки волны изменены",
+                undo::Artwork::Wave(self.station_name().to_owned()),
                 move |app| {
                     if app.rev == rev {
                         if let Some(info) = app.content.station.as_mut() {

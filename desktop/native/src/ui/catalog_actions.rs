@@ -235,9 +235,11 @@ impl App {
         let auth = self.auth_rev;
         let api = self.api.clone();
         let request = title.clone();
+        let artwork = self.playlist_undo_artwork(owner, kind).with_name(title.clone());
         self.apply_playlist_title(owner, kind, &title);
         self.mutation(
             "Плейлист переименован",
+            artwork,
             move |app| {
                 app.view.pending_tracks.remove(&(owner, kind));
                 app.view.playlist_edits.remove(&(owner, kind));
@@ -303,6 +305,7 @@ impl App {
             .iter()
             .position(|p| p.kind == kind && p.owner_uid.unwrap_or(owner) == owner);
         let previous = index.map(|i| (i, self.playlists[i].clone()));
+        let artwork = self.playlist_undo_artwork(owner, kind).with_name(title.clone());
         let mut tracks = None;
         let message = match change {
             PlaylistChange::Clear => {
@@ -328,6 +331,7 @@ impl App {
         };
         self.mutation(
             message,
+            artwork,
             move |app| {
                 app.view.pending_tracks.remove(&(owner, kind));
                 app.view.playlist_edits.remove(&(owner, kind));
@@ -696,7 +700,7 @@ impl App {
                                             if liked { self.accent() } else { ink_dim() },
                                         )
                                     {
-                                        self.rate(t.id.clone(), false);
+                                        self.rate_item(t, false);
                                     }
                                     label(
                                         ui,

@@ -227,6 +227,8 @@ struct View {
     playlist_edits: HashSet<(i64, i64)>,
     track_edit: Option<ui::TrackEdit>,
     rating_pending: HashSet<String>,
+    rating_queued: HashMap<String, music::RatingIntent>,
+    rating_rows: HashMap<(String, Page), music::RatingRow>,
     artist_menu_art: HashMap<String, Option<String>>,
     catalog_cache: catalog_cache::CatalogCache,
     refreshing_catalog: bool,

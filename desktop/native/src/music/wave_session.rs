@@ -366,7 +366,7 @@ impl App {
         }
     }
 
-    fn queue_wave_feedback(
+    pub(super) fn queue_wave_feedback(
         &mut self, session: String, batch: Option<String>, kind: &'static str,
         track: Option<String>, played: Option<f64>, length: Option<f64>,
     ) {

@@ -21,6 +21,8 @@ impl App {
         self.view.pending_actions.clear();
         self.view.creating = false;
         self.view.rating_pending.clear();
+        self.view.rating_queued.clear();
+        self.view.rating_rows.clear();
         self.view.favourites = Default::default();
         self.view.wheel = Default::default();
         self.view.wave_recent.clear();
