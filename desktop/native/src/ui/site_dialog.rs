@@ -82,8 +82,16 @@ pub(crate) fn show_for_site(
     }
 }
 
-pub(crate) fn login(app: &App, ctx: &Context, origin: &str, code: &str, left: u64, link: bool) -> Choice {
+pub(crate) fn login(
+    app: &App,
+    ctx: &Context,
+    origin: &str,
+    code: &str,
+    left: u64,
+    target: Option<(&str, &str)>,
+) -> Choice {
     let site = host(origin);
+    let link = target.is_some();
     show_for_site(
         app,
         ctx,
@@ -93,20 +101,24 @@ pub(crate) fn login(app: &App, ctx: &Context, origin: &str, code: &str, left: u6
         |ui| {
             label(ui, if link { "Связать приложение и сайт?" } else { "Войти на сайт?" }, 20., true, ink());
             ui.add_space(8.);
-            let profile = (!link && origin == crate::web_login::site_origin()).then(|| app.site_person()).flatten();
+            let handle = target.map(|(_, handle)| handle).or_else(|| app.site_person().map(|person| person.handle.as_str()));
             ui.horizontal(|ui| {
                 label(ui, USER, 16., false, ink_dim());
                 label(
                     ui,
-                    profile.map_or_else(
-                        || format!("Яндекс · {}", app.account_display_name()),
-                        |person| format!("Профиль на сайте · @{}", person.handle),
+                    handle.map_or_else(
+                        || "Привязанный профиль mashiro".to_owned(),
+                        |handle| format!("Профиль на сайте · @{handle}"),
                     ),
                     13.5,
                     false,
                     ink_dim(),
                 );
             });
+            if let Some((name, _)) = target {
+                ui.add_space(4.);
+                paragraph(ui, name, 13.5);
+            }
             ui.add_space(20.);
             let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 76.), Sense::hover());
             let a = app.accent();
@@ -131,12 +143,20 @@ pub(crate) fn login(app: &App, ctx: &Context, origin: &str, code: &str, left: u6
             }
             ui.add_space(14.);
             paragraph(ui, if link {
-                "Сверь код в браузере. При входе через mashiro будет открываться профиль, который сейчас открыт на сайте."
+                "Сверьте код и имя профиля с открытой страницей сайта. Подтверждайте только свою привязку."
             } else {
-                "Сверь код с тем, что показывает браузер. Если ты не запрашивал вход или код отличается, нажми «Отмена»."
+                "Сверьте код с браузером. Если вы не запрашивали вход или код отличается, нажмите «Отмена»."
             }, 14.);
             ui.add_space(10.);
-            paragraph(ui, &format!("Чтобы проверить аккаунт, mashiro передаст токен Яндекса на {site}. Сервер его не сохраняет."), 12.5);
+            paragraph(ui, if link {
+                "Сайт выдаст ключи mashiro для этого компьютера. Токен Яндекс Музыки останется в приложении."
+            } else {
+                "Для входа используется отдельный ключ mashiro. Токен Яндекс Музыки не отправляется."
+            }, 12.5);
+            if link && app.bound_site_token().is_some() {
+                ui.add_space(6.);
+                paragraph(ui, "Новая привязка заменит текущую. Разрешения на отправку активности нужно будет выбрать заново.", 12.5);
+            }
             ui.add_space(6.);
             paragraph(ui, &format!("Код действует ещё {left} с."), 12.5);
         },

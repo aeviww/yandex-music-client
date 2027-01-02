@@ -12,7 +12,7 @@ fn dialog_width(ctx: &Context) -> f32 {
 }
 
 const ACCOUNT: (&str, &str) = (
-    "Один аккаунт с сайтом",
+    "Показывать профиль сайта",
     "Имя и аватар с сайта в приложении. В «Слушать вместе» их увидят участники комнаты.",
 );
 
@@ -33,7 +33,7 @@ impl App {
                 self.social.offer_link = false;
             }
             if choice == site_dialog::Choice::Accept {
-                let _ = webbrowser::open(&format!("{}/?connect=app", site_origin()));
+                self.open_site_pairing("/?connect=app");
             }
             return;
         }
@@ -50,6 +50,7 @@ impl App {
     fn social_consent_dialog(&mut self, ctx: &Context, answered: bool) {
         let Some(mut draft) = self.social.draft.take() else { return };
         let a = self.accent();
+        let linked = self.bound_site_token().is_some();
         let (mut save, mut close) = (false, false);
         let modal = Modal::new(Id::new("social-consent")).frame(dialog().inner_margin(24)).show(ctx, |ui| {
             ui.set_width(dialog_width(ctx));
@@ -57,7 +58,7 @@ impl App {
             ui.add_space(8.);
             note(ui, &format!("На {} можно вести страницу с музыкой и видеть, что слушают друзья. Выбери, что mashiro может туда отправлять. Без разрешения не уйдёт ничего, и профиль останется приватным.", host()));
             ui.add_space(14.);
-            ScrollArea::vertical().max_height((ctx.screen_rect().height() - 380.).max(150.)).show(ui, |ui| {
+            ui.add_enabled_ui(linked, |ui| ScrollArea::vertical().max_height((ctx.screen_rect().height() - 380.).max(150.)).show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 6.;
                 settings::row(ui, ACCOUNT.0, ACCOUNT.1, |ui| settings::switch(ui, &mut draft.account, a));
                 for kind in Kind::ALL {
@@ -65,25 +66,32 @@ impl App {
                     settings::row(ui, kind.title(), kind.description(), |ui| settings::switch(ui, &mut on, a));
                     draft.set(kind, on);
                 }
-            });
+            }));
             ui.add_space(12.);
             note(ui, "Собранное сначала видишь только ты. Показать его друзьям или всем можно на сайте, отдельно для каждого пункта. Если выключить пункт, его данные удалятся с сервера. Названия локальных файлов не отправляются.");
             ui.add_space(6.);
-            note(ui, "Чтобы узнать твой аккаунт, сайт один раз проверит токен Яндекса и не сохранит его. Если профиля ещё нет, он появится.");
+            note(ui, "Привязка подтверждается одноразовым кодом в браузере. Токен Яндекс Музыки не передаётся на сайт.");
             ui.add_space(18.);
             ui.horizontal_wrapped(|ui| {
                 let any = draft.connected();
-                if answered {
-                    save = primary(ui, "Сохранить");
-                    close = secondary(ui, "Отмена");
-                } else {
-                    ui.add_enabled_ui(any, |ui| save = primary(ui, "Разрешить выбранное"));
-                    if secondary(ui, "Связать приложение и сайт") {
-                        if webbrowser::open(&format!("{}/?connect=app", site_origin())).is_ok() {
+                if !linked {
+                    if primary(ui, "Связать приложение и сайт") && self.open_site_pairing("/?connect=app") {
+                        draft = Default::default();
+                        save = true;
+                    }
+                    if secondary(ui, if answered { "Отмена" } else { "Ничего не отправлять" }) {
+                        if answered {
+                            close = true;
+                        } else {
                             draft = Default::default();
                             save = true;
                         }
                     }
+                } else if answered {
+                    save = primary(ui, "Сохранить");
+                    close = secondary(ui, "Отмена");
+                } else {
+                    ui.add_enabled_ui(any, |ui| save = primary(ui, "Разрешить выбранное"));
                     if secondary(ui, "Ничего не отправлять") {
                         draft = Default::default();
                         save = true;
@@ -139,8 +147,11 @@ impl App {
         let a = self.accent();
         let mut consent = before.clone();
         let mut disconnect = false;
-        let linked = self.site_person().is_some();
-        let description = if linked { "Приложение привязано." } else { "Подключи mashiro к профилю, открытому в браузере." };
+        let linked = self.bound_site_token().is_some() && before.connected();
+        let can_sign_in = self.site_login_token().is_some();
+        let description = if can_sign_in { "Приложение привязано." }
+            else if linked { "Привяжите заново, чтобы включить вход на сайт через приложение." }
+            else { "Войдите на сайт в браузере и подтвердите привязку одноразовым кодом." };
         settings::row(ui, "Связь с сайтом", description, |ui| {
             ui.horizontal_wrapped(|ui| {
                 if self.social.linking {
@@ -148,10 +159,10 @@ impl App {
                     ui.label("Привязываем приложение…");
                     return;
                 }
-                if pill(ui, if linked { "Сменить профиль" } else { "Связать приложение и сайт" }, false) {
-                    let _ = webbrowser::open(&format!("{}/?connect=app", site_origin()));
+                if pill(ui, if can_sign_in { "Сменить профиль" } else if linked { "Привязать заново" } else { "Связать приложение и сайт" }, false) {
+                    self.open_site_pairing("/?connect=app");
                 }
-                if before.connected() && pill(ui, "Отвязать", false) {
+                if (linked || before.connected()) && pill(ui, "Отвязать", false) {
                     disconnect = true;
                 }
             });
@@ -177,12 +188,14 @@ impl App {
             });
             ui.add_space(4.);
         }
-        settings::row(ui, ACCOUNT.0, ACCOUNT.1, |ui| settings::switch(ui, &mut consent.account, a));
-        for kind in Kind::ALL {
-            let mut on = consent.get(kind);
-            settings::row(ui, kind.title(), kind.description(), |ui| settings::switch(ui, &mut on, a));
-            consent.set(kind, on);
-        }
+        ui.add_enabled_ui(linked, |ui| {
+            settings::row(ui, ACCOUNT.0, ACCOUNT.1, |ui| settings::switch(ui, &mut consent.account, a));
+            for kind in Kind::ALL {
+                let mut on = consent.get(kind);
+                settings::row(ui, kind.title(), kind.description(), |ui| settings::switch(ui, &mut on, a));
+                consent.set(kind, on);
+            }
+        });
         if consent.any() {
             settings::row(ui, "Невидимка", "Ничего не отправлять, пока mashiro не закроют.", |ui| {
                 settings::switch(ui, &mut self.social.hidden, a)

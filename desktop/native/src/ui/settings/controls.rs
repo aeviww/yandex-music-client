@@ -450,7 +450,11 @@ note(ui, "На analytics.aevi.lol отправляются только собы
                         ui.spinner();
                         ui.label("Привязываем приложение…");
                     } else if pill(ui, action, false) {
-                        let _ = webbrowser::open(&format!("{}{path}", crate::web_login::site_origin()));
+                        if path == "/?connect=app" {
+                            self.open_site_pairing(path);
+                        } else {
+                            let _ = webbrowser::open(&format!("{}{path}", crate::web_login::site_origin()));
+                        }
                     }
                 });
                 row(ui, "Сбросить настройки", "Твои темы, закрепления и история останутся.", |ui| {
